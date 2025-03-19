@@ -1,0 +1,12 @@
+User-agent:*
+Disallow: */tag/
+Disallow: /author/
+Disallow: *?utm_source=
+User-agent: serpstatbot
+Disallow: /
+User-agent: AhrefsBot
+Disallow: /
+User-agent: SemrushBot
+Disallow: /
+Sitemap: https://freightrate.com/sitemap.xml
+Sitemap: https://freightrate.com/images-sitemap.xml

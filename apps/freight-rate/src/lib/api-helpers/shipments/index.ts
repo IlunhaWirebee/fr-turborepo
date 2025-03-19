@@ -1,0 +1,725 @@
+import {
+  shipmentPaymentStatuses,
+  shipmentStatuses,
+} from '@/components/Dashboard/Shipments/ShipmentsStatus';
+import { authHelpers } from '../../authHelpers';
+import { roundToTwoDigitsAfterComma } from '../../helpers';
+import { db } from '@/server/db';
+import {
+  extraCharges,
+  invoices,
+  Shipment,
+  shipments,
+  shipmentsPriceLineItems,
+  ShipmentTransaction,
+  shipmentTransactions,
+} from '@/server/db/schema';
+import { and, eq, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
+import { TaiShipmentResponse } from '@/@types/TAI';
+import { sendEmailHelpers } from '../../sendEmail/sendEmailHelpers';
+import { ExtraChargeEmailBody } from '@/@types/EmailTemplates';
+import { taiApiHelpers } from '../../taiApiHelpers';
+import { updateInvoiceData } from '../../apiPaymentHelpers';
+import axios from 'axios';
+import { FIRST_PICKUP, LAST_DROP } from '@/constants/dashboard';
+import { logger } from '../../services/logsApiProvider';
+import { Auth0_TokenUserData } from '@/@types/main';
+import { apiHelpers } from '../../apiHelpers';
+import { StripePaymentIntentStatuses } from '@/@types/Payments';
+import {
+  cancelStripePaymentIntent,
+  createStripeRefund,
+  getStripeChargeInfo,
+} from '@/lib/api-helpers/stripe';
+
+export const shipmentStatusesToChange = [shipmentStatuses.booked];
+export const afterInvoiceStatuses = [
+  shipmentStatuses.delivered,
+  shipmentStatuses.inTransit,
+  shipmentStatuses.outForDelivery,
+];
+
+/**
+ * Get the payment status of a shipment based on its transactions.
+ * @param {any} shipment - The shipment object.
+ * @returns {string} - The payment status of the shipment.
+ */
+export const getShipmentPaymentStatusFromTransactions = (shipment: any): string => {
+  const isRefunded = shipment?.transactions?.every(
+    (transaction) => transaction.totalRefunded === transaction.totalAmount,
+  );
+  const haveUnpaidTransactions = shipment?.extraCharges?.some(
+    (charge) => charge.status === 'Pending',
+  );
+  const isAwaitingPayment = shipment.status === shipmentStatuses.awaiting_payment;
+
+  if (isRefunded) {
+    return shipmentPaymentStatuses.refunded;
+  }
+
+  if (shipment.status === shipmentStatuses.canceled) {
+    return shipmentPaymentStatuses.awaiting_refund;
+  }
+
+  if (haveUnpaidTransactions || isAwaitingPayment) {
+    return shipmentPaymentStatuses.awaiting_payment;
+  }
+
+  return shipmentPaymentStatuses.paid;
+};
+
+/**
+ * Initialize extra charge logic for a shipment.
+ * @param {TaiShipmentResponse} shipmentBody - The shipment body from TAI.
+ * @param {Shipment} currentShipment - The current shipment object.
+ * @param {number} currentShipmentPaidAmount - The amount paid for the current shipment.
+ * @param {boolean} [isFirstChargeFromBackOffice=false] - Whether it is the first charge from back office.
+ * @param {number} [activeExtraChargesSum] - The sum of active extra charges.
+ * @param {number} [invoiceId] - The invoice ID.
+ * @returns {Promise<void>}
+ */
+export const initExtraChargeLogic = async (
+  shipmentBody: TaiShipmentResponse,
+  currentShipment: Shipment,
+  currentShipmentPaidAmount: number,
+  isFirstChargeFromBackOffice = false,
+  activeExtraChargesSum?: number,
+  invoiceId?: number,
+): Promise<void> => {
+  const { getAuth0Token, getUserByStaffId } = authHelpers();
+  const additionalCharge = getAdditionalChargeSum(
+    shipmentBody.totalSell,
+    currentShipmentPaidAmount,
+    activeExtraChargesSum,
+  );
+
+  const taiShipmentStatus = shipmentBody.status;
+
+  logger.info(`Init additional charge logic for shipment ${shipmentBody.shipmentId}`);
+  logger.info(`Init additional charge. Paid amount: ${currentShipmentPaidAmount}`);
+  logger.info(`Init additional charge. ActiveExtraChargesSum: ${activeExtraChargesSum}`);
+  logger.info(`Additional charge sum ${additionalCharge} for shipment ${shipmentBody.shipmentId}`);
+
+  if (additionalCharge === 0 || additionalCharge < 1) {
+    return;
+  }
+
+  await db
+    .update(shipments)
+    .set({ paymentStatus: shipmentStatuses.awaiting_payment })
+    .where(eq(shipments.id, currentShipment.id));
+
+  const tokenResponse = await getAuth0Token();
+  const { access_token } = tokenResponse.data;
+  const userResponse = await getUserByStaffId(shipmentBody.customer.staffID, access_token);
+
+  const extraChargeType = afterInvoiceStatuses.includes(taiShipmentStatus)
+    ? 'afterInvoice'
+    : 'beforeInvoice';
+
+  const extraChargesBody = {
+    shipmentId: shipmentBody.shipmentId,
+    companyId: userResponse[0]?.user_metadata.customerId,
+    staffId: userResponse[0]?.user_metadata.staffId,
+    auth0UserId: userResponse[0]?.user_id,
+    additionalCharge: additionalCharge,
+    status: 'Pending',
+    type: extraChargeType,
+    createdFromBackOfficeShipmentCreation: isFirstChargeFromBackOffice,
+    invoiceId,
+    createdBeforeMainPayment: currentShipmentPaidAmount === 0 ? true : false,
+  };
+
+  const { insertId } = await db.insert(extraCharges).values(extraChargesBody);
+
+  if (currentShipmentPaidAmount === 0) {
+    return;
+  }
+  await sendEmailToCustomer(
+    shipmentBody,
+    currentShipment,
+    additionalCharge,
+    userResponse,
+    insertId,
+    extraChargeType,
+  );
+  logger.info(`Send additional charge email to customer ${userResponse[0].email}`, {
+    shipmentId: shipmentBody.shipmentId,
+    currentShipment: currentShipment,
+    additionalCharge,
+    userResponse: userResponse[0],
+    insertId,
+    extraChargeType,
+  });
+};
+
+/**
+ * Calculate the additional charge sum for a shipment.
+ * @param {number} shipmentTotalSell - The total sell amount of the shipment.
+ * @param {number} currentShipmentPaidAmount - The amount paid for the current shipment.
+ * @param {number | undefined} activeExtraChargesSum - The sum of active extra charges.
+ * @returns {number} - The additional charge sum.
+ */
+const getAdditionalChargeSum = (
+  shipmentTotalSell: number,
+  currentShipmentPaidAmount: number,
+  activeExtraChargesSum: number | undefined,
+) => {
+  if (activeExtraChargesSum && currentShipmentPaidAmount === 0) {
+    return roundToTwoDigitsAfterComma(shipmentTotalSell - activeExtraChargesSum);
+  }
+  if (activeExtraChargesSum && currentShipmentPaidAmount) {
+    return roundToTwoDigitsAfterComma(
+      shipmentTotalSell - currentShipmentPaidAmount - activeExtraChargesSum,
+    );
+  }
+  return roundToTwoDigitsAfterComma(shipmentTotalSell - currentShipmentPaidAmount);
+};
+
+/**
+ * Send an email to the customer about the additional charge.
+ * @param {TaiShipmentResponse} shipmentBody - The shipment body from TAI.
+ * @param {any} currentShipment - The current shipment object.
+ * @param {number} additionalCharge - The additional charge amount.
+ * @param {any} userResponse - The user response object.
+ * @param {string} extraChargeId - The extra charge ID.
+ * @param {string} extraChargeType - The type of extra charge.
+ * @returns {Promise<void>}
+ */
+const sendEmailToCustomer = async (
+  shipmentBody: TaiShipmentResponse,
+  currentShipment: any,
+  additionalCharge: number,
+  userResponse: any,
+  extraChargeId: string,
+  extraChargeType: string,
+) => {
+  const { sendExtraChargeEmail } = sendEmailHelpers();
+
+  const email = userResponse[0].email;
+
+  const customerName = `${userResponse[0].user_metadata?.firstName} ${userResponse[0].user_metadata?.lastName}`;
+
+  const additionalChargeSum = new Intl.NumberFormat('en-US', {
+    style: 'decimal',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(additionalCharge);
+
+  const extraChargeBody: ExtraChargeEmailBody = {
+    email,
+    customerName,
+    shipmentId: shipmentBody.shipmentId.toString(),
+    additionalCharge: additionalChargeSum,
+    pickUpLocation: currentShipment.pickupLocation,
+    dropOffLocation: currentShipment.dropOffLocation,
+    paymentPageLink: `${process.env.NEXT_PUBLIC_API_ENDPOINT_URL}/dashboard/all-shipments/${shipmentBody.shipmentId}?extraCharge=${extraChargeId}&type=${extraChargeType}`,
+    isBeforeInvoicing: extraChargeType === 'beforeInvoice' ? true : false,
+  };
+
+  await sendExtraChargeEmail(extraChargeBody);
+};
+
+/**
+ * Run invoice synchronization for a shipment.
+ * @param {Object} shipment - The shipment object.
+ * @param {any} shipment.extraCharges - The extra charges of the shipment.
+ * @param {any} shipment.shipmentId - The shipment ID.
+ * @param {any} shipment.transactions - The transactions of the shipment.
+ * @param {string | null} shipment.companyId - The company ID.
+ * @returns {Promise<void>}
+ */
+export const runInvoicesSync = async (shipment: {
+  extraCharges: any;
+  shipmentId: any;
+  transactions: any;
+  companyId: string | null;
+}) => {
+  const { getTaiShipmentInvoices, getTaiInvoicePayments } = taiApiHelpers();
+  const extraChargesItems = shipment.extraCharges;
+  const activeExtraCharges = extraChargesItems.filter((item: any) => item.status === 'Pending');
+
+  const companyId = shipment.companyId;
+
+  const [taiInvoices, invoicePayments, frInvoices] = await Promise.all([
+    getTaiShipmentInvoices(shipment.shipmentId),
+    getTaiInvoicePayments(shipment.shipmentId),
+    db.select().from(invoices).where(eq(invoices.shipmentId, shipment.shipmentId)),
+  ]);
+
+  if (!frInvoices?.length) {
+    return;
+  }
+
+  if (!companyId) {
+    return;
+  }
+
+  const transactions = shipment.transactions;
+
+  await syncTaiPaymentWhichNotExistInFR(
+    invoicePayments,
+    transactions,
+    activeExtraCharges,
+    shipment.shipmentId,
+    companyId,
+  );
+  try {
+    Promise.all([taiInvoices.map((invoice: any) => updateInvoiceData(invoice.invoiceId))]);
+  } catch (error: any) {
+    logger.error('SyncTaiPaymentWhichNotExistInFR error', error);
+  }
+
+  const invoicesToDelete = frInvoices.filter((frInvoice: any) => {
+    return !taiInvoices.find((taiInvoices: any) => taiInvoices.invoiceId === frInvoice.invoiceId);
+  });
+
+  if (!invoicesToDelete.length) {
+    return;
+  }
+
+  await Promise.all(
+    invoicesToDelete.map((invoice: any) =>
+      db.delete(invoices).where(eq(invoices.invoiceId, invoice.invoiceId)),
+    ),
+  );
+  deleteAllShipmentPriceLineItems(shipment.shipmentId);
+
+  const { sendWarningEmail } = sendEmailHelpers();
+
+  const description = `
+  System identified a deleted invoice during invoice data synchronization.
+  <br>
+  Company id: ${companyId},
+  <br>
+  Freight rate invoice body: 
+  <br>
+  <code>${JSON.stringify(invoicesToDelete)}</code>`;
+
+  const emailsToSent = process.env.NEXT_PRIVATE_DEV_TEAM_EMAILS || '';
+
+  await sendWarningEmail(description, emailsToSent);
+
+  logger.warn('Deleted invoice during invoice data synchronization', {
+    description,
+  });
+};
+
+/**
+ * Mark extra charges as paid for a given invoice ID.
+ * @param {number} invoiceId - The invoice ID.
+ * @returns {Promise<void>}
+ */
+const makeExtraChargePaid = async (invoiceId: number) => {
+  return await db
+    .update(extraCharges)
+    .set({ status: 'Paid' })
+    .where(eq(extraCharges.invoiceId, invoiceId));
+};
+
+/**
+ * Synchronize TAI payments that do not exist in FR.
+ * @param {Array<any>} invoicePayments - The invoice payments from TAI.
+ * @param {Array<any>} transactions - The transactions in FR.
+ * @param {Array<any>} activeExtraCharges - The active extra charges in FR.
+ * @param {number} shipmentId - The shipment ID.
+ * @param {string} companyId - The company ID.
+ * @returns {Promise<void>}
+ */
+const syncTaiPaymentWhichNotExistInFR = async (
+  invoicePayments: Array<any>,
+  transactions: Array<any>,
+  activeExtraCharges: Array<any>,
+  shipmentId: number,
+  companyId: string,
+) => {
+  logger.info('Sync Tai payment which not exist in FR', {
+    invoicePayments,
+    transactions,
+    activeExtraCharges,
+    shipmentId,
+    companyId,
+  });
+  const paymentsToCreate = invoicePayments.filter((payment) => {
+    const transaction = transactions.find(
+      (transaction: any) =>
+        transaction.transactionId === payment.checkRef ||
+        transaction.invoicePaymentId === payment.invoicePaymentId,
+    );
+    if (transaction) {
+      // transaction paid
+      return false;
+    }
+    return true;
+  });
+  logger.info('Payments to create (syncTaiPaymentWhichNotExistInFR)', { paymentsToCreate });
+
+  const sumOfAllPaymentsToCreate = paymentsToCreate.reduce((acc: number, payment: any) => {
+    const total = payment.lineItems.reduce((acc: number, item: any) => {
+      return acc + item.amountApplied;
+    }, 0);
+    return acc + total;
+  }, 0);
+  logger.info('Sum of all payments to create (syncTaiPaymentWhichNotExistInFR) ', {
+    sumOfAllPaymentsToCreate,
+  });
+  const sumOfAllActiveExtraCharges = activeExtraCharges.reduce((acc: number, charge: any) => {
+    return acc + charge.additionalCharge;
+  }, 0);
+
+  logger.info('Sum of all active extra charges (syncTaiPaymentWhichNotExistInFR)', {
+    sumOfAllActiveExtraCharges,
+  });
+
+  if (!sumOfAllActiveExtraCharges) {
+    return;
+  }
+  if (sumOfAllPaymentsToCreate === 0) {
+    return;
+  }
+
+  if (sumOfAllPaymentsToCreate === sumOfAllActiveExtraCharges) {
+    await Promise.all([
+      createFRTransactions(paymentsToCreate, shipmentId, companyId),
+      db
+        .update(extraCharges)
+        .set({ status: 'Paid' })
+        .where(eq(extraCharges.shipmentId, shipmentId)),
+      updateShipmentPaymentStatusByShipmentId({
+        shipmentId,
+        paymentStatus: shipmentPaymentStatuses.paid,
+      }),
+    ]);
+    return;
+  }
+  if (sumOfAllActiveExtraCharges > sumOfAllPaymentsToCreate) {
+    await createFRTransactions(paymentsToCreate, shipmentId, companyId);
+    await paymentsToCreate.reduce((accumulatorPromise, nextItem) => {
+      return accumulatorPromise.then(() => {
+        const invoiceId = nextItem.lineItems[0].invoiceId;
+        const extraChargesToMakePaid = activeExtraCharges.filter(
+          (charge: any) => charge.invoiceId === invoiceId,
+        );
+        if (extraChargesToMakePaid.length) {
+          return makeExtraChargePaid(invoiceId);
+        }
+        return;
+      });
+    }, Promise.resolve());
+
+    return;
+  }
+  if (sumOfAllActiveExtraCharges < sumOfAllPaymentsToCreate) {
+    logger.warn('Extra charges sum is less than payments sum.', {
+      sumOfAllActiveExtraCharges,
+      sumOfAllPaymentsToCreate,
+    });
+    return;
+  }
+};
+
+/**
+ * Create FR transactions for the given payments.
+ * @param {Array<any>} paymentsToCreate - The payments to create.
+ * @param {number} shipmentId - The shipment ID.
+ * @param {string} companyId - The company ID.
+ * @returns {Promise<void>}
+ */
+const createFRTransactions = async (
+  paymentsToCreate: Array<any>,
+  shipmentId: number,
+  companyId: string,
+) => {
+  const transactions = paymentsToCreate.map((payment) => {
+    return {
+      companyId: companyId,
+      shipmentId: shipmentId,
+      transactionId: payment?.checkRef || 'N/A',
+      totalAmount: payment.lineItems.reduce((acc: number, item: any) => {
+        return acc + item.amountApplied;
+      }, 0),
+      method: payment.paymentType,
+      isPaymentFromTai: true,
+      transactionDate: new Date(payment.checkDate).toISOString(),
+      invoicePaymentId: payment.invoicePaymentId,
+    };
+  });
+  await db.insert(shipmentTransactions).values(transactions);
+};
+
+/**
+ * Delete all shipment price line items for a given shipment ID.
+ * @param {number} shipmentId - The shipment ID.
+ * @returns {Promise<void>}
+ */
+export const deleteAllShipmentPriceLineItems = async (shipmentId: number): Promise<void> => {
+  const lineItems = await db
+    .select()
+    .from(shipmentsPriceLineItems)
+    .where(eq(shipmentsPriceLineItems.shipmentId, shipmentId));
+
+  if (!lineItems.length) {
+    return;
+  }
+
+  Promise.all([
+    db.delete(shipmentsPriceLineItems).where(eq(shipmentsPriceLineItems.shipmentId, shipmentId)),
+    db.update(shipments).set({ priceLineHaul: null }).where(eq(shipments.shipmentId, shipmentId)),
+  ]);
+};
+
+/**
+ * Get the actual status of a shipment.
+ * @param {any} shipment - The shipment object.
+ * @returns {string} - The actual status of the shipment.
+ */
+export const getActualShipmentStatus = (shipment: any): string => {
+  if (shipment.status === shipmentStatuses.pendingCancellation) {
+    return shipmentStatuses.pendingCancellation;
+  }
+  if (shipmentStatusesToChange.includes(shipment.taiStatus)) {
+    return shipmentStatuses.committed;
+  }
+
+  return shipment.taiStatus;
+};
+
+/**
+ * Create a shipment through a webhook.
+ * @param {TaiShipmentResponse} shipmentDetails - The shipment details from TAI.
+ * @returns {Promise<void>}
+ */
+export async function createShipmentThroughWebhook(shipmentDetails: TaiShipmentResponse) {
+  return await axios.post(
+    `${process.env.NEXT_PUBLIC_API_ENDPOINT_URL}/api/v2/post/createCustomerShipmentWebhook`,
+    { ...shipmentDetails },
+    { headers: { authorization: process.env.NEXT_PRIVATE_TAI_ADMIN_WEBHOOKS_API_KEY } },
+  );
+}
+
+/**
+ * Get a list of shipments with their stops.
+ * @param {Array<any>} shipmentList - The list of shipments.
+ * @returns {Array<any>} - The list of shipments with their stops.
+ */
+export const getShipmentsListWithStops = (shipmentList: Array<any>): Array<any> => {
+  return shipmentList.map((shipment) => {
+    const firstPickup = shipment.shipmentStops.find((stop) => stop.stopType === FIRST_PICKUP);
+    const lastDrop = shipment.shipmentStops.find((stop) => stop.stopType === LAST_DROP);
+    return {
+      ...shipment,
+      firstPickup,
+      lastDrop,
+    };
+  });
+};
+
+/**
+ * Get a list of shipments with their stops and correct payment statuses.
+ * @param {Array<any>} shipmentList - The list of shipments.
+ * @returns {Array<any>} - The list of shipments with their stops and correct payment statuses.
+ */
+export const getShipmentsListWithCorrectPaymentStatuses = (
+  shipmentList: Array<any>,
+): Array<any> => {
+  return shipmentList.map((shipment) => {
+    if (shipment.paymentStatus) {
+      return shipment;
+    }
+
+    return {
+      ...shipment,
+      status:
+        shipment.status === shipmentStatuses.pendingCancellation
+          ? shipmentStatuses.pendingCancellation
+          : shipment.taiStatus
+          ? shipment.taiStatus
+          : shipment.status,
+
+      paymentStatus: shipment.paymentStatus
+        ? shipment.paymentStatus
+        : getShipmentPaymentStatusFromTransactions(shipment),
+    };
+  });
+};
+
+/**
+ * Send an email notification for a Dwolla transaction.
+ * @param {number} shipmentId - The ID of the shipment.
+ * @param {string} dwollaTransactionId - The ID of the Dwolla transaction.
+ * @param {Auth0_TokenUserData} userData - The user data from Auth0.
+ * @returns {Promise<void>}
+ */
+export const sendDwollaTransactionEmail = async (
+  shipmentId: number,
+  dwollaTransactionId: string,
+  userData: Auth0_TokenUserData,
+) => {
+  const { sendDwollaPaymentEmail } = apiHelpers();
+  const transactions = await db
+    .select()
+    .from(shipmentTransactions)
+    .where(eq(shipmentTransactions.transactionId, dwollaTransactionId));
+  const transaction = transactions[0];
+  sendDwollaPaymentEmail(userData, transaction, shipmentId);
+};
+
+/**
+ * Get detailed shipment information for invoice synchronization.
+ * @param {number} shipmentId - The ID of the shipment.
+ * @returns {Promise<any>} - The detailed shipment information.
+ */
+export const getDetailedShipmentForInvoiceSync = async (shipmentId: number) => {
+  return await db.query.shipments.findFirst({
+    with: {
+      extraCharges: {
+        columns: {
+          id: true,
+          additionalCharge: true,
+          status: true,
+          type: true,
+          createdFromBackOfficeShipmentCreation: true,
+          invoiceId: true,
+        },
+        where: eq(extraCharges.status, 'Pending'),
+      },
+      transactions: true,
+    },
+    where: eq(shipments.shipmentId, shipmentId),
+  });
+};
+
+/**
+ * Get the count of shipments for a specific company.
+ * @param {string} companyId - The ID of the company.
+ * @returns {Promise<number>} - The count of shipments.
+ */
+export const getShipmentsCountByCompanyId = async (companyId: string): Promise<number> => {
+  const total = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(shipments)
+    .where(eq(shipments.companyId, companyId));
+
+  return total[0].count;
+};
+
+/**
+ * Update the HubSpot deal ID for a shipment.
+ * @param {number} shipmentId - The ID of the shipment.
+ * @param {string} hubspotDealId - The HubSpot deal ID.
+ * @returns {Promise<void>}
+ */
+export const updateShipmentHubspotDealId = async (shipmentId: number, hubspotDealId: string) => {
+  return await db
+    .update(shipments)
+    .set({ hubspotDealId })
+    .where(eq(shipments.shipmentId, shipmentId));
+};
+
+/**
+ * Get a shipment by its ID.
+ * @param {number} shipmentId - The ID of the shipment.
+ * @returns {Promise<Shipment | undefined>} - The shipment object or undefined if not found.
+ */
+export const getShipmentByShipmentId = async (
+  shipmentId: number,
+): Promise<Shipment | undefined> => {
+  return await db.query.shipments.findFirst({
+    where: eq(shipments.shipmentId, shipmentId),
+  });
+};
+
+/**
+ * Process Stripe refunds for a shipment.
+ * @param {number} shipmentId - The ID of the shipment.
+ * @returns {Promise<void>}
+ */
+export const makeStripeRefunds = async (shipmentId: number) => {
+  const shipmentProcessingTransactions = await db
+    .select()
+    .from(shipmentTransactions)
+    .where(
+      and(
+        eq(shipmentTransactions.shipmentId, shipmentId),
+        or(eq(shipmentTransactions.totalRefunded, 0), isNull(shipmentTransactions.totalRefunded)),
+        isNotNull(shipmentTransactions.stripeCustomerId),
+        eq(shipmentTransactions.status, StripePaymentIntentStatuses.PROCESSING),
+      ),
+    );
+
+  const shipmentPaidTransactions = await db
+    .select()
+    .from(shipmentTransactions)
+    .where(
+      and(
+        eq(shipmentTransactions.shipmentId, shipmentId),
+        or(eq(shipmentTransactions.totalRefunded, 0), isNull(shipmentTransactions.totalRefunded)),
+        isNotNull(shipmentTransactions.stripeCustomerId),
+        ne(shipmentTransactions.status, StripePaymentIntentStatuses.PROCESSING),
+      ),
+    );
+
+  if (shipmentProcessingTransactions.length) {
+    await Promise.all(
+      shipmentProcessingTransactions.map(async (transaction) => {
+        const charge = await getStripeChargeInfo(transaction.transactionId);
+
+        if (!charge.payment_intent) {
+          return;
+        }
+        cancelStripePaymentIntent(charge.payment_intent as string);
+      }),
+    );
+  }
+  if (shipmentPaidTransactions.length) {
+    await Promise.all(
+      shipmentPaidTransactions.map(async (transaction) => {
+        createStripeRefund(transaction.transactionId as string);
+      }),
+    );
+  }
+};
+
+/**
+ * Get the paid amount of a shipment from its transactions.
+ * @param {ShipmentTransaction[]} transactions - The transactions of the shipment.
+ * @returns {number} - The paid amount of the shipment.
+ */
+export const getShipmentPaidAmountFromTransactions = (
+  transactions: ShipmentTransaction[],
+): number => {
+  return roundToTwoDigitsAfterComma(
+    transactions.reduce((accumulator, item) => {
+      if (item.totalRefunded && item.totalRefunded === item.totalAmount) {
+        return accumulator;
+      }
+      if (item.totalRefunded && !item.totalAmount) {
+        return accumulator - item.totalRefunded;
+      }
+      return accumulator + item.totalAmount;
+    }, 0),
+  );
+};
+
+/**
+ * Update the payment status of a shipment by shipmentId field.
+ * @param {number} shipmentId - The ID of the shipment.
+ * @param {string} paymentStatus - The payment status to set.
+ * @returns {Promise<void>}
+ **/
+export const updateShipmentPaymentStatusByShipmentId = async ({
+  shipmentId,
+  paymentStatus,
+}: {
+  shipmentId: number;
+  paymentStatus: string;
+}): Promise<void> => {
+  try {
+    await db.update(shipments).set({ paymentStatus }).where(eq(shipments.shipmentId, shipmentId));
+  } catch (error: any) {
+    logger.error(
+      `<updateShipmentPaymentStatusByShipmentId> shipment ID ${shipmentId}, paymentStatus - ${paymentStatus} error`,
+      error,
+    );
+  }
+};

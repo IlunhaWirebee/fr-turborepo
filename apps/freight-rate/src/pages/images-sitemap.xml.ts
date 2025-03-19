@@ -1,0 +1,838 @@
+import { groq } from 'next-sanity';
+import { sanityClient, urlFor } from '../../sanity/sanity-utils';
+
+function escapeXml(value) {
+  return value
+    .replace(/&/g, '&amp;') // Escape &
+    .replace(/</g, '&lt;') // Escape <
+    .replace(/>/g, '&gt;') // Escape >
+    .replace(/'/g, '&apos;') // Escape '
+    .replace(/"/g, '&quot;'); // Escape "
+}
+
+function generateSiteMap(posts, carriers) {
+  return `<?xml version="1.0" encoding="UTF-8"?>
+  <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+<url>
+<loc>https://freightrate.com/</loc>
+<lastmod>2025-01-27T16:25:31+01:00</lastmod>
+<priority>0.4</priority>
+ <image:image>
+  <image:loc>${escapeXml(
+    'https://freightrate.com/_next/static/media/FreightRate_logo_white.7d940098.svg',
+  )}</image:loc>
+ </image:image>
+<image:image>
+<image:loc>
+${escapeXml('https://freightrate.com/_next/static/media/FreightRate_logo_black.881ceea3.svg')}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/home-hero-bg.41571dff.webp&w=16&q=79',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/home-hero-bg-mob.922b43f0.webp&w=640&q=78',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/calc-video-img.3ee15843.webp&w=3840&q=75',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/adv-platform.2c1dc8b3.webp&w=640&q=75',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/customer-logo-1.e2ae0e68.png&w=256&q=75',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/customer-logo-2.51ac9b36.png&w=128&q=75',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/customer-logo-9.5cfbc379.png&w=256&q=75',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/customer-logo-3.43937e86.png&w=96&q=75',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/customer-logo-4.926af8d8.png&w=256&q=75',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/customer-logo-5.532edd71.png&w=256&q=75',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/customer-logo-7.5e093c0f.png&w=256&q=75',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/customer-logo-8.c0fbbfa7.png&w=384&q=75',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/customer-logo-10.0969d378.png&w=256&q=75',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/customer-logo-6.cbf1c59b.png&w=256&q=75',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/lira-avatar.23a9aba5.png&w=128&q=75',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/jordan-avatar.66c1f0d2.png&w=128&q=75',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/keith-avatar.cae37cb1.png&w=128&q=75',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/ordering-and-consultations.dd63f668.webp&w=640&q=73',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/planning.aaaa2b62.webp&w=640&q=73',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/transportation.fe87cc21.webp&w=640&q=73',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/delivery.146476fa.webp&w=640&q=73',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/fed-ex.3b3acd7c.png&w=128&q=75',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/vitran.d6aa2eb9.png&w=256&q=75',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/xpo.174e1bbd.png&w=256&q=75',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/day-and-ross.69e31254.png&w=64&q=75',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/saia.f30bfeba.png&w=128&q=75',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/pulorator.53888d88.png&w=256&q=75',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/tforce.7cd118fe.png&w=256&q=75',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/gls.73c53144.png&w=256&q=75',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/abf.f69838ff.png&w=256&q=75',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/csa.a24b7291.png&w=128&q=75',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/manitoulin.55f898a2.png&w=256&q=75',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/kindersly.0ca91192.png&w=64&q=75',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/our-company.45081a09.webp&w=3840&q=68',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+https://freightrate.com/_next/static/media/Google_Review.5efcd7af.svg
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+https://freightrate.com/_next/static/media/Trustpilot.a8d25668.svg
+</image:loc>
+</image:image>
+</url>
+<url>
+<loc>https://freightrate.com/features/</loc>
+<lastmod>2025-01-27T16:25:31+01:00</lastmod>
+<priority>0.2</priority>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/features-hero-bg.e3268da3.webp&w=16&q=79',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/feature_section_1.0b838047.webp&w=640&q=73',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/feature_section_2.399301ac.webp&w=640&q=73',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/feature_section_3.95daaee3.webp&w=640&q=73',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/feature_section_4.a2f2cda1.webp&w=640&q=73',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/feature_section_5.4b628d31.webp&w=640&q=73',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/feature_section_6.efad97f5.webp&w=640&q=73',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/feature_section_7.f80a55fc.webp&w=640&q=73',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/feature_section_8.057c1b14.webp&w=640&q=73',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/feature_section_9.7ebeca3a.webp&w=640&q=73',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/feature_section_10.bf19ff4a.webp&w=640&q=73',
+)}
+</image:loc>
+</image:image>
+</url>
+<url>
+<loc>https://freightrate.com/ltl-freight/</loc>
+<lastmod>2025-01-27T16:25:31+01:00</lastmod>
+<priority>0.2</priority>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/ltl-hero-bg.44dcdec6.webp&w=16&q=79',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/ltl_section_1.96e253c3.webp&w=640&q=73',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/ltl_section_2.f36b3912.webp&w=1920&q=75',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/ltl_section_3.7cba1479.webp&w=640&q=73',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/ltl_section_4.70c9722c.webp&w=640&q=73',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/ltl_section_5.493b3e17.webp&w=640&q=73',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/ltl_section_6.1a9a7e23.webp&w=640&q=73',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/ltl_section_7.7e5de4ad.webp&w=640&q=73',
+)}
+</image:loc>
+</image:image>
+</url>
+<url>
+<loc>https://freightrate.com/truckload-ftl/</loc>
+<lastmod>2025-01-27T16:25:31+01:00</lastmod>
+<priority>0.2</priority>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/ftl-hero.ed6fc58a.webp&w=16&q=79',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/revol-logostic.c31df51f.webp&w=1920&q=75',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/ftl-service-1.26c07010.webp&w=640&q=73',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/ftl-service-2.474cf428.webp&w=640&q=73',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/ftl-service-3.371c9dab.webp&w=640&q=73',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/ftl-service-4.6263cf16.webp&w=640&q=73',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/ftl-service-5.34feb0cf.webp&w=640&q=73',
+)}
+</image:loc>
+</image:image>
+</url>
+<url>
+<loc>https://freightrate.com/carriers/</loc>
+<lastmod>2025-01-27T16:25:31+01:00</lastmod>
+<priority>0.2</priority>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://dev.freightrate.com/_next/image/?url=%2F_next%2Fstatic%2Fmedia%2Ffeatures-hero-bg.e3268da3.webp&w=2048&q=79',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/adv-platform.2c1dc8b3.webp&w=640&q=73',
+)}
+</image:loc>
+</image:image>
+</url>
+<url>
+<loc>https://freightrate.com/freight-calculator/</loc>
+<lastmod>2025-01-27T16:25:31+01:00</lastmod>
+<priority>0.2</priority>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/calculator-hero.866d341d.webp&w=16&q=79',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/calc-cost.b14d20d1.webp&w=640&q=73',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/how-to-use.d048cf39.webp&w=640&q=73',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/key-features.e16819d3.webp&w=640&q=73',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/why-choose.8c3fb56d.webp&w=3840&q=75',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/ltl-slider.d707ad0a.webp&w=640&q=75',
+)}
+</image:loc>
+</image:image>
+</url>
+<url>
+<loc>https://freightrate.com/freight-class-calculator/</loc>
+<lastmod>2025-01-27T16:25:31+01:00</lastmod>
+<priority>0.2</priority>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/freight-class-hero.c22967e8.webp&w=16&q=79',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/freight-classifications.abf5a908.webp&w=640&q=73',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/why-fc-matters.70490bd7.webp&w=640&q=73',
+)}
+</image:loc>
+</image:image>
+</url>
+<url>
+<loc>https://freightrate.com/about-us/</loc>
+<lastmod>2025-01-27T16:25:31+01:00</lastmod>
+<priority>0.2</priority>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/about-hero-bg.af4d1f76.webp&w=16&q=79',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/about_section_1.906b5695.webp&w=640&q=73',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/tia-banner.b91fccb4.webp&w=640&q=73',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/about_section_2.5188ed20.webp&w=640&q=73',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+https://freightrate.com/_next/static/media/Trustpilot_black.9ccdd1d5.svg
+</image:loc>
+</image:image>
+</url>
+<url>
+<loc>https://freightrate.com/blog/</loc>
+<lastmod>2025-01-27T16:25:31+01:00</lastmod>
+<priority>0.2</priority>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/blog-hero.9a985ac1.webp&w=16&q=79',
+)}
+</image:loc>
+</image:image>
+</url>
+<url>
+<loc>https://freightrate.com/sign-up/</loc>
+<lastmod>2025-01-27T16:25:31+01:00</lastmod>
+<priority>0.2</priority>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/sign-up-bg.9ea2920e.jpg&w=1920&q=75',
+)}
+</image:loc>
+</image:image>
+</url>
+<url>
+<loc>https://freightrate.com/case-studies/</loc>
+<lastmod>2025-01-27T16:25:31+01:00</lastmod>
+<priority>0.2</priority>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/cs-hero-bg.cbb8fa3a.webp&w=16&q=79',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/cs_section_1.6be355c7.webp&w=640&q=73',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/cs_section_2.97a14b18.webp&w=640&q=73',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/cs_section_3.c14b0134.webp&w=640&q=73',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/cs_section_4.d78e1a39.webp&w=640&q=73',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/cs_section_5.41c4b312.webp&w=640&q=73',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/cs_section_6.1f426f74.webp&w=640&q=73',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/cs_section_7.9917781e.webp&w=640&q=73',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/cs_section_8.6593f2d6.webp&w=640&q=73',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/cs_section_9.5bb82032.webp&w=640&q=73',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/cs_section_10.91b045d8.webp&w=640&q=73',
+)}
+</image:loc>
+</image:image>
+</url>
+<url>
+<loc>https://freightrate.com/contact/</loc>
+<lastmod>2025-01-27T16:25:31+01:00</lastmod>
+<priority>0.2</priority>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/contact-hero-bg.fce38838.webp&w=16&q=79',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/contact_form_banner.4a4896da.webp&w=1920&q=75',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/experts-avatar-group.de66dcea.webp&w=384&q=75',
+)}
+</image:loc>
+</image:image>
+</url>
+<url>
+<loc>https://freightrate.com/faq/</loc>
+<lastmod>2025-01-27T16:25:31+01:00</lastmod>
+<priority>0.2</priority>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/faq-hero-bg.d8ebda90.webp&w=16&q=79',
+)}
+</image:loc>
+</image:image>
+<image:image>
+<image:loc>
+${escapeXml(
+  'https://freightrate.com/_next/image/?url=/_next/static/media/cta-truck.f9defd94.webp&w=1920&q=75',
+)}
+</image:loc>
+</image:image>
+</url>
+<url>
+<loc>https://freightrate.com/terms/</loc>
+<lastmod>2025-01-27T16:25:31+01:00</lastmod>
+<priority>0.2</priority>
+</url>
+<url>
+<loc>https://freightrate.com/privacy-policy/</loc>
+<lastmod>2025-01-27T16:25:31+01:00</lastmod>
+<priority>0.2</priority>
+</url>
+<url>
+<loc>https://freightrate.com/cookies/</loc>
+<lastmod>2025-01-27T16:25:31+01:00</lastmod>
+<priority>0.2</priority>
+</url>
+ ${posts
+   .map((post) => {
+     const ogImageUrl = post?.mainImage && urlFor(post?.mainImage).width(1200).url();
+     return ` <url>
+       <loc>https://freightrate.com/blog/${post.slug.current}</loc>
+       <lastmod>${post._updatedAt.replace('Z', '+00:00')}</lastmod>
+       <priority>${post.sitemapPriority ? post.sitemapPriority : '0.6'}</priority>
+   ${
+     ogImageUrl
+       ? ` <image:image>
+      <image:loc>
+        ${escapeXml(ogImageUrl)}
+      </image:loc>
+      </image:image>`
+       : ''
+   }
+      
+      </url>`;
+   })
+   .join('')}
+     ${carriers
+       .map((carrier) => {
+         const ogImageUrl = carrier?.mainImage && urlFor(carrier?.mainImage).width(1200).url();
+         return ` <url>
+       <loc>https://freightrate.com/carriers/${carrier.slug.current}</loc>
+       <lastmod>${carrier._updatedAt.replace('Z', '+00:00')}</lastmod>
+       <priority>0.80</priority>
+    ${
+      ogImageUrl
+        ? ` <image:image>
+      <image:loc>
+        ${escapeXml(ogImageUrl)}
+      </image:loc>
+      </image:image>`
+        : ''
+    }
+      </url>`;
+       })
+       .join('')}
+      </urlset>
+ `;
+}
+
+function SiteMap() {}
+
+export async function getServerSideProps({ res }) {
+  const posts = await sanityClient.fetch(groq`
+  *[_type == "post"] | order(sitemapPriority desc) { 
+    slug, _updatedAt, sitemapPriority, mainImage
+  }`);
+  const carriers = await sanityClient.fetch(groq`
+  *[_type == "carriers"] {
+    slug, _updatedAt, mainImage
+  }`);
+
+  const sitemap = generateSiteMap(posts, carriers);
+
+  res.setHeader('Content-Type', 'text/xml');
+  res.write(sitemap);
+  res.end();
+
+  return {
+    props: {},
+  };
+}
+
+export default SiteMap;

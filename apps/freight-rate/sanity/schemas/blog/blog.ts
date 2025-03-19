@@ -1,0 +1,166 @@
+export const blogSchema = {
+  name: 'post',
+  title: 'Blog Post',
+  type: 'document',
+  groups: [
+    {
+      name: 'seo',
+      title: 'SEO',
+    },
+  ],
+  fields: [
+    {
+      name: 'title',
+      title: 'Title',
+      type: 'string',
+      description: 'required',
+      validation: (Rule: any) => Rule.required(),
+    },
+    {
+      name: 'slug',
+      title: 'Slug',
+      type: 'slug',
+      options: {
+        source: 'title',
+        maxLength: 96,
+      },
+      validation: (Rule: any) => Rule.required(),
+    },
+
+    {
+      name: 'mainImage',
+      title: 'Main image',
+      type: 'image',
+      options: {
+        hotspot: true,
+      },
+      description: 'required',
+      validation: (Rule: any) => Rule.required(),
+    },
+
+    {
+      name: 'publishedAt',
+      title: 'Published at',
+      type: 'datetime',
+      initialValue: new Date().toISOString(),
+    },
+    {
+      name: 'categories',
+      title: 'Categories',
+      type: 'array',
+      of: [{ type: 'reference', to: { type: 'blogCategory' } }],
+      description: 'required',
+      validation: (Rule: any) => Rule.required(),
+    },
+    {
+      name: 'shortDescription',
+      title: 'Sort description',
+      type: 'string',
+      description: 'required',
+      validation: (Rule: any) => Rule.required(),
+    },
+    {
+      name: 'timeToRead',
+      title: 'Time to read',
+      type: 'string',
+      description: 'required',
+      validation: (Rule: any) => Rule.required(),
+    },
+    {
+      name: 'body_1_h2',
+      title: 'Body 1 h2',
+      type: 'string',
+      description: 'required',
+      validation: (Rule: any) => Rule.required(),
+    },
+    {
+      name: 'body_1',
+      title: 'Body 1',
+      type: 'richText',
+      description: 'required',
+      validation: (Rule: any) => Rule.required(),
+    },
+    {
+      name: 'body_2_h2',
+      title: 'Body 2 h2',
+      type: 'string',
+      description: 'required',
+      validation: (Rule: any) => Rule.required(),
+    },
+    {
+      name: 'body_2',
+      title: 'Body 2',
+      type: 'richText',
+      description: 'required',
+      validation: (Rule: any) => Rule.required(),
+    },
+    {
+      name: 'body_3_h2',
+      title: 'Body 3 h2',
+      type: 'string',
+      description: 'required',
+      validation: (Rule: any) => Rule.required(),
+    },
+    {
+      name: 'body_3',
+      title: 'Body 3',
+      type: 'richText',
+      description: 'required',
+      validation: (Rule: any) => Rule.required(),
+    },
+    {
+      name: 'body_4_h2',
+      title: 'Body 4 h2',
+      type: 'string',
+    },
+    {
+      name: 'body_4',
+      title: 'Body 4',
+      type: 'richText',
+    },
+    {
+      name: 'body_5_h2',
+      title: 'Body 5 h2',
+      type: 'string',
+    },
+    {
+      name: 'body_5',
+      title: 'Body 5',
+      type: 'richText',
+    },
+    {
+      name: 'grayBoxContent',
+      title: 'Gray box content',
+      type: 'richText',
+      description: 'required and should have at least 1 h2 heading',
+      validation: (Rule: any) => Rule.required(),
+    },
+    {
+      name: 'footerContent',
+      title: 'Blog footer content',
+      type: 'richText',
+      description: 'Bellow gray box content',
+    },
+    {
+      name: 'linkShortName',
+      title: 'Link short name',
+      type: 'string',
+      description: 'required',
+      validation: (Rule: any) => Rule.required(),
+    },
+
+    { name: 'seoTitle', title: 'SEO title', type: 'string', group: 'seo' },
+    { name: 'seoDesc', title: 'SEO Description', type: 'string', group: 'seo' },
+    { name: 'mainImageAlt', title: 'Main image alt text', type: 'string', group: 'seo' },
+    { name: 'sitemapPriority', title: 'Sitemap priority', type: 'number', group: 'seo' },
+    {
+      name: 'ogImage',
+      title: 'Open Graph image',
+      type: 'image',
+      options: {
+        hotspot: true,
+      },
+      group: 'seo',
+    },
+  ],
+};

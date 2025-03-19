@@ -1,0 +1,472 @@
+import {
+  CreateCustomerAndStuffBody,
+  CreateCustomerAndStuffResponse,
+  CreateTaiStaffAccountParams,
+  CreateTaiStaffAccountResponse,
+  GetTaiCompanyResponse,
+  GetTaiCookiesResponseType,
+  ShippingQuote,
+  ShippingRequest,
+  TaiShipmentResponse,
+  TerminalInfoRequest,
+  UpdateTaiCompanyBody,
+  UpdateTaiOrganizationResponse,
+} from '@/@types/TAI';
+import axios, { AxiosResponse } from 'axios';
+import { buildQueryParams } from './utils';
+import { TaiInvoicePaymentResponse, TaiInvoice } from '@/@types/Shipments';
+import { format } from 'date-fns';
+import { findAuthCookiesFromLogin } from './helpers';
+import { logger } from './services/logsApiProvider';
+
+export const taiApiHelpers = () => {
+  const updateCustomerStatus = async (
+    status: boolean,
+    customerId: string,
+    companyName: string,
+    phone: string,
+    mobile: string,
+  ): Promise<UpdateTaiOrganizationResponse> => {
+    const body = {
+      organizationId: customerId,
+      name: companyName,
+      enabled: status,
+      phone: phone || null,
+      mobile,
+    };
+    const { data } = await axios.put(
+      `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Customer/v2/Customers`,
+      body,
+      {
+        headers: {
+          'X-Api-Key': process.env.NEXT_PRIVATE_AUTH_TAI_API_KEY,
+        },
+        timeout: 60000,
+      },
+    );
+
+    return data;
+  };
+  const createCustomerAndStuffInTaiWithLambda = async (
+    body: CreateCustomerAndStuffBody,
+  ): Promise<CreateCustomerAndStuffResponse> => {
+    const { invoicingEmail, companyName, userName, phone, officeNumber } = body;
+    const response = await axios.post(
+      `${process.env.NEXT_AUTH_TAICLOUD_API_URL}`,
+      { companyName, userName, invoicingEmail, phone, officeNumber },
+      {
+        headers: {
+          'x-api-key': `${process.env.NEXT_AUTH_TAICLOUD_API_KEY}`,
+        },
+        timeout: 60000,
+      },
+    );
+    return response.data;
+  };
+  const getQuoteRateFromTai = async (body: ShippingRequest): Promise<ShippingQuote[]> => {
+    const response = await axios.put(
+      `${process.env.NEXT_AUTH_TAI_API_URL}/publicapi/shipping/getRateQuote`,
+      body,
+    );
+    return response.data;
+  };
+  const getTerminalInfoFromTai = async (body: TerminalInfoRequest): Promise<any> => {
+    const response = await axios.get(
+      `${process.env.NEXT_AUTH_TAI_API_URL}/Order/Terminals?ShipmentId=undefined&SCAC=${body.scac}&ServiceLevel=${body.serviceLevel}&OriginZip=${body.originZip}&OriginCountry=${body.originCountry}&DestinationZip=${body.destinationZip}&DestinationCountry=${body.destinationCountry}`,
+    );
+    return response.data;
+  };
+
+  const requestWithCookie = async (
+    method: 'post' | 'put' | 'get' | 'delete',
+    route: string,
+    body: Record<string, unknown>,
+    cookie: string,
+  ): Promise<AxiosResponse> => {
+    const endpoint = `${process.env.NEXT_AUTH_TAI_API_URL}/${route}`;
+
+    if (method === 'get') {
+      return await axios.get(endpoint, {
+        headers: {
+          Cookie: cookie,
+        },
+      });
+    }
+    if (method === 'delete') {
+      return await axios.delete(endpoint, {
+        headers: {
+          Cookie: cookie,
+        },
+      });
+    }
+
+    return await axios[method](endpoint, body, {
+      headers: {
+        Cookie: cookie,
+      },
+    });
+  };
+
+  const taiPrivateApiMiddleware = async (
+    method: 'post' | 'put' | 'get' | 'delete',
+    route: string,
+    body: Record<string, unknown>,
+    credentials?: {
+      username: string;
+      password: string;
+    } | null,
+  ): Promise<any | Error> => {
+    const cookieResponse = await getTaiAuthCookie(credentials);
+    if (cookieResponse instanceof Error) {
+      logger.error(cookieResponse.message);
+      return cookieResponse;
+    }
+    if (cookieResponse?.cookie) {
+      return await requestWithCookie(method, route, body, cookieResponse.cookie);
+    } else {
+      logger.error('Cookie is undefined', {});
+      return new Error('Cookie is undefined');
+    }
+  };
+
+  const getTaiAuthCookie = async (
+    credentials?: {
+      username: string;
+      password: string;
+    } | null,
+  ): Promise<GetTaiCookiesResponseType> => {
+    const userName = process.env.NEXT_PRIVATE_TAI_ADMIN_USERNAME;
+    const password = process.env.NEXT_PRIVATE_TAI_ADMIN_PASSWORD;
+    const url = `${process.env.NEXT_AUTH_TAI_API_URL}/Account/Login`;
+    const requestBody = credentials
+      ? {
+          UserName: credentials.username,
+          Password: credentials.password,
+        }
+      : {
+          UserName: userName,
+          Password: password,
+        };
+    const loginResponse = await axios.post(url, requestBody, {
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      maxRedirects: 0,
+      validateStatus: (status) => status >= 200 && status < 303,
+    });
+    const cookie = findAuthCookiesFromLogin(loginResponse.headers['set-cookie'] as string[]);
+    return { success: true, cookie: `.ASPXAUTH=${cookie};` };
+  };
+
+  const getTaiCustomer = async (organizationId: string): Promise<GetTaiCompanyResponse> => {
+    const response = await axios.get(
+      `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Customer/v2/Customers?organizationId=${organizationId}`,
+      {
+        headers: {
+          'x-api-key': process.env.NEXT_PRIVATE_AUTH_TAI_API_KEY,
+        },
+      },
+    );
+    return response.data;
+  };
+
+  const createTaiStaffAccount = async (
+    params: CreateTaiStaffAccountParams,
+    authKey?: string,
+  ): Promise<CreateTaiStaffAccountResponse> => {
+    const body = {
+      staffId: params.staffId,
+      login: params.email,
+      password: params.password,
+      organizationId: params.organizationId,
+      email: params.email,
+      defaultShipmentType: ['LTL'],
+      staffSettings: ['HideLTL'],
+      tariffSettings: ['NoRate'],
+      permissions: ['ReportsBasic'],
+      address: {
+        country: 'USA',
+      },
+      contactName: params.contactName,
+      enabled: true,
+      phone: params.phone,
+      mobile: params.mobile,
+    };
+    const response = await axios.post(
+      `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Staff/v2/Customer`,
+      body,
+      {
+        headers: {
+          'x-api-key': authKey ? authKey : process.env.NEXT_PRIVATE_AUTH_TAI_API_KEY,
+        },
+      },
+    );
+    return response.data;
+  };
+  const createTaiShipment = async (body: any): Promise<any> => {
+    const response = await axios.post(
+      `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Shipping/v2/Shipments`,
+      body,
+      {
+        headers: {
+          'x-api-key': process.env.NEXT_PRIVATE_AUTH_TAI_API_KEY,
+        },
+        timeout: 120_000,
+      },
+    );
+
+    return response.data;
+  };
+
+  const updateTaiStaffAccount = async (body): Promise<CreateTaiStaffAccountResponse> => {
+    const response = await axios.put(
+      `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Staff/v2/Customer`,
+      body,
+      {
+        headers: {
+          'x-api-key': process.env.NEXT_PRIVATE_AUTH_TAI_API_KEY,
+        },
+      },
+    );
+    return response.data;
+  };
+
+  const updateShipmentStatusToReady = async (shipmentId: string): Promise<boolean> => {
+    const response = await axios.put(
+      `${
+        process.env.NEXT_AUTH_TAI_API_URL
+      }/publicapi/marketplace/setShipmentStatus/Booked?${buildQueryParams({
+        authenticationKey: process.env.NEXT_PRIVATE_AUTH_TAI_API_KEY,
+        shipmentId,
+      })}`,
+    );
+    return response.data;
+  };
+
+  const getTaiShipment = async (shipmentId: string | number): Promise<TaiShipmentResponse> => {
+    const response = await axios.get(
+      `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Shipping/v2/Shipments/${shipmentId}`,
+      {
+        headers: {
+          'x-api-key': process.env.NEXT_PRIVATE_AUTH_TAI_API_KEY,
+        },
+      },
+    );
+    return response.data;
+  };
+  const getTaiShipmentInvoices = async (shipmentId: number): Promise<TaiInvoice[]> => {
+    try {
+      const response = await axios.get(
+        `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Accounting/v2/Invoices/Shipment/${shipmentId}`,
+        {
+          headers: {
+            'x-api-key': process.env.NEXT_PRIVATE_AUTH_TAI_SOTERIA_API_KEY,
+          },
+        },
+      );
+      return response.data;
+    } catch (error) {
+      return [];
+    }
+  };
+  const getTaiInvoicePayments = async (
+    shipmentId: string,
+  ): Promise<TaiInvoicePaymentResponse[]> => {
+    try {
+      const response = await axios.get(
+        `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Accounting/v2/InvoicePayments/Shipment/${shipmentId}`,
+        {
+          headers: {
+            'x-api-key': process.env.NEXT_PRIVATE_AUTH_TAI_SOTERIA_API_KEY,
+          },
+        },
+      );
+      return response.data;
+    } catch (error) {
+      return [];
+    }
+  };
+  const getAllTaiInvoices = async (invoiceStartDate: Date): Promise<TaiInvoice[]> => {
+    try {
+      const response = await axios.get(
+        `${
+          process.env.NEXT_AUTH_TAI_API_URL
+        }/PublicApi/Accounting/v2/Invoices?syncStatus=None&invoiceStartDate=${format(
+          invoiceStartDate,
+          'MM-dd-yyyy',
+        )}`,
+        {
+          headers: {
+            'x-api-key': '7f1609de-6260-3c60-0bac-87a492c2ec7b',
+          },
+        },
+      );
+      return response.data;
+    } catch (error) {
+      return [];
+    }
+  };
+  const getTaiInvoiceByInvoiceId = async (invoiceId: number): Promise<TaiInvoice> => {
+    const response = await axios.get(
+      `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Accounting/v2/Invoices/${invoiceId}`,
+      {
+        headers: {
+          'x-api-key': process.env.NEXT_PRIVATE_AUTH_TAI_SOTERIA_API_KEY,
+        },
+      },
+    );
+    return response.data;
+  };
+  const getTaiShipmentActivityLogs = async (
+    shipmentId: string,
+    startDate: string,
+  ): Promise<any> => {
+    const response = await axios.get(
+      `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Shipping/v2/ShipmentActivityLogs/${shipmentId}/${startDate}`,
+      {
+        // TODO: Add private key from fqf
+        headers: {
+          'x-api-key': process.env.NEXT_PRIVATE_AUTH_TAI_SOTERIA_API_KEY,
+        },
+      },
+    );
+    return response.data;
+  };
+  const getTaiShipmentLocationHistory = async (shipmentId: string): Promise<any> => {
+    const response = await axios.get(
+      `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Location/v2/ShipmentLocationHistory/${shipmentId}`,
+      {
+        headers: {
+          'x-api-key': process.env.NEXT_PRIVATE_AUTH_TAI_API_KEY,
+        },
+      },
+    );
+    return response.data;
+  };
+  const insertTaiInvoicePayment = async (
+    companyId: number,
+    invoiceId: number,
+    amountApplied: number,
+    checkDate: string,
+    transactionId: string,
+    paymentType: string,
+  ): Promise<any> => {
+    const body = {
+      payerOrganizationId: companyId,
+      checkDate: new Date(checkDate).toISOString(),
+      checkRef: transactionId,
+      paymentType,
+      lineItems: [
+        {
+          invoiceId,
+          amountApplied,
+        },
+      ],
+    };
+
+    const response = await axios.post(
+      `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Accounting/v2/InvoicePayments`,
+      body,
+      {
+        headers: {
+          'x-api-key': process.env.NEXT_PRIVATE_AUTH_TAI_SOTERIA_API_KEY,
+        },
+      },
+    );
+    return response.data;
+  };
+
+  const getTaiAccountingProfiles = async (organizationId: string): Promise<any> => {
+    const response = await axios.get(
+      `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Customer/v2/AccountingProfiles?organizationId=${organizationId}`,
+      {
+        headers: {
+          'x-api-key': process.env.NEXT_PRIVATE_AUTH_TAI_API_KEY,
+        },
+      },
+    );
+    return response.data;
+  };
+  const getTaiShipmentDocuments = async (shipmentId: number): Promise<any> => {
+    const response = await axios.get(
+      `${process.env.NEXT_AUTH_TAI_API_URL}/publicapi/shipping/documents/${process.env.NEXT_PRIVATE_AUTH_TAI_API_KEY}/${shipmentId}`,
+    );
+    return response.data;
+  };
+
+  const updateTaiAccountingProfiles = async (body: any): Promise<any> => {
+    const response = await axios.put(
+      `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Customer/v2/AccountingProfiles`,
+      body,
+      {
+        headers: {
+          'x-api-key': process.env.NEXT_PRIVATE_AUTH_TAI_API_KEY,
+        },
+      },
+    );
+    return response.data;
+  };
+  /**
+   * Get the carrier identifiers to hide from the environment variable
+   * @returns {string[]} The carrier identifiers to hide (SCAC)
+   **/
+  function getCarrierIdentifiersToHide(): string[] {
+    if (!process.env.NEXT_PRIVATE_TAI_ADMIN_HIDE_CARRIERS_SCAC) {
+      logger.error('Error', 'NEXT_PRIVATE_TAI_ADMIN_HIDE_CARRIERS_SCAC not found');
+      return [];
+    }
+    return process.env.NEXT_PRIVATE_TAI_ADMIN_HIDE_CARRIERS_SCAC.split(',');
+  }
+
+  const updateTaiCompany = async (updateTaiCompanyBody: UpdateTaiCompanyBody) => {
+    const { taiPrivateApiMiddleware } = taiApiHelpers();
+
+    try {
+      await taiPrivateApiMiddleware('put', `/api/customer`, updateTaiCompanyBody);
+    } catch (error: any) {
+      logger.error('Update tai company first time error', error);
+
+      let secondTaiFetch = await taiPrivateApiMiddleware(
+        'put',
+        `/api/customer`,
+        updateTaiCompanyBody,
+      );
+
+      if (!secondTaiFetch.data) {
+        throw new Error('An error occurred while updating the company info in the TAI');
+      }
+    }
+  };
+
+  const removeTaiInvoicePayment = async (paymentId: number): Promise<any> => {
+    return taiPrivateApiMiddleware('delete', `/api/invoicePaymentHistory/${paymentId}`, {});
+  };
+
+  return {
+    getTaiAuthCookie,
+    updateCustomerStatus,
+    createCustomerAndStuffInTaiWithLambda,
+    getQuoteRateFromTai,
+    getTerminalInfoFromTai,
+    taiPrivateApiMiddleware,
+    getTaiCustomer,
+    createTaiStaffAccount,
+    updateTaiStaffAccount,
+    createTaiShipment,
+    getTaiShipment,
+    getTaiInvoiceByInvoiceId,
+    getAllTaiInvoices,
+    getTaiShipmentInvoices,
+    getTaiInvoicePayments,
+    getTaiShipmentActivityLogs,
+    getTaiShipmentLocationHistory,
+    updateShipmentStatusToReady,
+    insertTaiInvoicePayment,
+    getTaiAccountingProfiles,
+    updateTaiAccountingProfiles,
+    getTaiShipmentDocuments,
+    getCarrierIdentifiersToHide,
+    updateTaiCompany,
+    removeTaiInvoicePayment,
+  };
+};

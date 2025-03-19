@@ -1,0 +1,262 @@
+import { Form, Formik } from 'formik';
+import * as Yup from 'yup';
+import { SignUpAgreements } from '@/components/Auth/SignUpAgreements';
+import { useAuth } from '@/auth';
+import { useState } from 'react';
+import { useRouter } from 'next/router';
+import { Container } from '@/components/Shared/Container';
+import Head from 'next/head';
+import { DashboardMainSlot } from '../Dashboard/MainSlot';
+import SignUpBg from '../../../public/assets/images/sign-up-bg.jpg';
+import Image from 'next/image';
+import { Paragraph } from '../Typography/Paragraph';
+import { InputLarge } from '../Shared/InputLarge';
+import { FormCheckbox } from '../Shared/Checkbox';
+import { InputPhone } from '../Shared/InputPhone';
+import { affiliateIdState } from '@/states';
+import { useRecoilValue } from 'recoil';
+import { Button } from '@/components/Shared/Button';
+import {
+  baseSignUpSchemaObject,
+  CompanyType,
+  fullSignUpSchemaObject,
+} from '@/components/Auth/constants';
+import { RadioBoxClassic } from '@/components/Shared/RadioBoxGroup';
+import { formatStringToFirstCapitalLetter } from '@/lib/helpers';
+
+export function SignUpFeature() {
+  return (
+    <>
+      <Head>
+        <title>Sign Up Platform | Freight Rate</title>
+        <meta
+          name="description"
+          content="Get instant freight quotes with Freight Rate streamlined sign-up system, tailored for logistic excellence."
+        />
+        <meta name="robots" content="noindex" />
+      </Head>
+      <DashboardMainSlot>
+        <Container className="relative overflow-hidden">
+          <div className="absolute w-full h-full blur-md z-[1]">
+            <Image
+              src={SignUpBg}
+              alt="Sign Up Background Image"
+              className="w-full h-auto object-contain object-top"
+            />
+          </div>
+          <div className="relative min-h-screen flex-col items-center justify-center lg:max-w-2xl py-12 lg:px-8 mx-auto">
+            <SignUpForm />
+          </div>
+        </Container>
+      </DashboardMainSlot>
+    </>
+  );
+}
+
+const SignUpForm = () => {
+  const { signUp } = useAuth();
+  const [error, setError] = useState<string | null>(null);
+  const [agreementsValue, setAgreementsValue] = useState<boolean>(false);
+  const [agreementsTouched, setAgreementsTouched] = useState<boolean>(false);
+  const affiliateId = useRecoilValue(affiliateIdState);
+
+  const [validationSchema, setValidationSchema] = useState<Yup.ObjectSchema<{}> | undefined>(
+    baseSignUpSchemaObject,
+  );
+
+  const router = useRouter();
+
+  function checkAgreementValue() {
+    if (!agreementsValue) {
+      setAgreementsTouched(true);
+    }
+  }
+
+  return (
+    <Formik
+      validateOnBlur={false}
+      enableReinitialize={true}
+      initialValues={{
+        email: '',
+        firstName: '',
+        lastName: '',
+        companyName: '',
+        officeNumber: '',
+        phone: '',
+        password: '',
+        confirmPassword: '',
+        agreements: '',
+        companyType: '',
+      }}
+      validationSchema={validationSchema}
+      onSubmit={async (values, { setSubmitting, setFieldError }) => {
+        if (!agreementsValue) {
+          return;
+        }
+        setSubmitting(true);
+        setError(null);
+        console.time('signUp');
+
+        let body = {};
+        if (values.companyType === CompanyType.COMPANY) {
+          body = {
+            ...values,
+            officeNumber: values.officeNumber === '+1' ? '' : values.officeNumber,
+            email: values.email.toLowerCase(),
+            affiliateId,
+            isIndividualUser: 'false',
+          };
+        } else {
+          body = {
+            ...values,
+            officeNumber: values.phone,
+            companyName: `${formatStringToFirstCapitalLetter(
+              values.firstName,
+            )} ${formatStringToFirstCapitalLetter(values.lastName)}`,
+            email: values.email.toLowerCase(),
+            affiliateId,
+            isIndividualUser: 'true',
+          };
+        }
+
+        const res = await signUp(body as any);
+        console.timeEnd('signUp');
+        if (!res?.success) {
+          res?.error ? setFieldError(res.fieldName, res.error) : setError('Something went wrong');
+          setSubmitting(false);
+          return;
+        }
+        router.push('/confirm-email').then(() => {
+          setSubmitting(false);
+        });
+      }}
+    >
+      {({ isSubmitting, values, errors, touched }) => {
+        return (
+          <Form>
+            <div className="rounded-xl border border-gray-200 bg-card text-card-foreground shadow-xl pt-[44px] pb-[50px] lg:px-[50px] px-5 relative z-[2]">
+              <h1 className="text-3xl font-semibold tracking-tight text-center">
+                Sign up free account
+              </h1>
+
+              <Paragraph className="text-center mt-3 mb-8">
+                Get unlimited freight quotes 24/7
+              </Paragraph>
+              <InputLarge name="email" type="email" label="Email*" data-1p-ignore></InputLarge>
+
+              <InputPhone
+                name="phone"
+                label="Mobile number*"
+                placeholder="Enter your number"
+                isLargeInput={true}
+                data-1p-ignore
+              ></InputPhone>
+              <InputLarge
+                name="firstName"
+                type="text"
+                label="First name*"
+                inputClassName={'pr-6'}
+                data-1p-ignore
+              ></InputLarge>
+              <InputLarge
+                name="lastName"
+                type="text"
+                label="Last name*"
+                inputClassName={'pr-6'}
+                data-1p-ignore
+              ></InputLarge>
+
+              <div className="mb-5">
+                <div className="flex gap-3">
+                  <RadioBoxClassic
+                    name="companyType"
+                    title="Company"
+                    value={CompanyType.COMPANY}
+                    className="border-gray-900"
+                    onChange={() => {
+                      setValidationSchema(fullSignUpSchemaObject);
+                    }}
+                  />
+                  <RadioBoxClassic
+                    name="companyType"
+                    title="Individual"
+                    value={CompanyType.INDIVIDUAL}
+                    className="border-gray-900"
+                    onChange={() => {
+                      setValidationSchema(baseSignUpSchemaObject);
+                    }}
+                  />
+                </div>
+                {errors['companyType'] && touched['companyType'] && (
+                  <div className="mt-1 text-sm text-error-500 text-left">
+                    {errors['companyType']}
+                  </div>
+                )}
+              </div>
+
+              {values.companyType === 'company' && (
+                <>
+                  <InputLarge
+                    name="companyName"
+                    type="text"
+                    label="Company name*"
+                    inputClassName={'pr-6'}
+                    data-1p-ignore
+                  ></InputLarge>
+
+                  <InputPhone
+                    name="officeNumber"
+                    label="Office number"
+                    placeholder="Enter your number"
+                    isLargeInput={true}
+                    data-1p-ignore
+                  ></InputPhone>
+                </>
+              )}
+
+              <InputLarge
+                name="password"
+                type="password"
+                label="Password*"
+                showPasswordEye
+              ></InputLarge>
+              <InputLarge
+                name="confirmPassword"
+                type="password"
+                label="Confirm password*"
+                showPasswordEye
+              ></InputLarge>
+
+              <div className="mb-6">
+                <FormCheckbox
+                  onChange={(event) => {
+                    setAgreementsValue(event);
+                  }}
+                  error={agreementsTouched && !agreementsValue ? 'Required' : undefined}
+                  name="agreements"
+                  id="agreements"
+                  variant={'secondary'}
+                  label={<SignUpAgreements />}
+                  checkedIconClass="text-freight-rate-primary-600 w-3 h-3"
+                />
+              </div>
+              {error && <div className="mb-2 text-sm text-error-500 text-left">{error}</div>}
+              <Button
+                onClick={() => {
+                  checkAgreementValue();
+                }}
+                isLoading={isSubmitting}
+                disabled={isSubmitting}
+                className="w-full flex justify-center text-base"
+                type="submit"
+                variant={'tertiary'}
+              >
+                Get started
+              </Button>
+            </div>
+          </Form>
+        );
+      }}
+    </Formik>
+  );
+};

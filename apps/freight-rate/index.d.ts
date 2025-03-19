@@ -1,0 +1,18 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import type { CompletePrivateRouteInfo } from 'next/dist/shared/lib/router/router';
+import type { Router } from 'next/dist/client/router';
+declare module '*.svg' {
+  const content: any;
+  export const ReactComponent: any;
+  export default content;
+}
+
+declare module 'next/app' {
+  export declare type AppProps = Pick<CompletePrivateRouteInfo, 'Component' | 'err'> & {
+    router: Router;
+  } & Record<string, any> & {
+      Component: {
+        getLayout?: (page: JSX.Element) => JSX.Element;
+      };
+    };
+}
