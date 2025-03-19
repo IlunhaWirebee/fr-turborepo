@@ -53,3 +53,5 @@ clientconfig.cjs
 
 # Nx
 .nx
+
+.turbo
