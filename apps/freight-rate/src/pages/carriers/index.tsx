@@ -1,9 +1,10 @@
 import { SanityCarrier } from '@/@types/Sanity';
 import { CarriersFeature } from '@/features/CarriersFeature';
-import { sanityClient } from 'apps/freight-rate/sanity/sanity-utils';
+import { sanityClient } from '../../../sanity/sanity-utils';
 import { groq } from 'next-sanity';
 
 export async function getServerSideProps() {
+  // @ts-ignore
   const carriersData = await sanityClient.fetch(groq`
     *[_type == "carriers"] {
       ...,

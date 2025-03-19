@@ -5,6 +5,7 @@ import { groq } from 'next-sanity';
 export async function getServerSideProps({ params }) {
   const slug = params.slug;
 
+  // @ts-ignore
   const data = await sanityClient.fetch(groq`*[_type == "post" && slug.current == "${slug}"]{ 
       slug, publishedAt, _updatedAt, categories[0]->{title}, shortDescription, title, timeToRead, body_1_h2,
       body_1[]{

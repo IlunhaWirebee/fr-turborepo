@@ -14,18 +14,18 @@ export async function getServerSideProps({ query: { page = 1, category, search }
   const searchFilterString = search
     ? `&& (title match "${search}*" || shortDescription match "${search}*")`
     : '';
-
+  // @ts-ignore
   const blogPostsData = await sanityClient.fetch(groq`
     *[_type == "post" ${categoryFilterString} ${searchFilterString}]
     | order(publishedAt desc) [${rangeStart}...${rangeEnd}] { 
       slug, publishedAt, categories[0]->{title, slug}, shortDescription, title, timeToRead
     }
   `);
-
+  // @ts-ignore
   const categoriesData = await sanityClient.fetch(groq`
     *[_type == "blogCategory"]{ title, slug }
   `);
-
+  // @ts-ignore
   const blogItemsCount = await sanityClient.fetch(groq`
     count(*[_type == "post" ${categoryFilterString} ${searchFilterString}])
   `);

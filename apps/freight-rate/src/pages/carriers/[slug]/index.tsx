@@ -7,6 +7,7 @@ export async function getServerSideProps({ params }) {
   const slug = params.slug;
 
   const data: SanityCarrierTemplatePage[] =
+    // @ts-ignore
     await sanityClient.fetch(groq`*[_type == "carriers" && slug.current == "${slug}"]{ 
        ...,
       carrierService[]->,

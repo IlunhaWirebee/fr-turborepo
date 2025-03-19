@@ -815,10 +815,12 @@ ${escapeXml(
 function SiteMap() {}
 
 export async function getServerSideProps({ res }) {
+  // @ts-ignore
   const posts = await sanityClient.fetch(groq`
   *[_type == "post"] | order(sitemapPriority desc) { 
     slug, _updatedAt, sitemapPriority, mainImage
   }`);
+  // @ts-ignore
   const carriers = await sanityClient.fetch(groq`
   *[_type == "carriers"] {
     slug, _updatedAt, mainImage
