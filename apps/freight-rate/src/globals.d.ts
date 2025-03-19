@@ -1,11 +1,16 @@
-import { PropsWithChildren } from "react";
+import '@sanity/client';
 
-declare module "@radix-ui/react-tabs" {
-  export interface TabsProps extends PropsWithChildren {}
-  export interface TabsListProps extends PropsWithChildren {}
-  export interface TabsTriggerProps extends PropsWithChildren {}
-  export interface TabsContentProps extends PropsWithChildren {}
+declare module '@sanity/client' {
+  interface SanityClient {
+    /**
+     * Override the fetch signature to accept a query string and a params object,
+     * returning a Promise<T>. This bypasses the union overload issue.
+     */
+    fetch<T = any>(query: string, params?: Record<string, any>): Promise<T>;
+  }
 }
+
+import '@sanity/client';
 
 interface Window {
   gtag: (...args: any[]) => void;

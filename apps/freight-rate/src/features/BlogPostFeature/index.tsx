@@ -1,53 +1,63 @@
-import { Footer } from '@/components/Footer';
-import { Header } from '@/components/Header';
-import { Container } from '@/components/Shared/Container';
-import { SanityImage } from '@/components/Shared/SanityImage';
-import { Section } from '@/components/Shared/Section';
-import { HeadingH1 } from '@/components/Typography/HeadingH1';
-import { HeadingH3 } from '@/components/Typography/HeadingH3';
-import { Paragraph } from '@/components/Typography/Paragraph';
-import { format } from 'date-fns';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
-import { PortableRichText } from '@/components/Shared/PortableRichText';
-import { HeadingH2 } from '@/components/Typography/HeadingH2';
-import { convertHeadingToSlug } from '@/lib/helpers';
-import { TableOfContent } from './TableOfContent';
-import { BlogPost } from '@/@types/Blog';
-import dynamic from 'next/dynamic';
-import { PageMetaHead } from '@/components/Shared/PageMetaHead';
-import { urlFor } from 'apps/freight-rate/sanity/sanity-utils';
+import { Footer } from "@/components/Footer";
+import { Header } from "@/components/Header";
+import { Container } from "@/components/Shared/Container";
+import { SanityImage } from "@/components/Shared/SanityImage";
+import { Section } from "@/components/Shared/Section";
+import { HeadingH1 } from "@/components/Typography/HeadingH1";
+import { HeadingH3 } from "@/components/Typography/HeadingH3";
+import { Paragraph } from "@/components/Typography/Paragraph";
+import { format } from "date-fns";
+import { ArrowLeft, ArrowRight } from "lucide-react";
+import { PortableRichText } from "@/components/Shared/PortableRichText";
+import { HeadingH2 } from "@/components/Typography/HeadingH2";
+import { convertHeadingToSlug } from "@/lib/helpers";
+import { TableOfContent } from "./TableOfContent";
+import { BlogPost } from "@/@types/Blog";
+import dynamic from "next/dynamic";
+import { PageMetaHead } from "@/components/Shared/PageMetaHead";
+import { urlFor } from "../../../sanity/sanity-utils";
 
-const ShareButtons = dynamic(() => import('./ShareButtons').then((comp) => comp.ShareButtons), {
-  loading: () => <p>Loading...</p>,
-  ssr: false,
-});
+const ShareButtons = dynamic(
+  () => import("./ShareButtons").then((comp) => comp.ShareButtons),
+  {
+    loading: () => <p>Loading...</p>,
+    ssr: false,
+  }
+);
 
 export const BlogPostFeature = ({ blogPost }: { blogPost: BlogPost }) => {
-  const formattedPublishedAt = format(new Date(blogPost.publishedAt), 'MMM d, yyyy');
-  const formattedUpdatedAt = format(new Date(blogPost._updatedAt), 'MMM d, yyyy');
-  const ogImageUrl = blogPost?.ogImage && urlFor(blogPost?.ogImage).width(400).url();
+  const formattedPublishedAt = format(
+    new Date(blogPost.publishedAt),
+    "MMM d, yyyy"
+  );
+  const formattedUpdatedAt = format(
+    new Date(blogPost._updatedAt),
+    "MMM d, yyyy"
+  );
+  const ogImageUrl =
+    blogPost?.ogImage && urlFor(blogPost?.ogImage).width(400).url();
 
   const getArticleBody = () => {
     const textBody_1 = blogPost?.body_1.map((block) =>
-      block?.children?.map((child) => child.text).join(' '),
+      block?.children?.map((child) => child.text).join(" ")
     );
     const textBody_2 = blogPost?.body_2.map((block) =>
-      block?.children?.map((child) => child.text).join(' '),
+      block?.children?.map((child) => child.text).join(" ")
     );
     const textBody_3 = blogPost?.body_3?.map((block) =>
-      block?.children?.map((child) => child.text).join(' '),
+      block?.children?.map((child) => child.text).join(" ")
     );
     const textBody_4 = blogPost?.body_4?.map((block) =>
-      block?.children?.map((child) => child.text).join(' '),
+      block?.children?.map((child) => child.text).join(" ")
     );
 
-    return [textBody_1, textBody_2, textBody_3, textBody_4].join(' .');
+    return [textBody_1, textBody_2, textBody_3, textBody_4].join(" .");
   };
 
   const jsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'Article',
-    name: 'Freight Rate',
+    "@context": "https://schema.org",
+    "@type": "Article",
+    name: "Freight Rate",
     headline: blogPost.title,
     description: blogPost.seoDesc,
     url: `https://freightrate.com/blog/${blogPost.slug.current}`,
@@ -79,20 +89,23 @@ export const BlogPostFeature = ({ blogPost }: { blogPost: BlogPost }) => {
                 <div className="flex-col justify-start items-center gap-6 flex">
                   <div className="self-stretch flex-col justify-start items-center gap-3 flex">
                     <div className="self-stretch text-center text-freight-rate-primary-700 text-base font-semibold leading-normal flex justify-center items-center gap-3">
-                      {formattedPublishedAt}{' '}
-                      {blogPost._updatedAt && formattedUpdatedAt !== formattedPublishedAt ? (
+                      {formattedPublishedAt}{" "}
+                      {blogPost._updatedAt &&
+                      formattedUpdatedAt !== formattedPublishedAt ? (
                         <div className="px-2.5 py-0.5 mix-blend-multiply bg-[#FDF1D8] rounded-2xl justify-start items-center flex">
                           <span className="font-medium italic text-sm">
                             Updated - {formattedUpdatedAt}
                           </span>
                         </div>
                       ) : (
-                        ''
+                        ""
                       )}
                     </div>
                     <HeadingH1>{blogPost.title}</HeadingH1>
                   </div>
-                  <Paragraph className="text-center">{blogPost.shortDescription}</Paragraph>
+                  <Paragraph className="text-center">
+                    {blogPost.shortDescription}
+                  </Paragraph>
                 </div>
                 <div className="justify-center items-start gap-2 flex">
                   <div className="px-2.5 py-0.5 mix-blend-multiply bg-[#FDF1D8] rounded-2xl justify-start items-center flex">
@@ -105,7 +118,7 @@ export const BlogPostFeature = ({ blogPost }: { blogPost: BlogPost }) => {
               <SanityImage
                 asset={blogPost.mainImage.asset}
                 alt={blogPost.mainImageAlt}
-                className={'lg:min-w-[560px] rounded-3xl'}
+                className={"lg:min-w-[560px] rounded-3xl"}
                 priority={true}
               />
             </div>
@@ -118,11 +131,15 @@ export const BlogPostFeature = ({ blogPost }: { blogPost: BlogPost }) => {
                 <div className="lg:sticky lg:top-1 flex flex-col gap-8">
                   <div className="w-full h-px bg-gray-200"></div>
                   <div>
-                    <HeadingH3 className="text-lg mb-4 text-left">Table of contents</HeadingH3>
+                    <HeadingH3 className="text-lg mb-4 text-left">
+                      Table of contents
+                    </HeadingH3>
                     <TableOfContent
                       headings={[
                         ...blogPost.headingsBody,
-                        blogPost.headingGrayBox[0]?.h2 ? blogPost.headingGrayBox[0]?.h2 : '',
+                        blogPost.headingGrayBox[0]?.h2
+                          ? blogPost.headingGrayBox[0]?.h2
+                          : "",
                       ]}
                     />
                   </div>
@@ -146,26 +163,36 @@ const PostContent = ({ blogPost }: { blogPost: BlogPost }) => {
   return (
     <>
       <div id={convertHeadingToSlug(blogPost.body_1_h2)}>
-        <HeadingH2 className="mb-5 sm:text-3xl sm:leading-[38px]">{blogPost.body_1_h2}</HeadingH2>
+        <HeadingH2 className="mb-5 sm:text-3xl sm:leading-[38px]">
+          {blogPost.body_1_h2}
+        </HeadingH2>
         <PortableRichText value={blogPost.body_1} />
       </div>
       <div id={convertHeadingToSlug(blogPost.body_2_h2)}>
-        <HeadingH2 className="mb-5 sm:text-3xl sm:leading-[38px]">{blogPost.body_2_h2}</HeadingH2>
+        <HeadingH2 className="mb-5 sm:text-3xl sm:leading-[38px]">
+          {blogPost.body_2_h2}
+        </HeadingH2>
         <PortableRichText value={blogPost.body_2} />
       </div>
       <div id={convertHeadingToSlug(blogPost.body_3_h2)}>
-        <HeadingH2 className="mb-5 sm:text-3xl sm:leading-[38px]">{blogPost.body_3_h2}</HeadingH2>
+        <HeadingH2 className="mb-5 sm:text-3xl sm:leading-[38px]">
+          {blogPost.body_3_h2}
+        </HeadingH2>
         <PortableRichText value={blogPost.body_3} />
       </div>
       {blogPost?.body_4_h2 && blogPost.body_4 && (
         <div id={convertHeadingToSlug(blogPost.body_4_h2)}>
-          <HeadingH2 className="mb-5 sm:text-3xl sm:leading-[38px]">{blogPost.body_4_h2}</HeadingH2>
+          <HeadingH2 className="mb-5 sm:text-3xl sm:leading-[38px]">
+            {blogPost.body_4_h2}
+          </HeadingH2>
           <PortableRichText value={blogPost.body_4} />
         </div>
       )}
       {blogPost?.body_5_h2 && blogPost.body_5 && (
         <div id={convertHeadingToSlug(blogPost.body_5_h2)}>
-          <HeadingH2 className="mb-5 sm:text-3xl sm:leading-[38px]">{blogPost.body_5_h2}</HeadingH2>
+          <HeadingH2 className="mb-5 sm:text-3xl sm:leading-[38px]">
+            {blogPost.body_5_h2}
+          </HeadingH2>
           <PortableRichText value={blogPost.body_5} />
         </div>
       )}
@@ -174,9 +201,14 @@ const PostContent = ({ blogPost }: { blogPost: BlogPost }) => {
         className="bg-gray-50 sm:p-8 p-5 rounded-2xl my-12"
         id={convertHeadingToSlug(blogPost.headingGrayBox[0]?.h2)}
       >
-        <PortableRichText value={blogPost.grayBoxContent} paragraphClassName="last:mb-0" />
+        <PortableRichText
+          value={blogPost.grayBoxContent}
+          paragraphClassName="last:mb-0"
+        />
       </div>
-      {blogPost?.footerContent && <PortableRichText value={blogPost.footerContent} />}
+      {blogPost?.footerContent && (
+        <PortableRichText value={blogPost.footerContent} />
+      )}
       <div className="w-full h-px bg-gray-200"></div>
       <div className="grid grid-cols-2 gap-6 mt-6">
         <div className="flex items-start">
@@ -187,7 +219,7 @@ const PostContent = ({ blogPost }: { blogPost: BlogPost }) => {
             >
               <div>
                 <div className="flex gap-2 mb-4 text-base items-center">
-                  <ArrowLeft className="min-w-[20px] w-4 h-4 text-gray-600 group-hover/prev-btn:text-gray-900" />{' '}
+                  <ArrowLeft className="min-w-[20px] w-4 h-4 text-gray-600 group-hover/prev-btn:text-gray-900" />{" "}
                   Previous
                 </div>
                 <span className="block text-base text-gray-600 font-normal group-hover/prev-btn:text-gray-900">

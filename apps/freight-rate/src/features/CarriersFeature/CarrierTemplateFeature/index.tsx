@@ -1,28 +1,32 @@
-import { SanityCarrierTemplatePage } from '@/@types/Sanity';
-import { Header } from '@/components/Header';
-import { HeroSectionForSanityData } from '@/components/HeroSection';
-import { PageMetaHead } from '@/components/Shared/PageMetaHead';
-import { SanityImage } from '@/components/Shared/SanityImage';
-import { urlFor } from 'apps/freight-rate/sanity/sanity-utils';
-import { CarrierContact } from '../CarrierContact';
-import { Footer } from '@/components/Footer';
-import { BenefitsCarrierSection } from '../BenefitsCarrierSection';
-import { HowItWorksCarrierSection } from '../HowItWorksCarrierSection';
-import { PortableRichText } from '@/components/Shared/PortableRichText';
-import { TwoColumnGridWithSanityImage } from '@/components/Shared/ImageWithContent';
-import { Section } from '@/components/Shared/Section';
-import { Container } from '@/components/Shared/Container';
-import { HeadingH3 } from '@/components/Typography/HeadingH3';
-import { TextWithCheckIcon } from '@/components/Typography/TextWithCheckIcon';
-import { HowItWorksListItem } from '@/components/Shared/HowItWorksListItem';
-import { ContactUsBanner } from '@/components/ContactUsBanner';
-import { AdditionalInsights } from './AdditionalInsights';
-import { KeyServicesSection } from './KeyServicesSection';
-import { MetricsSection } from './MetricsSection';
-import { RecognitionsAndAwards } from './RecognitionsAndAwards';
-import { HeadingH2 } from '@/components/Typography/HeadingH2';
+import { SanityCarrierTemplatePage } from "@/@types/Sanity";
+import { Header } from "@/components/Header";
+import { HeroSectionForSanityData } from "@/components/HeroSection";
+import { PageMetaHead } from "@/components/Shared/PageMetaHead";
+import { SanityImage } from "@/components/Shared/SanityImage";
+import { urlFor } from "../../../../sanity/sanity-utils";
+import { CarrierContact } from "../CarrierContact";
+import { Footer } from "@/components/Footer";
+import { BenefitsCarrierSection } from "../BenefitsCarrierSection";
+import { HowItWorksCarrierSection } from "../HowItWorksCarrierSection";
+import { PortableRichText } from "@/components/Shared/PortableRichText";
+import { TwoColumnGridWithSanityImage } from "@/components/Shared/ImageWithContent";
+import { Section } from "@/components/Shared/Section";
+import { Container } from "@/components/Shared/Container";
+import { HeadingH3 } from "@/components/Typography/HeadingH3";
+import { TextWithCheckIcon } from "@/components/Typography/TextWithCheckIcon";
+import { HowItWorksListItem } from "@/components/Shared/HowItWorksListItem";
+import { ContactUsBanner } from "@/components/ContactUsBanner";
+import { AdditionalInsights } from "./AdditionalInsights";
+import { KeyServicesSection } from "./KeyServicesSection";
+import { MetricsSection } from "./MetricsSection";
+import { RecognitionsAndAwards } from "./RecognitionsAndAwards";
+import { HeadingH2 } from "@/components/Typography/HeadingH2";
 
-export const CarrierTemplateFeature = ({ data }: { data: SanityCarrierTemplatePage }) => {
+export const CarrierTemplateFeature = ({
+  data,
+}: {
+  data: SanityCarrierTemplatePage;
+}) => {
   const ogImageUrl = data?.ogImage && urlFor(data?.ogImage).width(400).url();
 
   return (
@@ -32,7 +36,7 @@ export const CarrierTemplateFeature = ({ data }: { data: SanityCarrierTemplatePa
         description={
           data.seoDesc
             ? data.seoDesc
-            : 'Streamline logistics with Our Freight Rate: Fast, accurate, and user-friendly platform for all your shipping needs.'
+            : "Streamline logistics with Our Freight Rate: Fast, accurate, and user-friendly platform for all your shipping needs."
         }
         pagePath={`carriers/${data.slug.current}`}
         ogImage={ogImageUrl}
@@ -44,7 +48,7 @@ export const CarrierTemplateFeature = ({ data }: { data: SanityCarrierTemplatePa
             asset={data.mainImage.asset}
             alt={data.mainImageAlt}
             className={
-              'absolute w-auto 2xl:min-h-[27vw] h-full max-w-none -translate-x-[67%] lg:-translate-x-1/2 left-1/2 xl:w-full xl:object-cover'
+              "absolute w-auto 2xl:min-h-[27vw] h-full max-w-none -translate-x-[67%] lg:-translate-x-1/2 left-1/2 xl:w-full xl:object-cover"
             }
             priority={true}
             sizes="(max-width: 480px) 500px, (max-width: 768px) 800px, (max-width: 992px) 1280px"
@@ -67,7 +71,9 @@ export const CarrierTemplateFeature = ({ data }: { data: SanityCarrierTemplatePa
             imageUrl={data.overviewImage}
             reverse
           >
-            <HeadingH3 className="text-3xl mb-8 text-left">{data.overviewH3}</HeadingH3>
+            <HeadingH3 className="text-3xl mb-8 text-left">
+              {data.overviewH3}
+            </HeadingH3>
             <div className="max-w-[492px]">
               <PortableRichText
                 value={data.overview}
@@ -83,12 +89,17 @@ export const CarrierTemplateFeature = ({ data }: { data: SanityCarrierTemplatePa
             imageAlt={data.whyChooseImageAlt}
             imageUrl={data.whyChooseImage}
           >
-            <HeadingH3 className="text-3xl mb-8 text-left">{data.whyChooseH3}</HeadingH3>
+            <HeadingH3 className="text-3xl mb-8 text-left">
+              {data.whyChooseH3}
+            </HeadingH3>
             <div className="max-w-[544px]">
               <div className="flex flex-col gap-4">
                 {data.whyChoose.map((item, index) => (
                   <TextWithCheckIcon key={index} className="items-start">
-                    <HowItWorksListItem type={item.title} mainText={item.description} />
+                    <HowItWorksListItem
+                      type={item.title}
+                      mainText={item.description}
+                    />
                   </TextWithCheckIcon>
                 ))}
               </div>
@@ -96,7 +107,10 @@ export const CarrierTemplateFeature = ({ data }: { data: SanityCarrierTemplatePa
           </TwoColumnGridWithSanityImage>
         </Container>
       </Section>
-      <KeyServicesSection h3={data.carrierServiceH3} items={data.carrierService} />
+      <KeyServicesSection
+        h3={data.carrierServiceH3}
+        items={data.carrierService}
+      />
 
       <HowItWorksCarrierSection
         image={data.howItWorksImage.asset}
@@ -138,7 +152,7 @@ export const CarrierTemplateFeature = ({ data }: { data: SanityCarrierTemplatePa
       />
       <AdditionalInsights
         items={data.additionalInsights}
-        h2={'Additional Insights from FreightCenter'}
+        h2={"Additional Insights from FreightCenter"}
         image={data.additionalInsightsImage}
         imageAlt={data.addInsImageAlt}
       />

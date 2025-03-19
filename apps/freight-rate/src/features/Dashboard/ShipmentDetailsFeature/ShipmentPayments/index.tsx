@@ -178,7 +178,7 @@ export const ShipmentPayments = ({
               {!!paymentDetails?.extraCharges.length &&
                 shipmentDetails &&
                 !canceledStatuses.includes(shipmentDetails.status) &&
-                !!paymentDetails.extraCharges.find((i) => i.status === 'Pending') && (
+                !!paymentDetails.extraCharges.find((i: any) => i.status === 'Pending') && (
                   <AdditionalCharges
                     shipmentDetails={shipmentDetails}
                     paymentDetails={paymentDetails}

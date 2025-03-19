@@ -30,7 +30,7 @@ export const AdditionalCharges = ({
   );
   const [disclaimerModalState, setPaymentDisclaimerModalState] = useState(false);
 
-  const pendingCharge = shipmentDetails.extraCharges.find((item) => item.status === 'Pending');
+  const pendingCharge = shipmentDetails.extraCharges.find((item: any) => item.status === 'Pending');
   const pendingAmountToPay = pendingCharge?.additionalCharge || 0;
 
   const isAfterInvoice = shipmentDetails.shipmentsDocuments.find(

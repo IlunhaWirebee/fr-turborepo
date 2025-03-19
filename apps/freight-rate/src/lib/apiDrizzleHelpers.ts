@@ -198,7 +198,7 @@ export const saveStripeTransaction = async (
   sendStripePaymentEmail(
     userData,
     chargeInfo,
-    customerInfo,
+    customerInfo as Stripe.Customer,
     shipmentId,
     chargeInfo.payment_method_details?.type as StripePaymentTypes,
   );
