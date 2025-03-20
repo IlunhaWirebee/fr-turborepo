@@ -1,44 +1,63 @@
-# Turborepo starter
+## Overview
 
-This Turborepo starter is maintained by the Turborepo core team.
+This project is structured as a **Turborepo** that can consolidates multiple services and applications, each serving a distinct role in the overall architecture. The applications are located in the `apps/` folder and are designed for seamless interaction with each other, deployed on **Railway.app** from our GitHub repository.
 
-## Using this example
+## Key Components
 
-Run the following command:
+- **Frontend** (`apps/freight-rate`): Built using **Next.js** and **Npm**, the frontend serves the user interface, connecting users to the backend services and providing real-time updates as needed. **freight-rate** includes back-end written on nextjs
 
-```sh
-npx create-turbo@latest
-```
+Deployments to Railway are automated via GitHub branches, with each environment (dev, staging, production) tied to specific branches in the GitHub repository.
 
-## What's inside?
+# Git Flow Structure
 
-This Turborepo includes the following packages/apps:
+### Main:
 
-### Apps and Packages
+- This is the central branch for development.
+- All new features and updates are merged into this branch.
 
-- `docs`: a [Next.js](https://nextjs.org/) app
-- `web`: another [Next.js](https://nextjs.org/) app
-- `@repo/ui`: a stub React component library shared by both `web` and `docs` applications
-- `@repo/eslint-config`: `eslint` configurations (includes `eslint-config-next` and `eslint-config-prettier`)
-- `@repo/typescript-config`: `tsconfig.json`s used throughout the monorepo
+### Release/Stage/{version}:
 
-Each package/app is 100% [TypeScript](https://www.typescriptlang.org/).
+- A staging branch is created from `main` for each version.
+- Used for testing and pre-production verifications.
+- After all testing and staging is complete, the `release/stage/{version}` branch is used to create the production branch.
+
+### Release/{version}:
+
+- This branch is created from the corresponding `release/stage/{version}` branch when a version is ready for production.
+- This branch represents the production environment and should only include fully tested and production-ready code.
+
+---
+
+## Production Updates with Fix Branch
+
+If a production update or bug fix is required after a version is live, follow these steps:
+
+### Create a Fix Branch:
+
+- A **fix branch** is created from the `release/stage/{version}` branch.
+- This ensures that the fix is made using the staging environment code.
+
+### Apply Fix:
+
+- Make the necessary changes and tests within the **fix branch**.
+
+### Merge Fix Branch into Main:
+
+- Once the fix has been completed and tested, merge the **fix branch** into the `main` branch.
+
+### Merge Fix Branch into Stage and Production:
+
+- After the fix is merged into `main`, it is merged back into the `release/stage/{version}` branch.
+- Finally, it is merged into the `release/{version}` (production) branch to apply the fix to the live environment.
 
 ### Utilities
 
-This Turborepo has some additional tools already setup for you:
-
-- [TypeScript](https://www.typescriptlang.org/) for static type checking
-- [ESLint](https://eslint.org/) for code linting
-- [Prettier](https://prettier.io) for code formatting
-
 ### Build
 
-To build all apps and packages, run the following command:
+To build an app, run the following command:
 
 ```
-cd my-turborepo
-pnpm build
+turbo run build --filter=freight-rate
 ```
 
 ### Develop
@@ -46,39 +65,5 @@ pnpm build
 To develop all apps and packages, run the following command:
 
 ```
-cd my-turborepo
-pnpm dev
+turbo run dev --filter=freight-rate
 ```
-
-### Remote Caching
-
-> [!TIP]
-> Vercel Remote Cache is free for all plans. Get started today at [vercel.com](https://vercel.com/signup?/signup?utm_source=remote-cache-sdk&utm_campaign=free_remote_cache).
-
-Turborepo can use a technique known as [Remote Caching](https://turbo.build/repo/docs/core-concepts/remote-caching) to share cache artifacts across machines, enabling you to share build caches with your team and CI/CD pipelines.
-
-By default, Turborepo will cache locally. To enable Remote Caching you will need an account with Vercel. If you don't have an account you can [create one](https://vercel.com/signup?utm_source=turborepo-examples), then enter the following commands:
-
-```
-cd my-turborepo
-npx turbo login
-```
-
-This will authenticate the Turborepo CLI with your [Vercel account](https://vercel.com/docs/concepts/personal-accounts/overview).
-
-Next, you can link your Turborepo to your Remote Cache by running the following command from the root of your Turborepo:
-
-```
-npx turbo link
-```
-
-## Useful Links
-
-Learn more about the power of Turborepo:
-
-- [Tasks](https://turbo.build/repo/docs/core-concepts/monorepos/running-tasks)
-- [Caching](https://turbo.build/repo/docs/core-concepts/caching)
-- [Remote Caching](https://turbo.build/repo/docs/core-concepts/remote-caching)
-- [Filtering](https://turbo.build/repo/docs/core-concepts/monorepos/filtering)
-- [Configuration Options](https://turbo.build/repo/docs/reference/configuration)
-- [CLI Usage](https://turbo.build/repo/docs/reference/command-line-reference)
