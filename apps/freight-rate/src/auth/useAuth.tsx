@@ -119,7 +119,9 @@ export const useAuth = () => {
     } catch (e: any) {
       console.log(e);
 
-      logErrorToMyService('Sign up error', e);
+      logErrorToMyService('Sign up error', {
+        error: JSON.stringify(e),
+      });
       return { success: false };
     }
   };

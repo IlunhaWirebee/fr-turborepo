@@ -251,7 +251,7 @@ const SelectExistingPaymentMethod = ({
           extraChargePaid(extraChargePaidWithStripeBody);
           closeModal();
         } catch (error: AxiosError | any) {
-          logErrorToMyService('Error from Extra Charge Modal', error);
+          logErrorToMyService('Error from Extra Charge Modal', { error: JSON.stringify(error) });
 
           if (error?.response?.data.error === 'StripeCardError') {
             setFieldError(
