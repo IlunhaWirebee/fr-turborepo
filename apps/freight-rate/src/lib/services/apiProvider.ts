@@ -57,10 +57,15 @@ export class ApiProvider {
         const id_token = localStorage.getItem('id_token');
         if (id_token) {
           const user = decode(id_token) as User;
-          logErrorToMyService(`Error from axios request interceptor.`, { error, user });
+          logErrorToMyService(`Error from axios request interceptor.`, {
+            error: JSON.stringify(error),
+            user: JSON.stringify(user),
+          });
           return Promise.reject(error);
         }
-        logErrorToMyService(`Error from axios request interceptor.`, error);
+        logErrorToMyService(`Error from axios request interceptor.`, {
+          error: JSON.stringify(error),
+        });
         return Promise.reject(error);
       },
     );
@@ -70,7 +75,9 @@ export class ApiProvider {
       },
       function (error) {
         if (error.response?.status !== 401) {
-          logErrorToMyService(`Error from axios response interceptor.`, error);
+          logErrorToMyService(`Error from axios response interceptor.`, {
+            error: JSON.stringify(error),
+          });
           return Promise.reject(error);
         }
         localStorage.removeItem('id_token');
