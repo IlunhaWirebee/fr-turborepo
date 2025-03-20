@@ -203,15 +203,11 @@ export class AuthProvider {
   // TODO: implement refresh token
   initRefreshTokenTimeout() {
     // this.refreshAccessToken()
-    setTimeout(() => {
-      console.log('refresh token');
-    }, this.expiresAt - new Date().getTime());
+    setTimeout(() => {}, this.expiresAt - new Date().getTime());
   }
 
   logout() {
-    this.revokeRefreshToken().then(() => {
-      console.log('revokeRefreshToken');
-    });
+    this.revokeRefreshToken().then(() => {});
 
     localStorage.removeItem('id_token');
     localStorage.removeItem('access_token');
