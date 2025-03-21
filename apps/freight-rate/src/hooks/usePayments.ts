@@ -279,7 +279,7 @@ export const useAddDwollaFS = () => {
   };
   return { createDwollaFundingSource, verifyDwollaMicroDeposits, refreshPaymentMethods };
 };
-export const useExtraChargePayment = () => {
+export const useExtraChargePayment = ({ setIsTransactionProcessing }) => {
   const { cache } = useSWRConfig();
   const setAlertState = useSetRecoilState(alertState);
 
@@ -300,6 +300,9 @@ export const useExtraChargePayment = () => {
           show: true,
           text: 'An error occurred while updating shipment.',
         });
+      })
+      .finally(() => {
+        setIsTransactionProcessing(false);
       });
   };
 
