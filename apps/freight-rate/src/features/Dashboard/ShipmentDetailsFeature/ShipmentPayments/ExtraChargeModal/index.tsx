@@ -1,38 +1,37 @@
 import { Modal } from '@/components/Shared/Modal';
-import { useAddDwollaFS, useExtraChargePayment, usePayments } from '@/hooks/usePayments';
+import { useExtraChargePayment, usePayments } from '@/hooks/usePayments';
 import {
   getPaymentProcessor,
   getStripePaymentMethodType,
   onKeyDownInsideForm,
-  removeQueryParametersWithoutScroll,
 } from '@/lib/helpers';
 import { Form, Formik } from 'formik';
 import { CreditCard } from '@/components/Shared/Icons';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import * as Yup from 'yup';
 import { HeadingH4 } from '@/components/Typography/HeadingH4';
 import { Button } from '@/components/Shared/Button';
 import { SelectPaymentMethod } from '@/components/Dashboard/Payments/SelectPaymentMethod';
 import { userState } from '@/states/user';
-import { useRecoilState, useRecoilValue } from 'recoil';
+import { useRecoilValue } from 'recoil';
 import { PaymentsListEmptyState } from '@/components/Dashboard/Payments/PaymentsListEmptyState';
 import { PaymentsListSkeleton } from '@/components/Dashboard/Payments/PaymentsListSkeleton';
 import { cn } from '@/lib/utils';
-import { useRouter } from 'next/router';
 import useSWR from 'swr';
 import { Paragraph } from '@/components/Typography/Paragraph';
 import { AxiosError } from 'axios';
 import { fetcher } from '@/lib/fetcher';
 import { DWOLLA, DWOLLA_UNVERIFIED_CUSTOMER_WEEKLY_LIMIT } from '@/constants/dwolla';
-import { addDwollaFoundingSourceFormStep } from '@/states/payment';
 import { Amount } from '@/components/Shared/Amount';
 import { Alert } from '@/components/Shared/Alert';
 import { logErrorToMyService, logWarningToMyService } from '@/lib/services/logsFrontProvider';
 import { AddStripePaymentMethodForm } from '@/components/Dashboard/Payments/AddStripeCardForm';
 import { StripePaymentIntentStatuses, StripePaymentTypes } from '@/@types/Payments';
-
-const choosePaymentMethod = 'choosePaymentMethod';
-const addNewPaymentMethod = 'addNewPaymentMethod';
+import {
+  addNewPaymentMethod,
+  choosePaymentMethod,
+  useExtraChargeModal,
+} from '@/features/Dashboard/ShipmentDetailsFeature/ShipmentPayments/ExtraChargeModal/useExtraChargeModal';
 
 export const ExtraChargeModal = ({
   modalState,
@@ -43,8 +42,8 @@ export const ExtraChargeModal = ({
   taiShipmentStatus,
   allChargesAmount,
   shipmentCustomerId,
+  setIsTransactionProcessing,
 }) => {
-  const [modalTab, setModalTab] = useState(choosePaymentMethod);
   const { getAllCustomerPaymentMethods } = usePayments();
   const {
     stripePaymentMethods,
@@ -54,32 +53,16 @@ export const ExtraChargeModal = ({
     dwollaFundingSources,
     dwollaWeeklyTransactionsSum,
   } = getAllCustomerPaymentMethods(shipmentCustomerId);
-  const [lastAddedPM, setLastAddedPM] = useState('');
-
-  const router = useRouter();
-  const [dwollaFoundingSourceFormStep, setDwollaFoundingSourceFormStep] = useRecoilState(
-    addDwollaFoundingSourceFormStep,
-  );
-  const { refreshPaymentMethods } = useAddDwollaFS();
-
-  const closeModal = async () => {
-    removeQueryParametersWithoutScroll(router, ['extraCharge', 'type']);
-    setModalState(false);
-  };
-  const mainModalOnClose = () => {
-    if (dwollaFoundingSourceFormStep === 1) {
-      setModalTab(choosePaymentMethod);
-      setModalState(false);
-      removeQueryParametersWithoutScroll(router, ['extraCharge', 'type']);
-      return;
-    }
-    refreshPaymentMethods();
-    setDwollaFoundingSourceFormStep(1);
-    setModalTab(choosePaymentMethod);
-    setModalState(false);
-    removeQueryParametersWithoutScroll(router, ['extraCharge', 'type']);
-  };
   const paymentMethods = [...stripePaymentMethods, ...dwollaFundingSources];
+  const {
+    mainModalOnClose,
+    closeModal,
+    lastAddedPM,
+    setLastAddedPM,
+    modalTab,
+    setModalTab,
+    router,
+  } = useExtraChargeModal({ setIsTransactionProcessing, setModalState });
 
   return (
     <>
@@ -109,6 +92,7 @@ export const ExtraChargeModal = ({
             stripeCustomerId={stripeCustomerId}
             dwollaWeeklyTransactionsSum={dwollaWeeklyTransactionsSum}
             isLoading={isLoading}
+            setIsTransactionProcessing={setIsTransactionProcessing}
           />
         ) : (
           <>
@@ -181,9 +165,10 @@ const SelectExistingPaymentMethod = ({
   dwollaWeeklyTransactionsSum,
   defaultPaymentMethod,
   isLoading,
+  setIsTransactionProcessing,
 }) => {
   const { user } = useRecoilValue(userState);
-  const { extraChargePaid } = useExtraChargePayment();
+  const { extraChargePaid } = useExtraChargePayment({ setIsTransactionProcessing });
   const { createPaymentIntent } = usePayments();
 
   const isFirstShipmentPayment = paidAmount === 0;
@@ -197,6 +182,8 @@ const SelectExistingPaymentMethod = ({
         paymentMethod: Yup.string().required('Required'),
       })}
       onSubmit={async (values, { setFieldError }) => {
+        setIsTransactionProcessing(true);
+
         if (!values['paymentMethod']) {
           setFieldError('error', 'Please select a payment method');
           return;
@@ -205,7 +192,7 @@ const SelectExistingPaymentMethod = ({
           if (!window.Stripe) {
             return;
           }
-          const paymentProcessor = getPaymentProcessor(values['paymentMethod'], paymentMethods);
+
           const stripePaymentMethodType = getStripePaymentMethodType(
             values['paymentMethod'],
             paymentMethods,
