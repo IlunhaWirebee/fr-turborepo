@@ -32,7 +32,7 @@ export async function createShiplifyLocation({
           include_dock_access: true,
           include_tariff_items: true,
           include_location_types: true,
-          webhook_url: `${'https://03cc-102-165-16-209.ngrok-free.app'}/api/v2/post/shiplify/updateLocationWebhook/`,
+          webhook_url: `${process.env.NEXT_PUBLIC_API_ENDPOINT_URL}/api/v2/post/shiplify/updateLocationWebhook/`,
         },
       },
       {
