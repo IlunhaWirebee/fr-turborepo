@@ -2,7 +2,7 @@ import { apiHelpers } from '@/lib/apiHelpers';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
 import { createShiplifyLocation } from '@/lib/api-helpers/shiplify';
-import { getFreightRateShiplifyLocationByAddress } from '@/lib/api-helpers/shiplifyLocations';
+import { getInternalShiplifyLocationByAddress } from '@/lib/api-helpers/shiplifyLocations';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   if (req.method !== 'POST') {
@@ -21,13 +21,13 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
     const userData = await authMiddleware(req, res);
 
     const [pickUpAddressRes, dropOffAddressRes] = await Promise.all([
-      getFreightRateShiplifyLocationByAddress({
+      getInternalShiplifyLocationByAddress({
         address: pickUpAddress.streetAddress,
         city: pickUpAddress.city,
         state: pickUpAddress.state,
         postalCode: pickUpAddress.zip,
       }),
-      getFreightRateShiplifyLocationByAddress({
+      getInternalShiplifyLocationByAddress({
         address: dropOffAddress.streetAddress,
         city: dropOffAddress.city,
         state: dropOffAddress.state,

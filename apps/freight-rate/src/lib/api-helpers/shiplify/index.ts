@@ -3,7 +3,7 @@ import {
   ShiplifyLocation,
   ShiplifyLocationResponse,
 } from '@/@types/shiplify';
-import { createFreightRateShiplifyLocation } from '@/lib/api-helpers/shiplifyLocations';
+import { createInternalShiplifyLocation } from '@/lib/api-helpers/shiplifyLocations';
 import { logger } from '@/lib/services/logsApiProvider';
 import axios from 'axios';
 
@@ -50,7 +50,7 @@ export async function createShiplifyLocation({
 
     const parsedResponse = prepareShiplifyLocationResponse(data);
 
-    createFreightRateShiplifyLocation({
+    createInternalShiplifyLocation({
       name,
       address: street_address,
       city: city,
