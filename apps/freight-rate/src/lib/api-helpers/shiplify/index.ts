@@ -3,7 +3,7 @@ import {
   ShiplifyLocation,
   ShiplifyLocationResponse,
 } from '@/@types/shiplify';
-import { createFreightRateShiplifyLocation } from '@/lib/api-helpers/shiplifyLocations';
+import { createInternalShiplifyLocation } from '@/lib/api-helpers/shiplifyLocations';
 import { logger } from '@/lib/services/logsApiProvider';
 import axios from 'axios';
 
@@ -32,7 +32,7 @@ export async function createShiplifyLocation({
           include_dock_access: true,
           include_tariff_items: true,
           include_location_types: true,
-          webhook_url: `${process.env.NEXT_PUBLIC_API_ENDPOINT_URL}/api/v2/post/shiplify/updateLocationWebhook/`,
+          webhook_url: `${'https://03cc-102-165-16-209.ngrok-free.app'}/api/v2/post/shiplify/updateLocationWebhook/`,
         },
       },
       {
@@ -50,7 +50,7 @@ export async function createShiplifyLocation({
 
     const parsedResponse = prepareShiplifyLocationResponse(data);
 
-    createFreightRateShiplifyLocation({
+    createInternalShiplifyLocation({
       name,
       address: street_address,
       city: city,

@@ -1,4 +1,4 @@
-import crypto from 'crypto';
+import crypto, { timingSafeEqual } from 'crypto';
 import { NextRouter } from 'next/router';
 import generator from 'generate-password';
 import {
@@ -27,6 +27,24 @@ export function decryptString(token: string, privateKey: string): string {
   );
   return decrypted.toString('utf8');
 }
+
+/**
+ * Performs a timing-safe comparison of two strings to prevent timing attacks
+ * @param a - First string to compare
+ * @param b - Second string to compare
+ * @returns boolean indicating if the strings are equal
+ */
+export function secureCompare(a: string, b: string): boolean {
+  const bufferA = Buffer.from(a);
+  const bufferB = Buffer.from(b);
+
+  if (bufferA.length !== bufferB.length) {
+    return false;
+  }
+
+  return timingSafeEqual(new Uint8Array(bufferA), new Uint8Array(bufferB));
+}
+
 export function fromBase64(str: string) {
   return Buffer.from(str, 'base64').toString('ascii').replace(/\\n/g, '\n');
 }

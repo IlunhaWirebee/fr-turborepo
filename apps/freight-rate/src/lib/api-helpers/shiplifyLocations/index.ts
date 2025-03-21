@@ -1,3 +1,4 @@
+import { ShiplifyLocation } from '@/@types/shiplify';
 import { logger } from '@/lib/services/logsApiProvider';
 import { db } from '@/server/db';
 import { FreightRateShiplifyLocation, shiplifyLocations } from '@/server/db/schema';
@@ -11,7 +12,7 @@ import { and, eq } from 'drizzle-orm';
  * @param postalCode string
  * @returns FreightRateShiplifyLocation | undefined
  */
-export const getFreightRateShiplifyLocationByAddress = async ({
+export const getInternalShiplifyLocationByAddress = async ({
   address,
   city,
   state,
@@ -33,10 +34,30 @@ export const getFreightRateShiplifyLocationByAddress = async ({
     });
   } catch (error) {
     logger.error(
-      `<getFreightRateShiplifyLocationByAddress> address - ${address}, city - ${city}, state - ${state}, postal code - ${postalCode} error`,
+      `<getInternalShiplifyLocationByAddress> address - ${address}, city - ${city}, state - ${state}, postal code - ${postalCode} error`,
       error,
     );
     return;
+  }
+};
+
+/**
+ * Get a Shiplify location by Shiplify ID.
+ * @param shiplifyId string
+ * @returns FreightRateShiplifyLocation | undefined
+ */
+export const getInternalShiplifyLocationByShiplifyId = async (
+  shiplifyId: string,
+): Promise<FreightRateShiplifyLocation | undefined> => {
+  try {
+    return db.query.shiplifyLocations.findFirst({
+      where: eq(shiplifyLocations.shiplifyId, shiplifyId),
+    });
+  } catch (error) {
+    logger.error(
+      `<getInternalShiplifyLocationByShiplifyId> shiplifyId - ${shiplifyId} error`,
+      error,
+    );
   }
 };
 
@@ -55,7 +76,7 @@ export const getFreightRateShiplifyLocationByAddress = async ({
  * @param commercial boolean
  * @returns void
  */
-export const createFreightRateShiplifyLocation = async ({
+export const createInternalShiplifyLocation = async ({
   name,
   address,
   city,
@@ -99,8 +120,28 @@ export const createFreightRateShiplifyLocation = async ({
     });
   } catch (error) {
     logger.error(
-      `<createFreightRateShiplifyLocation> address - ${address}, city - ${city}, state - ${state}, postal code - ${postalCode} error`,
+      `<createInternalShiplifyLocation> address - ${address}, city - ${city}, state - ${state}, postal code - ${postalCode} error`,
       error,
     );
+  }
+};
+
+/**
+ * Update a Shiplify location by ID.
+ * @param id number
+ * @param values Partial<ShiplifyLocation>
+ * @returns void
+ */
+export const updateInternalShiplifyLocationById = async ({
+  id,
+  values,
+}: {
+  id: number;
+  values: Partial<ShiplifyLocation>;
+}): Promise<void> => {
+  try {
+    await db.update(shiplifyLocations).set(values).where(eq(shiplifyLocations.id, id));
+  } catch (error) {
+    logger.error(`<updateInternalShiplifyLocationById> id - ${id} error`, error);
   }
 };
