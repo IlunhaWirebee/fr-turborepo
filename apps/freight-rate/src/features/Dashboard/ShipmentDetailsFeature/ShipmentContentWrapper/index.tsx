@@ -9,7 +9,6 @@ import { Paragraph } from '@/components/Typography/Paragraph';
 import { format } from 'date-fns';
 import { ShipmentLineItems } from './ShipmentLineItems';
 import { ShipmentLocations } from './ShipmentLocations';
-import { useLoadScript } from '@react-google-maps/api';
 import { ShipmentContentSkeleton } from './ShipmentContentSkeleton';
 import { useRecoilValue } from 'recoil';
 import { userState } from '@/states/user';
@@ -17,6 +16,7 @@ import { getTaiUrl, removeGTMFromTaiDateIfItExist } from '@/lib/helpers';
 import { LAST_DROP } from '@/constants/dashboard';
 import TaiLogo from '../../../../../public/assets/images/tai-logo.png';
 import Image from 'next/image';
+import { useLoadGoogleMapsScript } from '@/hooks/useLoadGoogleMaps';
 
 export const ShipmentContentWrapper = ({
   isLoading,
@@ -24,12 +24,7 @@ export const ShipmentContentWrapper = ({
   isPaymentDetailsLoading,
   paymentStatus,
 }) => {
-  TaiLogo;
-  const { isLoaded } = useLoadScript({
-    googleMapsApiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || '',
-    libraries: ['places'],
-    language: 'en',
-  });
+  const { isLoaded } = useLoadGoogleMapsScript();
   return (
     <>
       {isLoading && <ShipmentContentSkeleton />}

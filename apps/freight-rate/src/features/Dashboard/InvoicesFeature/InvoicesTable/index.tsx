@@ -161,7 +161,7 @@ export const InvoicesTable = ({ invoices }: { invoices: InvoiceItem[] }) => {
               className="rounded-t-[13px] grid grid-cols-[150px_1fr_1fr_150px_150px_72px]"
             >
               {headerGroup.headers.map((header) => (
-                <Fragment>
+                <Fragment key={header.id}>
                   {typeof header.column.columnDef.header === 'function'
                     ? header.column.columnDef.header(header.getContext())
                     : header.column.columnDef.header}
@@ -175,7 +175,9 @@ export const InvoicesTable = ({ invoices }: { invoices: InvoiceItem[] }) => {
               className="odd:bg-gray-50 last:rounded-b-[13px] grid grid-cols-[150px_1fr_1fr_150px_150px_72px]"
             >
               {row.getVisibleCells().map((cell) => (
-                <>{flexRender(cell.column.columnDef.cell, cell.getContext())}</>
+                <Fragment key={cell.id}>
+                  {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                </Fragment>
               ))}
             </Table.Row>
           ))}

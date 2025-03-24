@@ -4,14 +4,14 @@ import { useGetLocationData } from '@/hooks/useGetLocationData';
 import { LineItemsForm } from '@/components/LineItems/LineItemsForm';
 import { Accessorials } from '@/components/Accessorials';
 import { RadioBoxTertiary } from '@/components/Shared/RadioBox';
-import { useLoadScript } from '@react-google-maps/api';
 import { useScrollToSectionWhenFormikError } from '@/hooks/useScrollToSectionWhenFormikError';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { CalendarDatePicker } from '@/components/Shared/DatePicker';
 import { QuotesBlockHeader, QuotesBlockMain, QuotesBlockSlot } from '../../QuotesSlots';
 import { Paragraph } from '@/components/Typography/Paragraph';
 import { Input } from '@/components/Shared/Input';
 import * as Yup from 'yup';
+import { useLoadGoogleMapsScript } from '@/hooks/useLoadGoogleMaps';
 
 type LocationItem = {
   name: string;
@@ -87,11 +87,7 @@ export function FirstTabStep({
 }
 
 export function LocationTable({ onChange }) {
-  const [libraries] = useState<any>(['places']);
-  const { isLoaded } = useLoadScript({
-    googleMapsApiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || '',
-    libraries: libraries,
-  });
+  const { isLoaded } = useLoadGoogleMapsScript();
   const today = new Date();
   return (
     <div className="pt-4" id="location">
