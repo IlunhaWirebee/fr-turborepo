@@ -18,7 +18,7 @@ import { cn } from '@/lib/utils';
 import { InputPhone } from '@/components/Shared/InputPhone';
 import { Label } from '@/components/Shared/Label';
 import { PlacesAutocomplete } from '@/components/PlacesAutocomplete';
-import { useLoadScript } from '@react-google-maps/api';
+import { useLoadGoogleMapsScript } from '@/hooks/useLoadGoogleMaps';
 export const CompanyDetailsScreen = () => {
   const { user } = useRecoilValue(userState);
 
@@ -26,10 +26,7 @@ export const CompanyDetailsScreen = () => {
   const { updateContactData, updateCompanyLogo, deleteCompanyLogo, getAccountingProfileData } =
     useUpdateContactData();
   const { accountingProfileData } = getAccountingProfileData();
-  useLoadScript({
-    googleMapsApiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || '',
-    libraries: ['places'],
-  });
+  useLoadGoogleMapsScript();
 
   const IMAGE_MAX_SIZE = 500000; // 500KB
 

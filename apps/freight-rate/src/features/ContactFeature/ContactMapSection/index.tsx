@@ -1,5 +1,5 @@
 import { IconWithNameAndTextInfoProps } from '@/@types/Contact';
-import { GoogleMap, Marker, useLoadScript } from '@react-google-maps/api';
+import { GoogleMap, Marker } from '@react-google-maps/api';
 import { FeatureIconWrapper } from '@/components/Shared/FeatureIconWrapper';
 import { Clock } from 'lucide-react';
 import { Section } from '@/components/Shared/Section';
@@ -7,6 +7,7 @@ import { Container } from '@/components/Shared/Container';
 import { HeadingH2 } from '@/components/Typography/HeadingH2';
 import { Paragraph } from '@/components/Typography/Paragraph';
 import { Marker as MarkerIcon } from '@/components/Shared/Icons';
+import { useLoadGoogleMapsScript } from '@/hooks/useLoadGoogleMaps';
 
 export const ContactMapSection = () => {
   const visitUsInfo: IconWithNameAndTextInfoProps[] = [
@@ -21,10 +22,7 @@ export const ContactMapSection = () => {
       description: 'Mon-Fri from 8am to 5pm.',
     },
   ];
-  const { isLoaded } = useLoadScript({
-    googleMapsApiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || '',
-    libraries: ['places'],
-  });
+  const { isLoaded } = useLoadGoogleMapsScript();
 
   return (
     <Section className="pb-0">

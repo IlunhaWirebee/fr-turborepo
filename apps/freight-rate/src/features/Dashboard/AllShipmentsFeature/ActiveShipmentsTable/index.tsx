@@ -322,7 +322,9 @@ export const ActiveShipmentsTable = ({ shipmentList }) => {
               className="border-b border-gray-200 bg-white group-last:rounded-b-[11px] grid grid-cols-[101px_100px_1fr_1fr_1fr_1fr_1fr_115px_127px] group-hover:bg-gray-50 transition-colors duration-200 ease-in-out cursor-pointer"
             >
               {row.getVisibleCells().map((cell) => (
-                <>{flexRender(cell.column.columnDef.cell, cell.getContext())}</>
+                <Fragment key={cell.id}>
+                  {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                </Fragment>
               ))}
             </Link>
           ))}
