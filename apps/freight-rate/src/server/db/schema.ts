@@ -617,7 +617,7 @@ export const invoicesRelations = relations(invoices, ({ many }) => ({
   invoiceDocument: many(shipmentsDocuments),
 }));
 
-const shiplifyLocationsConfidences = ['A1', 'A2', 'A3', 'A4', 'U1', 'U2', 'U3', 'U4'] as const;
+const shiplifyLocationsConfidences = ['A1', 'A2', 'A3', 'A4', 'U1', 'U2', 'U3', 'U4', ''] as const;
 
 export const shiplifyLocations = mysqlTable(
   'shiplifyLocations',

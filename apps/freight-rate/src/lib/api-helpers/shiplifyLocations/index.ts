@@ -1,4 +1,4 @@
-import { ShiplifyLocation } from '@/@types/shiplify';
+import { PreparedShiplifyLocationResponse } from '@/@types/shiplify';
 import { logger } from '@/lib/services/logsApiProvider';
 import { db } from '@/server/db';
 import { FreightRateShiplifyLocation, shiplifyLocations } from '@/server/db/schema';
@@ -83,12 +83,15 @@ export const createInternalShiplifyLocation = async ({
   state,
   postalCode,
   shiplifyId,
+  tariffItemsConfidence,
+  tariffItemsShipperCodes,
+  tariffItemsConsigneeCodes,
+  locationTypesConfidence,
+  locationTypes,
+  dockAccessConfidence,
+  forkliftConfidence,
   dockAccess,
   forklift,
-  limitedAccessPickUp,
-  limitedAccessDelivery,
-  residential,
-  commercial,
 }: {
   name: string;
   address: string;
@@ -98,10 +101,13 @@ export const createInternalShiplifyLocation = async ({
   shiplifyId: string;
   dockAccess: string;
   forklift: string;
-  limitedAccessPickUp: boolean;
-  limitedAccessDelivery: boolean;
-  residential: boolean;
-  commercial: boolean;
+  tariffItemsConfidence: any;
+  tariffItemsShipperCodes: string[];
+  tariffItemsConsigneeCodes: string[];
+  locationTypesConfidence: any;
+  locationTypes: string[];
+  dockAccessConfidence: any;
+  forkliftConfidence: any;
 }): Promise<void> => {
   try {
     await db.insert(shiplifyLocations).values({
@@ -111,12 +117,15 @@ export const createInternalShiplifyLocation = async ({
       state,
       postalCode,
       shiplifyId,
+      tariffItemsConfidence,
+      tariffItemsShipperCodes,
+      tariffItemsConsigneeCodes,
+      locationTypesConfidence,
+      locationTypes,
+      dockAccessConfidence,
+      forkliftConfidence,
       dockAccess,
       forklift,
-      limitedAccessPickUp,
-      limitedAccessDelivery,
-      residential,
-      commercial,
     });
   } catch (error) {
     logger.error(
@@ -137,7 +146,7 @@ export const updateInternalShiplifyLocationById = async ({
   values,
 }: {
   id: number;
-  values: Partial<ShiplifyLocation>;
+  values: Partial<FreightRateShiplifyLocation>;
 }): Promise<void> => {
   try {
     await db.update(shiplifyLocations).set(values).where(eq(shiplifyLocations.id, id));
@@ -145,3 +154,90 @@ export const updateInternalShiplifyLocationById = async ({
     logger.error(`<updateInternalShiplifyLocationById> id - ${id} error`, error);
   }
 };
+
+/**
+ * Prepare Shiplify location response
+ * @param {ShiplifyLocationResponse | undefined} location
+ * @returns
+ */
+export function prepareInternalShiplifyLocation(
+  location: FreightRateShiplifyLocation | undefined,
+): PreparedShiplifyLocationResponse {
+  let body: any = {
+    limitedAccessPickUp: false,
+    limitedAccessDelivery: false,
+    residential: false,
+    commercial: false,
+    dockAccess: 'empty',
+    forklift: 'empty',
+  };
+
+  if (!location) {
+    return body;
+  }
+
+  const confidences = ['A1', 'A2'];
+  const limitedAccessCodes = ['LIM', 'LIMP', 'LIMD'];
+  const residentialLocationValue = 'residential';
+  const commercialLocationValue = 'commercial';
+
+  if (
+    location?.dockAccess &&
+    location.dockAccess === 'yes' &&
+    confidences.includes(location.dockAccessConfidence)
+  ) {
+    body.dockAccess = true;
+  }
+  if (
+    location?.dockAccess &&
+    location.dockAccess === 'no' &&
+    confidences.includes(location.dockAccessConfidence)
+  ) {
+    body.dockAccess = false;
+  }
+  if (
+    location?.forklift &&
+    location.forklift === 'yes' &&
+    confidences.includes(location.forkliftConfidence)
+  ) {
+    body.forklift = true;
+  }
+  if (
+    location?.forklift &&
+    location.forklift === 'no' &&
+    confidences.includes(location.forkliftConfidence)
+  ) {
+    body.forklift = false;
+  }
+
+  if (
+    location.tariffItemsShipperCodes?.length &&
+    confidences.includes(location.tariffItemsConfidence) &&
+    limitedAccessCodes.includes(location.tariffItemsShipperCodes[0])
+  ) {
+    body.limitedAccessPickUp = true;
+  }
+  if (
+    location.tariffItemsConsigneeCodes?.length &&
+    confidences.includes(location.tariffItemsConfidence) &&
+    limitedAccessCodes.includes(location.tariffItemsConsigneeCodes[0])
+  ) {
+    body.limitedAccessDelivery = true;
+  }
+  if (
+    location.locationTypes?.length &&
+    confidences.includes(location.locationTypesConfidence) &&
+    location.locationTypes.includes(residentialLocationValue)
+  ) {
+    body.residential = true;
+  }
+  if (
+    location.locationTypes.length &&
+    confidences.includes(location.locationTypesConfidence) &&
+    location.locationTypes.includes(commercialLocationValue)
+  ) {
+    body.commercial = true;
+  }
+
+  return body;
+}

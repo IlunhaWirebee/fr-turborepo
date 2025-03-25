@@ -7,7 +7,7 @@ export interface PreparedShiplifyLocationResponse {
   forklift: boolean | string;
 }
 
-export interface ShiplifyLocation {
+export interface CreateShiplifyLocation {
   name: string;
   street_address: string;
   city: string;

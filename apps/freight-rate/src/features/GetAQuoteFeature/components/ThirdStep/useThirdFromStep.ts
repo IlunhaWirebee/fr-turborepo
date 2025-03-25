@@ -169,12 +169,14 @@ export const useThirdFromStep = ({
       setParentFormikValue('shipmentDetails', formBody);
 
       const pickUpAddress = {
+        name: values.companyNameFrom,
         streetAddress: values.address1From,
         city: values.cityFrom,
         state: values.stateFrom,
         zip: values.zipCodeFrom,
       };
       const dropOffAddress = {
+        name: values.companyNameTo,
         streetAddress: values.address1To,
         city: values.cityTo,
         state: values.stateTo,

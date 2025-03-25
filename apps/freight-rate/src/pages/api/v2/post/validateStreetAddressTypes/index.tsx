@@ -2,7 +2,10 @@ import { apiHelpers } from '@/lib/apiHelpers';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
 import { createShiplifyLocation } from '@/lib/api-helpers/shiplify';
-import { getInternalShiplifyLocationByAddress } from '@/lib/api-helpers/shiplifyLocations';
+import {
+  getInternalShiplifyLocationByAddress,
+  prepareInternalShiplifyLocation,
+} from '@/lib/api-helpers/shiplifyLocations';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   if (req.method !== 'POST') {
@@ -20,7 +23,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
 
     const userData = await authMiddleware(req, res);
 
-    const [pickUpAddressRes, dropOffAddressRes] = await Promise.all([
+    const [internalPickUpAddressRes, internalDropOffAddressRes] = await Promise.all([
       getInternalShiplifyLocationByAddress({
         address: pickUpAddress.streetAddress,
         city: pickUpAddress.city,
@@ -34,12 +37,14 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
         postalCode: dropOffAddress.zip,
       }),
     ]);
+    const pickUpAddressRes = prepareInternalShiplifyLocation(internalPickUpAddressRes);
+    const dropOffAddressRes = prepareInternalShiplifyLocation(internalDropOffAddressRes);
 
-    if (!pickUpAddressRes && !dropOffAddressRes) {
+    if (!internalPickUpAddressRes && !internalDropOffAddressRes) {
       const [shiplifyPickUpAddress, shiplifyDropOffAddress] = await Promise.all([
         createShiplifyLocation({
           location: {
-            name: `${userData.companyName}, ${pickUpAddress.streetAddress}, Staff Id - ${userData.staffId}`,
+            name: pickUpAddress.name,
             street_address: pickUpAddress.streetAddress,
             city: pickUpAddress.city,
             state: pickUpAddress.state,
@@ -48,7 +53,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
         }),
         createShiplifyLocation({
           location: {
-            name: `${userData.companyName}, ${dropOffAddress.streetAddress}, Staff Id - ${userData.staffId}`,
+            name: dropOffAddress.name,
             street_address: dropOffAddress.streetAddress,
             city: dropOffAddress.city,
             state: dropOffAddress.state,
@@ -63,7 +68,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
         dropOff: shiplifyDropOffAddress,
       });
     }
-    if (pickUpAddressRes && dropOffAddressRes) {
+    if (internalPickUpAddressRes && internalDropOffAddressRes) {
       return res.status(200).json({
         success: true,
         pickUp: {
@@ -84,7 +89,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
         },
       });
     }
-    if (pickUpAddressRes) {
+    if (internalPickUpAddressRes) {
       const shiplifyDropOffAddress = await createShiplifyLocation({
         location: {
           name: `${userData.companyName}, ${dropOffAddress.streetAddress}, Staff Id - ${userData.staffId}`,
@@ -108,10 +113,10 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
         dropOff: shiplifyDropOffAddress,
       });
     }
-    if (dropOffAddressRes) {
+    if (internalDropOffAddressRes) {
       const shiplifyPickUpAddress = await createShiplifyLocation({
         location: {
-          name: `${userData.companyName}, ${pickUpAddress.streetAddress}, Staff Id - ${userData.staffId}`,
+          name: pickUpAddress.name,
           street_address: pickUpAddress.streetAddress,
           city: pickUpAddress.city,
           state: pickUpAddress.state,
