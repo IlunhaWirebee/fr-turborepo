@@ -210,7 +210,7 @@ export const useShipments = () => {
       let isValidResponse = false;
       while (!isValidResponse && currentMillisecondsDelay < maxQuantityOfMilliseconds) {
         if (currentMillisecondsDelay >= maxQuantityOfMillisecondsForHappyFlow) {
-          setShipmentLoadingType('shipmentLoadingMoreThan60s');
+          setShipmentLoadingType(ShipmentCreationLoadingType.ShipmentLoadingMoreThan60s);
         }
         const { isShipmentCreated } = await checkIfShipmentCreated(formData.id);
         if (isShipmentCreated) {
@@ -229,7 +229,7 @@ export const useShipments = () => {
       }
 
       if (!isValidResponse && currentMillisecondsDelay >= maxQuantityOfMilliseconds) {
-        setShipmentLoadingType('error');
+        setShipmentLoadingType(ShipmentCreationLoadingType.Error);
         sendErrorMessageToTeam({ shipmentBody });
       }
     } catch (error: any) {

@@ -40,7 +40,7 @@ export const ShipmentPayment = () => {
   const [disclaimerModalState, setPaymentDisclaimerModalState] = useState(false);
   const [disclaimerAcceptState, setAcceptDisclaimerState] = useState(false);
   const [shipmentModalLoadingType, setShipmentModalLoadingType] =
-    useState<ShipmentCreationLoadingType>('paymentIntentCreation');
+    useState<ShipmentCreationLoadingType>(ShipmentCreationLoadingType.PaymentIntentCreation);
 
   return (
     <div>
@@ -71,7 +71,7 @@ export const ShipmentPayment = () => {
             }
 
             setShipmentModalLoading(true);
-            setShipmentModalLoadingType('paymentIntentCreation');
+            setShipmentModalLoadingType(ShipmentCreationLoadingType.PaymentIntentCreation);
 
             if (paymentProcessor === DWOLLA) {
               const transactionId = await createDwollaTransfer(
@@ -80,7 +80,7 @@ export const ShipmentPayment = () => {
               );
 
               setTimeout(() => {
-                setShipmentModalLoadingType('shipmentCreation');
+                setShipmentModalLoadingType(ShipmentCreationLoadingType.ShipmentCreation);
               }, 5000);
 
               createShipment({
@@ -128,14 +128,14 @@ export const ShipmentPayment = () => {
                 );
 
                 if (error) {
-                  setShipmentModalLoadingType('3dsError');
+                  setShipmentModalLoadingType(ShipmentCreationLoadingType.ThreeDSecureError);
                   return;
                 }
               }
             }
 
             setTimeout(() => {
-              setShipmentModalLoadingType('shipmentCreation');
+              setShipmentModalLoadingType(ShipmentCreationLoadingType.ShipmentCreation);
             }, 5000);
             createShipment({
               formData: parentFormikContext.values,
@@ -148,7 +148,7 @@ export const ShipmentPayment = () => {
           } catch (error: any) {
             console.error('error', error);
             if (error?.response?.data.error === 'StripeCardError') {
-              setShipmentModalLoadingType('3dsError');
+              setShipmentModalLoadingType(ShipmentCreationLoadingType.ThreeDSecureError);
               return;
             }
             setFieldError('error', 'Payment failed. Please try again later');
