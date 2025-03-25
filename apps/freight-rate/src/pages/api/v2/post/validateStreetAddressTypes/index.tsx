@@ -63,7 +63,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       ]);
 
       return res.status(200).json({
-        success: false,
+        success: true,
         pickUp: shiplifyPickUpAddress,
         dropOff: shiplifyDropOffAddress,
       });
