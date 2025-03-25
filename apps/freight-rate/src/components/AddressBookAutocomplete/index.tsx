@@ -77,7 +77,7 @@ export const AddressBookAutocomplete = ({
                 .map((item, index) => {
                   const isEnabled = selectedZipCode?.toString() === item.zipCode.toString();
                   return (
-                    <>
+                    <Fragment key={index}>
                       {isEnabled && (
                         <SearchBox.ResultItem
                           checked={false}
@@ -87,7 +87,6 @@ export const AddressBookAutocomplete = ({
                             setSearchTerm(item.companyName);
                             setSelectedAddress(item);
                           }}
-                          key={index}
                         >
                           <SearchBox.ResultItemText>
                             <div className="text-gray-500 text-sm leading-6">
@@ -104,7 +103,7 @@ export const AddressBookAutocomplete = ({
                           </SearchBox.ResultItemText>
                         </SearchBox.ResultItem>
                       )}
-                    </>
+                    </Fragment>
                   );
                 })
             : ''}

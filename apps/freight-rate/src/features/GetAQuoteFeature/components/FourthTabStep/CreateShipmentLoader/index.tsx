@@ -11,18 +11,20 @@ export const CreateShipmentLoader = ({
   modalState: boolean;
   onCloseModal: () => void;
 }) => {
+  const errorTypes = [
+    ShipmentCreationLoadingType.Error,
+    ShipmentCreationLoadingType.ThreeDSecureError,
+  ];
   return (
     <Modal
       onCloseModal={onCloseModal}
       modalState={modalState}
       className="sm:w-[400px] w-[320px]"
-      onCloseByClickOnBackdrop={
-        shipmentLoadingType === 'error' || shipmentLoadingType === '3dsError'
-      }
-      showCloseIcon={shipmentLoadingType === 'error' || shipmentLoadingType === '3dsError'}
-      isError={shipmentLoadingType === 'error' || shipmentLoadingType === '3dsError'}
+      onCloseByClickOnBackdrop={errorTypes.includes(shipmentLoadingType)}
+      showCloseIcon={errorTypes.includes(shipmentLoadingType)}
+      isError={errorTypes.includes(shipmentLoadingType)}
       errorBody={
-        shipmentLoadingType === 'error' ? (
+        shipmentLoadingType === ShipmentCreationLoadingType.Error ? (
           <>
             <div className="text-lg font-semibold mb-1 text-gray-900">Oops, System Overloaded</div>
             <div className="text-sm text-gray-600 text-center">
@@ -43,7 +45,7 @@ export const CreateShipmentLoader = ({
     >
       <>
         <Preloader className="m-auto text-freight-rate-primary-600 block w-[72px] h-[72px] mb-4" />
-        {shipmentLoadingType === 'paymentIntentCreation' && (
+        {shipmentLoadingType === ShipmentCreationLoadingType.PaymentIntentCreation && (
           <>
             <div className="text-lg font-semibold mb-1 text-gray-900">Processing Payment ...</div>
             <div className="text-sm text-gray-600 text-center">
@@ -51,7 +53,7 @@ export const CreateShipmentLoader = ({
             </div>{' '}
           </>
         )}
-        {shipmentLoadingType === 'shipmentCreation' && (
+        {shipmentLoadingType === ShipmentCreationLoadingType.ShipmentCreation && (
           <>
             <div className="text-lg font-semibold mb-1 text-gray-900">Creating Shipment ...</div>
             <div className="text-sm text-gray-600 text-center">
@@ -59,7 +61,7 @@ export const CreateShipmentLoader = ({
             </div>{' '}
           </>
         )}
-        {shipmentLoadingType === 'shipmentLoadingMoreThan60s' && (
+        {shipmentLoadingType === ShipmentCreationLoadingType.ShipmentLoadingMoreThan60s && (
           <>
             <div className="text-lg font-semibold mb-1 text-gray-900">Still working ...</div>
             <div className="text-sm text-gray-600 text-center">
