@@ -431,6 +431,8 @@ export const useThirdFromStep = ({
         scrollTo(0, 0);
       } catch (error) {
         console.error(error);
+        setCurrentTabStep(4);
+        scrollTo(0, 0);
       }
     },
     [parentFormikValues, setParentFormikValue, setCurrentTabStep],

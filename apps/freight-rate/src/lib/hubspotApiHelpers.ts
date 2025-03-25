@@ -372,26 +372,30 @@ export async function updateShipmentHubspotDeal({
   shipment: TaiShipmentResponse;
   freightRateShipment: Shipment;
 }): Promise<void> {
-  if (!freightRateShipment?.hubspotDealId) {
-    const user = await getFirstUserByCompanyId(freightRateShipment.companyId as string);
+  try {
+    if (!freightRateShipment?.hubspotDealId) {
+      const user = await getFirstUserByCompanyId(freightRateShipment.companyId as string);
 
-    if (!user) {
-      logger.error(
-        `User ${freightRateShipment.companyId} does not have freight rate user to update Hubspot deal`,
-      );
+      if (!user) {
+        logger.error(
+          `<updateShipmentHubspotDeal> - User ${freightRateShipment.companyId} does not have freight rate user to update Hubspot deal`,
+        );
+        return;
+      }
+      await createHubspotDeal({ shipment, user });
       return;
     }
-    await createHubspotDeal({ shipment, user });
-    return;
-  }
-  const dealName = buildDealName(shipment);
+    const dealName = buildDealName(shipment);
 
-  await updateHubspotDealAction({
-    name: dealName,
-    dealId: freightRateShipment.hubspotDealId,
-    amount: shipment.totalSell.toString(),
-    stage: HubspotDealStageMapperType[shipment.status],
-  });
+    await updateHubspotDealAction({
+      name: dealName,
+      dealId: freightRateShipment.hubspotDealId,
+      amount: shipment.totalSell.toString(),
+      stage: HubspotDealStageMapperType[shipment.status],
+    });
+  } catch (error) {
+    logger.error(`<updateShipmentHubspotDeal> error - ${JSON.stringify(error)}`);
+  }
 }
 
 const buildDealName = (shipment: TaiShipmentResponse): string => {

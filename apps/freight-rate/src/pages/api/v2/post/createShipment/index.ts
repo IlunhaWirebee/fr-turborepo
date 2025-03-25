@@ -66,6 +66,13 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
 
     const userData: Auth0_TokenUserData = await authMiddleware(req, res);
 
+    logger.info(`User ${userData.email} tries to create shipment with:`, {
+      shipmentBody,
+      carrierRate,
+      getQuoteRateRequest,
+      getQuoteRateResponse,
+    });
+
     const companyId = userData.customerId;
     const staffId = userData.staffId;
     const auth0UserId = userData.sub;
