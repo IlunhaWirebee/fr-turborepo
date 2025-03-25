@@ -34,7 +34,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
 
   try {
     const shipmentBody: TaiShipmentResponse = req.body;
-    logger.info('Shipment body update webhook:', { shipmentBody });
+    logger.info('<updateShipmentWebhook> body:', { shipmentBody });
 
     const { authorization } = req.headers;
 
@@ -64,7 +64,9 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
     await syncInvoices(shipmentBody.shipmentId);
 
     if (shipmentBody.status === shipmentStatuses.canceled) {
-      logger.info(`Making stripe refund for shipment ${shipmentBody.shipmentId}`);
+      logger.info(
+        `<updateShipmentWebhook> - Making stripe refund for shipment ${shipmentBody.shipmentId}`,
+      );
       makeStripeRefunds(shipmentBody.shipmentId);
     }
 
@@ -94,7 +96,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
 
     const shipmentPaidAmount = getShipmentPaidAmountFromTransactions(shipmentTransactionsArray);
 
-    logger.info('Update shipment webhook -  shipmentPaidAmount:', { shipmentPaidAmount });
+    logger.info('<updateShipmentWebhook> -  shipmentPaidAmount:', { shipmentPaidAmount });
 
     if (shipmentBody.status === shipmentStatuses.canceled) {
       return res.status(200).json({
@@ -102,14 +104,6 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
         message: 'Shipment updated successfully',
       });
     }
-
-    if (shipmentPaidAmount === shipmentBody.totalSell) {
-      return res.status(200).json({
-        success: true,
-        message: 'Shipment updated successfully',
-      });
-    }
-
     const activeExtraChargesSum = shipmentActiveExtraCharges.length
       ? shipmentActiveExtraCharges.reduce((acc, item) => {
           if (!item?.additionalCharge) {
@@ -118,13 +112,28 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
           return acc + item.additionalCharge;
         }, 0)
       : 0;
-    logger.info('Update shipment webhook -  activeExtraChargesSum:', { activeExtraChargesSum });
+    logger.info('<updateShipmentWebhook> -  activeExtraChargesSum:', { activeExtraChargesSum });
 
     const paidAmountWithActiveExtraCharges = roundToTwoDigitsAfterComma(
       shipmentPaidAmount + activeExtraChargesSum,
     );
 
-    logger.info('Update shipment webhook -  paidAmountWithActiveExtraCharges:', {
+    logger.info(
+      `<updateShipmentWebhook> shipmentId - ${shipmentBody.shipmentId}: -  activeExtraChargesSum:`,
+      { activeExtraChargesSum },
+    );
+
+    if (shipmentPaidAmount === shipmentBody.totalSell && !activeExtraChargesSum) {
+      logger.info(
+        `<updateShipmentWebhook> shipmentId - ${shipmentBody.shipmentId}: shipmentBody.totalSell ${shipmentBody.totalSell} equal to shipmentPaidAmount ${shipmentPaidAmount}`,
+      );
+      return res.status(200).json({
+        success: true,
+        message: 'Shipment updated successfully',
+      });
+    }
+
+    logger.info('<updateShipmentWebhook> -  paidAmountWithActiveExtraCharges:', {
       paidAmountWithActiveExtraCharges,
     });
 
@@ -168,7 +177,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       success: true,
     });
   } catch (error: any) {
-    logger.error(`Shipment update webhook error`, { error, body: req.body });
+    logger.error(`<updateShipmentWebhook> - error`, { error, body: req.body });
     return res.status(500).json({ error: 'An error occurred', success: false });
   }
 };
