@@ -12,6 +12,7 @@ import {
   boolean,
   double,
   json,
+  mysqlEnum,
 } from 'drizzle-orm/mysql-core';
 
 export const user = mysqlTable(
@@ -616,6 +617,8 @@ export const invoicesRelations = relations(invoices, ({ many }) => ({
   invoiceDocument: many(shipmentsDocuments),
 }));
 
+const shiplifyLocationsConfidences = ['A1', 'A2', 'A3', 'A4', 'U1', 'U2', 'U3', 'U4', ''] as const;
+
 export const shiplifyLocations = mysqlTable(
   'shiplifyLocations',
   {
@@ -626,11 +629,14 @@ export const shiplifyLocations = mysqlTable(
     city: varchar('city', { length: 256 }),
     state: varchar('state', { length: 256 }),
     postalCode: varchar('postalCode', { length: 256 }),
-    limitedAccessPickUp: boolean('limitedAccessPickUp'),
-    limitedAccessDelivery: boolean('limitedAccessDelivery'),
-    residential: boolean('residential'),
-    commercial: boolean('commercial'),
+    tariffItemsConfidence: mysqlEnum('tariffItemsConfidence', shiplifyLocationsConfidences),
+    tariffItemsShipperCodes: json('tariffItemsShipperCodes').$type<string[]>(),
+    tariffItemsConsigneeCodes: json('tariffItemsConsigneeCodes').$type<string[]>(),
+    locationTypesConfidence: mysqlEnum('locationTypesConfidence', shiplifyLocationsConfidences),
+    locationTypes: json('locationTypes').$type<string[]>(),
+    dockAccessConfidence: mysqlEnum('dockAccessConfidence', shiplifyLocationsConfidences),
     dockAccess: varchar('dockAccess', { length: 256 }),
+    forkliftConfidence: mysqlEnum('forkliftConfidence', shiplifyLocationsConfidences),
     forklift: varchar('forklift', { length: 256 }),
     createdAt: timestamp('created_at')
       .default(sql`CURRENT_TIMESTAMP`)

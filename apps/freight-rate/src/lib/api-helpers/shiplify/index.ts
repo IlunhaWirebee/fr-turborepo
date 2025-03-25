@@ -1,6 +1,6 @@
 import {
+  CreateShiplifyLocation,
   PreparedShiplifyLocationResponse,
-  ShiplifyLocation,
   ShiplifyLocationResponse,
 } from '@/@types/shiplify';
 import { createInternalShiplifyLocation } from '@/lib/api-helpers/shiplifyLocations';
@@ -12,7 +12,7 @@ export const SHIPLIFY_API_URL = 'https://tariffs.shiplify.com/api/v2';
 export async function createShiplifyLocation({
   location,
 }: {
-  location: ShiplifyLocation;
+  location: CreateShiplifyLocation;
 }): Promise<PreparedShiplifyLocationResponse | undefined> {
   logger.info('<createShiplifyLocation> params', {
     location,
@@ -48,8 +48,6 @@ export async function createShiplifyLocation({
       data,
     });
 
-    const parsedResponse = prepareShiplifyLocationResponse(data);
-
     createInternalShiplifyLocation({
       name,
       address: street_address,
@@ -57,15 +55,18 @@ export async function createShiplifyLocation({
       state: state,
       postalCode: postal_code,
       shiplifyId: data?.id || '',
-      dockAccess:
-        parsedResponse.dockAccess === 'empty' ? 'empty' : parsedResponse.dockAccess ? 'yes' : 'no',
-      forklift:
-        parsedResponse.forklift === 'empty' ? 'empty' : parsedResponse.forklift ? 'yes' : 'no',
-      limitedAccessPickUp: parsedResponse.limitedAccessPickUp,
-      limitedAccessDelivery: parsedResponse.limitedAccessDelivery,
-      residential: parsedResponse.residential,
-      commercial: parsedResponse.commercial,
+      tariffItemsConfidence: data?.tariff_items?.confidence || '',
+      tariffItemsShipperCodes: data?.tariff_items?.shipper?.codes || [],
+      tariffItemsConsigneeCodes: data?.tariff_items?.consignee?.codes || [],
+      locationTypesConfidence: data?.location_types?.confidence || '',
+      locationTypes: data?.location_types?.values || [],
+      dockAccessConfidence: data?.dock_access?.confidence || '',
+      forkliftConfidence: data?.forklift?.confidence || '',
+      dockAccess: data?.dock_access?.value || '',
+      forklift: data?.forklift?.value || '',
     });
+
+    const parsedResponse = prepareShiplifyLocationResponse(data);
 
     return parsedResponse;
   } catch (error) {

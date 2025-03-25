@@ -7,8 +7,7 @@ import {
   getInternalShiplifyLocationByShiplifyId,
   updateInternalShiplifyLocationById,
 } from '@/lib/api-helpers/shiplifyLocations';
-import { ShiplifyLocation, ShiplifyLocationResponse } from '@/@types/shiplify';
-import { prepareShiplifyLocationResponse } from '@/lib/api-helpers/shiplify';
+import { ShiplifyLocationResponse } from '@/@types/shiplify';
 
 export const config = {
   api: {
@@ -22,8 +21,6 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   }
 
   try {
-    logger.info('Shiplify update webhook headers', { headers: req.headers });
-
     const signatureFromHeader = req.headers['x-shiplify-signature'];
 
     if (!signatureFromHeader) {
@@ -62,10 +59,24 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
     }
 
     const internalShiplifyLocation = await getInternalShiplifyLocationByShiplifyId(data.id);
-    const preparedLocation = prepareShiplifyLocationResponse(data);
-    updateInternalShiplifyLocationById({
+
+    await updateInternalShiplifyLocationById({
       id: internalShiplifyLocation.id,
-      values: preparedLocation as Partial<ShiplifyLocation>,
+      values: {
+        tariffItemsConfidence: (data?.tariff_items?.confidence as any) || '',
+        tariffItemsShipperCodes: data?.tariff_items?.shipper?.codes || [],
+        tariffItemsConsigneeCodes: data?.tariff_items?.consignee?.codes || [],
+        locationTypesConfidence: (data?.location_types?.confidence as any) || '',
+        locationTypes: data?.location_types?.values || [],
+        dockAccessConfidence:
+          data?.dock_access && 'confidence' in data.dock_access
+            ? (data.dock_access.confidence as any)
+            : '',
+        forkliftConfidence:
+          data?.forklift && 'confidence' in data.forklift ? (data.forklift.confidence as any) : '',
+        dockAccess: data?.dock_access && 'value' in data.dock_access ? data.dock_access.value : '',
+        forklift: data?.forklift && 'value' in data.forklift ? data.forklift.value : '',
+      },
     });
     logger.info(`Shiplify location ${data.id} successfully updated`);
 
