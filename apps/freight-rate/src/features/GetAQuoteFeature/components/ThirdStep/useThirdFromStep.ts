@@ -240,7 +240,12 @@ export const useThirdFromStep = ({
 
         // origin
         if (isResidentialPickUp && !originAccessorials.includes('REP')) {
-          setParentFormikValue('originAccessorials', [...originAccessorials, 'REP']);
+          if (originAccessorials.includes('LFTP')) {
+            setParentFormikValue('originAccessorials', ['REP']);
+          } else {
+            setParentFormikValue('originAccessorials', [...originAccessorials, 'REP', 'LFTP']);
+            pickUpLocationNewAccessorials.push('LFTP');
+          }
           setParentFormikValue('originAccessorialsType', '55');
           setParentFormikValue('originAccessorialBusinesDockAndForkliftSelected', false);
           pickUpLocationTypeName = 'Residential';
@@ -304,7 +309,16 @@ export const useThirdFromStep = ({
 
         // destination
         if (isResidentialDelivery && !destinationAccessorials.includes('RESD')) {
-          setParentFormikValue('destinationAccessorials', [...destinationAccessorials, 'RESD']);
+          if (destinationAccessorials.includes('LFTD')) {
+            setParentFormikValue('destinationAccessorials', ['RESD']);
+          } else {
+            setParentFormikValue('destinationAccessorials', [
+              ...destinationAccessorials,
+              'RESD',
+              'LFTD',
+            ]);
+            dropOffLocationNewAccessorials.push('LFTD');
+          }
           setParentFormikValue('destinationAccessorialsType', '31');
           setParentFormikValue('destinationAccessorialBusinesDockAndForkliftSelected', false);
           dropOffLocationTypeName = 'Residential';
@@ -328,8 +342,8 @@ export const useThirdFromStep = ({
 
           //remove residential and liftgate accessorials
           setParentFormikValue(
-            'originAccessorials',
-            originAccessorials.filter((item) => item !== 'RESD' && item !== 'LFTD'),
+            'destinationAccessorials',
+            destinationAccessorials.filter((item) => item !== 'RESD' && item !== 'LFTD'),
           );
         }
         if (
@@ -401,7 +415,7 @@ export const useThirdFromStep = ({
           const newPickUpLocationTypeName =
             pickUpLocationTypeName === originTypeName ? '' : pickUpLocationTypeName;
           const pickUpString = newPickUpLocationTypeName
-            ? `${newPickUpLocationTypeName} ${
+            ? `${newPickUpLocationTypeName}${
                 pickUpLocationNewAccessorialsString
                   ? ', ' + pickUpLocationNewAccessorialsString
                   : ''
@@ -410,7 +424,7 @@ export const useThirdFromStep = ({
           const newDropOffLocationTypeName =
             dropOffLocationTypeName === destinationTypeName ? '' : dropOffLocationTypeName;
           const dropOffString = newDropOffLocationTypeName
-            ? `${newDropOffLocationTypeName} ${
+            ? `${newDropOffLocationTypeName}${
                 dropOffLocationNewAccessorialsString
                   ? ', ' + dropOffLocationNewAccessorialsString
                   : ''
