@@ -410,8 +410,8 @@ const AddressValidationModal = ({
           <div className="flex flex-col gap-1">
             <HeadingH4>Location validation</HeadingH4>
             <Paragraph className="text-sm mb-2">
-              Our location validation algorithm has determined that your shipment requires
-              additional accessorials:
+              Our location validation algorithm has determined that your shipment requires following
+              changes:
             </Paragraph>
             <Paragraph className="text-sm mb-2">
               {modalState.data?.pickUp ? (
@@ -430,7 +430,7 @@ const AddressValidationModal = ({
               )}
             </Paragraph>
             <Paragraph className="text-sm">
-              Press OK to re-quote with additional accessorials, or CANCEL to cancel this shipment.
+              Press OK to re-quote, or CANCEL this shipment.
             </Paragraph>
           </div>
         </div>
