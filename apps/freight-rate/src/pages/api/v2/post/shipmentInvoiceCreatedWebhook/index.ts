@@ -76,10 +76,6 @@ const initInvoiceCreationLogic = async (invoiceBody: TaiInvoice) => {
       invoiceBody.payerOrganization.organizationId,
     );
 
-    if (invoiceBody.isCreatedFromTaiAfterSync) {
-      return;
-    }
-
     const [shipmentTransactionsNotAddedToInvoice, allShipmentTransactions] = await Promise.all([
       db
         .select()
@@ -261,7 +257,7 @@ const saveInvoice = async (invoiceResponse: TaiInvoice) => {
     paymentType: 'Credit Card',
     invoiceDate: invoiceResponse.invoiceDate,
     fullTaiInvoice: invoiceResponse,
-    isCreatedFromTaiAfterSync: invoiceResponse.isCreatedFromTaiAfterSync,
+    isCreatedFromTaiAfterSync: false,
   };
 
   await db.insert(invoices).values(invoicesBody);
