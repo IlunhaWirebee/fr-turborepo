@@ -59,7 +59,7 @@ export const QuoteDetails = ({
           <QuoteFlexWrapper>
             <TextRegular textContent="Shipping type" variant={'gray'} size={'small'} />
 
-            <ShipmentType shipmentType={values['shipmentType']} className="w-[37px]" />
+            <ShipmentType shipmentType={values['shipmentType']} className="w-[37px] uppercase" />
           </QuoteFlexWrapper>
           <QuoteFlexWrapper>
             <TextRegular textContent="Pickup date" variant={'gray'} size={'small'} />
