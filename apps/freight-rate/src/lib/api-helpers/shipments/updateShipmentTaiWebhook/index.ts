@@ -9,6 +9,7 @@ import {
   getDetailedShipmentForInvoiceSync,
   runInvoicesSync,
   shipmentStatusesToChange,
+  updateShipmentPaymentStatusByShipmentId,
 } from '@/lib/api-helpers/shipments';
 import { db } from '@/server/db';
 import { ExtraCharge, extraCharges, shipments, ShipmentTransaction } from '@/server/db/schema';
@@ -23,6 +24,7 @@ import {
   POD_SIGNED_BY_REFERENCE_TYPE,
   SHIPPER_REFERENCE_NUMBER,
 } from '@/constants/dashboard';
+import { getActiveExtraChargesByShipmentId } from '@/lib/api-helpers/extraCharges';
 
 /**
  * If shipment amount is decreased, and there are any active extra charges - decrease them
@@ -43,9 +45,10 @@ export const decreaseExtraCharges = async (
     paidAmountWithActiveExtraCharges,
     difference,
   });
-  if (difference <= 0) {
+  if (difference <= 0 || !activeExtraCharges.length) {
     return;
   }
+
   const activeExtraChargesSorted = activeExtraCharges.sort(
     (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
   );
@@ -75,6 +78,18 @@ export const decreaseExtraCharges = async (
         })
         .where(eq(extraCharges.id, activeExtraChargesSorted[i].id));
       break;
+    }
+
+    const shipmentId = activeExtraChargesSorted[0].shipmentId;
+
+    const activeExtraCharges = await getActiveExtraChargesByShipmentId(shipmentId);
+
+    if (!activeExtraCharges.length) {
+      await updateShipmentPaymentStatusByShipmentId({
+        shipmentId,
+        paymentStatus: shipmentPaymentStatuses.paid,
+      });
+      return;
     }
   } catch (error) {
     logger.error(`<decreaseExtraCharges> - error ${JSON.stringify(error)}`);
