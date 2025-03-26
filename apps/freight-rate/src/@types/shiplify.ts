@@ -10,6 +10,7 @@ export interface PreparedShiplifyLocationResponse {
 export interface CreateShiplifyLocation {
   name: string;
   street_address: string;
+  street_address2?: string;
   city: string;
   state: string;
   postal_code: string;

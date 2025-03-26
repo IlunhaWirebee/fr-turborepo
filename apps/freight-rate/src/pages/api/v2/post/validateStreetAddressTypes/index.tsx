@@ -21,7 +21,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
 
     const { authMiddleware } = apiHelpers();
 
-    const userData = await authMiddleware(req, res);
+    await authMiddleware(req, res);
 
     const [internalPickUpAddressRes, internalDropOffAddressRes] = await Promise.all([
       getInternalShiplifyLocationByAddress({
@@ -37,6 +37,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
         postalCode: dropOffAddress.zip,
       }),
     ]);
+
     const pickUpAddressRes = prepareInternalShiplifyLocation(internalPickUpAddressRes);
     const dropOffAddressRes = prepareInternalShiplifyLocation(internalDropOffAddressRes);
 
@@ -46,6 +47,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
           location: {
             name: pickUpAddress.name,
             street_address: pickUpAddress.streetAddress,
+            street_address2: pickUpAddress.streetAddress2,
             city: pickUpAddress.city,
             state: pickUpAddress.state,
             postal_code: pickUpAddress.zip,
@@ -55,6 +57,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
           location: {
             name: dropOffAddress.name,
             street_address: dropOffAddress.streetAddress,
+            street_address2: dropOffAddress.streetAddress2,
             city: dropOffAddress.city,
             state: dropOffAddress.state,
             postal_code: dropOffAddress.zip,
@@ -92,8 +95,9 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
     if (internalPickUpAddressRes) {
       const shiplifyDropOffAddress = await createShiplifyLocation({
         location: {
-          name: `${userData.companyName}, ${dropOffAddress.streetAddress}, Staff Id - ${userData.staffId}`,
+          name: dropOffAddress.name,
           street_address: dropOffAddress.streetAddress,
+          street_address2: dropOffAddress.streetAddress2,
           city: dropOffAddress.city,
           state: dropOffAddress.state,
           postal_code: dropOffAddress.zip,
@@ -118,6 +122,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
         location: {
           name: pickUpAddress.name,
           street_address: pickUpAddress.streetAddress,
+          street_address2: pickUpAddress.streetAddress2,
           city: pickUpAddress.city,
           state: pickUpAddress.state,
           postal_code: pickUpAddress.zip,

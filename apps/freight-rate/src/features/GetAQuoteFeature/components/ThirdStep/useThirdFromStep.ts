@@ -9,11 +9,25 @@ import { ApiService } from '@/lib/services';
 import { useRouter } from 'next/router';
 import { useCallback, useState } from 'react';
 
+const RESIDENTIAL = 'Residential';
+const BUSINESS_WITH_DOCK_OR_FORKLIFT = 'Business with Dock or Forklift';
+const BUSINESS_WITHOUT_DOCK_AND_FORKLIFT = 'Business without Dock and Forklift';
+
 export interface LocationModalState {
   state: boolean;
   data: {
-    pickUp: string;
-    dropOff: string;
+    pickUp: {
+      accessorialsType: string;
+      accessorialBusinesDockAndForkliftSelected: boolean;
+      newAccessorials: string[];
+    };
+    pickUpString: string;
+    dropOff: {
+      accessorialsType: string;
+      accessorialBusinesDockAndForkliftSelected: boolean;
+      newAccessorials: string[];
+    };
+    dropOffString: string;
   } | null;
 }
 
@@ -32,11 +46,47 @@ export const useThirdFromStep = ({
     });
 
   const reRunQuoteRates = useCallback(async () => {
+    const newPickUpLocationAccessorials = locationValidationModalState.data.pickUp.newAccessorials;
+    const newDropOffLocationAccessorials =
+      locationValidationModalState.data.dropOff.newAccessorials;
+    const newPickUpLocationAccessorialsType =
+      locationValidationModalState.data.pickUp.accessorialsType;
+    const newPickUpLocationAccessorialBusinesDockAndForkliftSelected =
+      locationValidationModalState.data.pickUp.accessorialBusinesDockAndForkliftSelected;
+    const newDropOffLocationAccessorialsType =
+      locationValidationModalState.data.dropOff.accessorialsType;
+    const newDropOffLocationAccessorialBusinesDockAndForkliftSelected =
+      locationValidationModalState.data.dropOff.accessorialBusinesDockAndForkliftSelected;
+
+    setParentFormikValue('originAccessorialsType', newPickUpLocationAccessorialsType);
+    setParentFormikValue('originAccessorials', newPickUpLocationAccessorials);
+    setParentFormikValue(
+      'originAccessorialBusinesDockAndForkliftSelected',
+      newPickUpLocationAccessorialBusinesDockAndForkliftSelected,
+    );
+    setParentFormikValue('destinationAccessorialsType', newDropOffLocationAccessorialsType);
+    setParentFormikValue('destinationAccessorials', newDropOffLocationAccessorials);
+    setParentFormikValue(
+      'destinationAccessorialBusinesDockAndForkliftSelected',
+      newDropOffLocationAccessorialBusinesDockAndForkliftSelected,
+    );
     setCurrentTabStep(2);
     scrollTo(0, 0);
     setQuotesLoading(true);
+
+    const newValues = {
+      originAccessorialsType: newPickUpLocationAccessorialsType,
+      originAccessorials: newPickUpLocationAccessorials,
+      originAccessorialBusinesDockAndForkliftSelected:
+        newPickUpLocationAccessorialBusinesDockAndForkliftSelected,
+      destinationAccessorialsType: newDropOffLocationAccessorialsType,
+      destinationAccessorials: newDropOffLocationAccessorials,
+      destinationAccessorialBusinesDockAndForkliftSelected:
+        newDropOffLocationAccessorialBusinesDockAndForkliftSelected,
+    };
+
     getCarriersItems(
-      parentFormikValues,
+      { ...parentFormikValues, ...newValues },
       parentFormikValues['originCountry'],
       parentFormikValues['destinationCountry'],
       setParentFormikValue,
@@ -171,6 +221,7 @@ export const useThirdFromStep = ({
       const pickUpAddress = {
         name: values.companyNameFrom,
         streetAddress: values.address1From,
+        streetAddress2: values.address2From,
         city: values.cityFrom,
         state: values.stateFrom,
         zip: values.zipCodeFrom,
@@ -178,6 +229,7 @@ export const useThirdFromStep = ({
       const dropOffAddress = {
         name: values.companyNameTo,
         streetAddress: values.address1To,
+        streetAddress2: values.address2To,
         city: values.cityTo,
         state: values.stateTo,
         zip: values.zipCodeTo,
@@ -219,7 +271,6 @@ export const useThirdFromStep = ({
           return;
         }
 
-        // check if pickUp location is correct
         const isResidentialPickUp = result.pickUp.residential;
         const isLimitedAccessPickUp = result.pickUp.limitedAccessPickUp;
         const isDockAccessPickUp = result.pickUp.dockAccess;
@@ -238,21 +289,28 @@ export const useThirdFromStep = ({
         let dropOffLocationTypeName = destinationTypeName;
         let dropOffLocationNewAccessorials: any = [];
 
+        let originAccessorialsType = parentFormikValues.originAccessorialsType;
+        let destinationAccessorialsType = parentFormikValues.destinationAccessorialsType;
+        let isOriginAccessorialBusinesDockAndForkliftSelected =
+          parentFormikValues.originAccessorialBusinesDockAndForkliftSelected;
+        let isDestinationAccessorialBusinesDockAndForkliftSelected =
+          parentFormikValues.destinationAccessorialBusinesDockAndForkliftSelected;
+
+        let pickUpAccessorials = [...originAccessorials];
+        let dropOffAccessorials = [...destinationAccessorials];
+
         // origin
         if (isResidentialPickUp && !originAccessorials.includes('REP')) {
-          if (originAccessorials.includes('LFTP')) {
-            setParentFormikValue('originAccessorials', ['REP']);
-          } else {
-            setParentFormikValue('originAccessorials', [...originAccessorials, 'REP', 'LFTP']);
-            pickUpLocationNewAccessorials.push('LFTP');
-          }
-          setParentFormikValue('originAccessorialsType', '55');
-          setParentFormikValue('originAccessorialBusinesDockAndForkliftSelected', false);
-          pickUpLocationTypeName = 'Residential';
+          pickUpLocationNewAccessorials.push('LFTP');
+          pickUpAccessorials = [...pickUpAccessorials, 'LFTP'];
+
+          pickUpLocationTypeName = RESIDENTIAL;
+          isOriginAccessorialBusinesDockAndForkliftSelected = false;
+          originAccessorialsType = '55';
         }
 
         if (isLimitedAccessPickUp && !originAccessorials.includes('ACHP')) {
-          setParentFormikValue('originAccessorials', [...originAccessorials, 'ACHP']);
+          pickUpAccessorials = [...pickUpAccessorials, 'ACHP'];
           pickUpLocationNewAccessorials.push('ACHP');
         }
 
@@ -262,15 +320,12 @@ export const useThirdFromStep = ({
           ((isDockAccessPickUp !== 'empty' && isDockAccessPickUp) ||
             (isForkliftPickUp !== 'empty' && isForkliftPickUp))
         ) {
-          setParentFormikValue('originAccessorialsType', '0');
-          setParentFormikValue('originAccessorialBusinesDockAndForkliftSelected', true);
-          pickUpLocationTypeName = 'Business with Dock or Forklift';
-
-          //remove residential and liftgate accessorials
-          setParentFormikValue(
-            'originAccessorials',
-            originAccessorials.filter((item) => item !== 'REP' && item !== 'LFTP'),
+          pickUpLocationTypeName = BUSINESS_WITH_DOCK_OR_FORKLIFT;
+          pickUpAccessorials = pickUpAccessorials.filter(
+            (item) => item !== 'REP' && item !== 'LFTP',
           );
+          isOriginAccessorialBusinesDockAndForkliftSelected = true;
+          originAccessorialsType = '0';
         }
 
         if (
@@ -281,13 +336,13 @@ export const useThirdFromStep = ({
           isForkliftPickUp !== 'empty' &&
           !isForkliftPickUp
         ) {
-          setParentFormikValue('originAccessorialsType', '1');
-          setParentFormikValue('originAccessorials', [
-            ...originAccessorials.filter((item) => item !== 'REP' && item !== 'LFTP'),
+          originAccessorialsType = '1';
+          pickUpAccessorials = [
+            ...pickUpAccessorials.filter((item) => item !== 'REP' && item !== 'LFTP'),
             'LFTP',
-          ]);
-          setParentFormikValue('originAccessorialBusinesDockAndForkliftSelected', true);
-          pickUpLocationTypeName = 'Business without Dock and Forklift';
+          ];
+          isOriginAccessorialBusinesDockAndForkliftSelected = true;
+          pickUpLocationTypeName = BUSINESS_WITHOUT_DOCK_AND_FORKLIFT;
           pickUpLocationNewAccessorials.push('LFTP');
         }
 
@@ -297,37 +352,32 @@ export const useThirdFromStep = ({
           isDockAccessPickUp === 'empty' &&
           isForkliftPickUp === 'empty'
         ) {
-          setParentFormikValue('originAccessorialsType', '1');
-          setParentFormikValue('originAccessorials', [
-            ...originAccessorials.filter((item) => item !== 'REP' && item !== 'LFTP'),
-            'LFTP',
-          ]);
-          setParentFormikValue('originAccessorialBusinesDockAndForkliftSelected', true);
-          pickUpLocationTypeName = 'Business without Dock and Forklift';
+          pickUpLocationTypeName = BUSINESS_WITHOUT_DOCK_AND_FORKLIFT;
           pickUpLocationNewAccessorials.push('LFTP');
+          originAccessorialsType = '1';
+          pickUpAccessorials = [
+            ...pickUpAccessorials.filter((item) => item !== 'REP' && item !== 'LFTP'),
+            'LFTP',
+          ];
+          isOriginAccessorialBusinesDockAndForkliftSelected = true;
         }
 
         // destination
         if (isResidentialDelivery && !destinationAccessorials.includes('RESD')) {
           if (destinationAccessorials.includes('LFTD')) {
-            setParentFormikValue('destinationAccessorials', ['RESD']);
           } else {
-            setParentFormikValue('destinationAccessorials', [
-              ...destinationAccessorials,
-              'RESD',
-              'LFTD',
-            ]);
+            dropOffAccessorials = [...dropOffAccessorials, 'LFTD'];
             dropOffLocationNewAccessorials.push('LFTD');
           }
-          setParentFormikValue('destinationAccessorialsType', '31');
-          setParentFormikValue('destinationAccessorialBusinesDockAndForkliftSelected', false);
-          dropOffLocationTypeName = 'Residential';
-          dropOffLocationNewAccessorials.push('RESD');
+          dropOffLocationTypeName = RESIDENTIAL;
+
+          destinationAccessorialsType = '31';
+          isDestinationAccessorialBusinesDockAndForkliftSelected = false;
         }
 
         if (isLimitedAccessDelivery && !destinationAccessorials.includes('ACHD')) {
-          setParentFormikValue('destinationAccessorials', [...destinationAccessorials, 'ACHD']);
           dropOffLocationNewAccessorials.push('ACHD');
+          dropOffAccessorials = [...dropOffAccessorials, 'ACHD'];
         }
 
         if (
@@ -336,15 +386,12 @@ export const useThirdFromStep = ({
           ((isDockAccessDelivery !== 'empty' && isDockAccessDelivery) ||
             (isForkliftDelivery !== 'empty' && isForkliftDelivery))
         ) {
-          setParentFormikValue('destinationAccessorialsType', '0');
-          setParentFormikValue('destinationAccessorialBusinesDockAndForkliftSelected', true);
-          dropOffLocationTypeName = 'Business with Dock or Forklift';
-
-          //remove residential and liftgate accessorials
-          setParentFormikValue(
-            'destinationAccessorials',
-            destinationAccessorials.filter((item) => item !== 'RESD' && item !== 'LFTD'),
+          dropOffAccessorials = dropOffAccessorials.filter(
+            (item) => item !== 'RESD' && item !== 'LFTD',
           );
+          isDestinationAccessorialBusinesDockAndForkliftSelected = true;
+          destinationAccessorialsType = '0';
+          dropOffLocationTypeName = BUSINESS_WITH_DOCK_OR_FORKLIFT;
         }
         if (
           isCommercialDelivery &&
@@ -352,29 +399,29 @@ export const useThirdFromStep = ({
           isDockAccessDelivery === 'empty' &&
           isForkliftDelivery === 'empty'
         ) {
-          setParentFormikValue('destinationAccessorialsType', '1');
-          setParentFormikValue('destinationAccessorials', [
-            ...destinationAccessorials.filter((item) => item !== 'RESD' && item !== 'LFTD'),
-            'LFTD',
-          ]);
-          setParentFormikValue('destinationAccessorialBusinesDockAndForkliftSelected', true);
-          dropOffLocationTypeName = 'Business without Dock and Forklift';
+          dropOffLocationTypeName = BUSINESS_WITHOUT_DOCK_AND_FORKLIFT;
           dropOffLocationNewAccessorials.push('LFTD');
+          dropOffAccessorials = [
+            ...dropOffAccessorials.filter((item) => item !== 'RESD' && item !== 'LFTD'),
+            'LFTD',
+          ];
+          isDestinationAccessorialBusinesDockAndForkliftSelected = true;
+          destinationAccessorialsType = '1';
         }
 
         if (
           isCommercialDelivery &&
-          destinationMainAccessorial == 'REPD' &&
+          destinationMainAccessorial == 'RESD' &&
           ((isDockAccessDelivery !== 'empty' && !isDockAccessDelivery) ||
             (isForkliftDelivery !== 'empty' && !isForkliftDelivery))
         ) {
-          setParentFormikValue('destinationAccessorialsType', '1');
-          setParentFormikValue('destinationAccessorials', [
-            ...destinationAccessorials.filter((item) => item !== 'RESD' && item !== 'LFTD'),
+          destinationAccessorialsType = '1';
+          dropOffAccessorials = [
+            ...dropOffAccessorials.filter((item) => item !== 'RESD' && item !== 'LFTD'),
             'LFTD',
-          ]);
-          setParentFormikValue('destinationAccessorialBusinesDockAndForkliftSelected', true);
-          dropOffLocationTypeName = 'Business without Dock and Forklift';
+          ];
+          isDestinationAccessorialBusinesDockAndForkliftSelected = true;
+          dropOffLocationTypeName = BUSINESS_WITHOUT_DOCK_AND_FORKLIFT;
           dropOffLocationNewAccessorials.push('LFTD');
         }
 
@@ -430,14 +477,33 @@ export const useThirdFromStep = ({
                   : ''
               }`
             : dropOffLocationNewAccessorialsString;
+
+          // remove REP from pickUpAccessorials as it already added as originAccessorialsType
+          pickUpAccessorials = pickUpAccessorials.filter((item) => item !== 'REP');
+          // remove RESD from dropOffAccessorials as it already added as destinationAccessorialsType
+          dropOffAccessorials = dropOffAccessorials.filter((item) => item !== 'RESD');
+
           setLocationValidationModalState({
             state: true,
             data: {
-              pickUp: pickUpString,
-              dropOff: dropOffString,
+              pickUp: {
+                accessorialsType: originAccessorialsType,
+                accessorialBusinesDockAndForkliftSelected:
+                  isOriginAccessorialBusinesDockAndForkliftSelected,
+                newAccessorials: pickUpAccessorials,
+              },
+
+              dropOff: {
+                accessorialsType: destinationAccessorialsType,
+                accessorialBusinesDockAndForkliftSelected:
+                  isDestinationAccessorialBusinesDockAndForkliftSelected,
+                newAccessorials: dropOffAccessorials,
+              },
+              pickUpString,
+              dropOffString,
             },
           });
-          setParentFormikValue('isShipmentLocationsValidated', true);
+
           return;
         }
 
@@ -451,5 +517,15 @@ export const useThirdFromStep = ({
     },
     [parentFormikValues, setParentFormikValue, setCurrentTabStep],
   );
-  return { getInitialValues, onFormSubmit, locationValidationModalState, reRunQuoteRates };
+
+  const closeLocationValidationModal = useCallback(() => {
+    setLocationValidationModalState({ state: false, data: null });
+  }, [setLocationValidationModalState]);
+  return {
+    getInitialValues,
+    onFormSubmit,
+    locationValidationModalState,
+    reRunQuoteRates,
+    closeLocationValidationModal,
+  };
 };
