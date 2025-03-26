@@ -45,9 +45,10 @@ export const decreaseExtraCharges = async (
     paidAmountWithActiveExtraCharges,
     difference,
   });
-  if (difference <= 0) {
+  if (difference <= 0 || !activeExtraCharges.length) {
     return;
   }
+
   const activeExtraChargesSorted = activeExtraCharges.sort(
     (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
   );
