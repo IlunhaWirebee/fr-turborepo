@@ -30,6 +30,7 @@ import {
 import { thirdFormStepSchema } from '@/features/GetAQuoteFeature/components/ThirdStep/validationSchema';
 import { HeadingH4 } from '@/components/Typography/HeadingH4';
 import { Modal } from '@/components/Shared/Modal';
+import { AddressSuggestions } from '@/components/AddressSuggestions';
 
 export function ThirdTabStep({ setCurrentTabStep, setQuotes, setQuotesLoading }) {
   const { values } = useFormikContext<{ values: FormikValues }>();
@@ -84,7 +85,7 @@ const ShipmentsDetails = ({ pickupDate, setCurrentTabStep, setQuotes, setQuotesL
         });
       }}
     >
-      {({ setValues, values, setFieldValue, isSubmitting }) => {
+      {({ setValues, values, setFieldValue, isSubmitting, setFieldError, setFieldTouched }) => {
         return (
           <>
             <Form
@@ -221,14 +222,27 @@ const ShipmentsDetails = ({ pickupDate, setCurrentTabStep, setQuotes, setQuotesL
                     <HorizontalLine className="my-4" />
 
                     <div className="grid gap-4 sm:grid-cols-3 mb-4">
-                      <Input
+                      <AddressSuggestions
                         name="address1From"
-                        type="text"
                         label="Address 1"
-                        className="mb-0"
                         placeholder="Enter"
-                        data-1p-ignore
-                      ></Input>
+                        wrapperClassName="mb-0"
+                        onInputFocus={() => {
+                          setFieldError('address1From', '');
+                        }}
+                        mainAddressZipCode={values.zipCodeFrom}
+                        onChange={(value) => {
+                          const { street, zipCode } = value;
+                          setFieldValue('address1From', street);
+
+                          if (zipCode !== values.zipCodeFrom) {
+                            setTimeout(() => {
+                              setFieldError('address1From', 'Quoted ZIP doesn’t match address');
+                              setFieldTouched('address1From', true);
+                            }, 0);
+                          }
+                        }}
+                      />
                       <Input
                         name="address2From"
                         type="text"
@@ -335,14 +349,27 @@ const ShipmentsDetails = ({ pickupDate, setCurrentTabStep, setQuotes, setQuotesL
                     <HorizontalLine className="my-4" />
 
                     <div className="grid gap-4 sm:grid-cols-3 mb-4">
-                      <Input
+                      <AddressSuggestions
                         name="address1To"
-                        type="text"
                         label="Address 1"
-                        className="mb-0"
                         placeholder="Enter"
-                        data-1p-ignore
-                      ></Input>
+                        wrapperClassName="mb-0"
+                        onInputFocus={() => {
+                          setFieldError('address1To', '');
+                        }}
+                        mainAddressZipCode={values.zipCodeTo}
+                        onChange={(value) => {
+                          const { street, zipCode } = value;
+                          setFieldValue('address1To', street);
+
+                          if (zipCode !== values.zipCodeTo) {
+                            setTimeout(() => {
+                              setFieldError('address1To', 'Quoted ZIP doesn’t match address');
+                              setFieldTouched('address1To', true);
+                            }, 0);
+                          }
+                        }}
+                      />
                       <Input
                         name="address2To"
                         type="text"
