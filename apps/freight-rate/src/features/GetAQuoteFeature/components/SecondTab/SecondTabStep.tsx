@@ -243,11 +243,7 @@ const CarrierListItem = ({
     router.push('/sign-up');
   };
 
-  const bookQuote = (
-    quoteRateData: CarrierItem,
-    setCurrentTabStep: (value: number) => void,
-    isShipmentLocationsValidated: boolean,
-  ) => {
+  const bookQuote = (quoteRateData: CarrierItem, setCurrentTabStep: (value: number) => void) => {
     saveQuote(values, quoteRateData, false, setFieldValue);
     setFieldValue('shipmentDetails', {
       ...values.shipmentDetails,
@@ -262,7 +258,7 @@ const CarrierListItem = ({
       latFrom: values.originPositions.lat,
       lngFrom: values.originPositions.lng,
     });
-    setCurrentTabStep(isShipmentLocationsValidated ? 4 : 3);
+    setCurrentTabStep(3);
     scrollTo(0, 0);
   };
 
@@ -463,8 +459,7 @@ const CarrierListItem = ({
                     className="px-[14px] text-sm w-full"
                     type="button"
                     onClick={() => {
-                      const isShipmentLocationsValidated = values?.isShipmentLocationsValidated;
-                      bookQuote(quoteRateData, setCurrentTabStep, !!isShipmentLocationsValidated);
+                      bookQuote(quoteRateData, setCurrentTabStep);
                     }}
                   >
                     Book

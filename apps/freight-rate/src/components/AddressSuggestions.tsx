@@ -6,13 +6,18 @@ import { Fragment, useEffect, useState } from 'react';
 import usePlacesAutocompleteService from 'react-google-autocomplete/lib/usePlacesAutocompleteService';
 
 interface AddressSuggestionsProps {
-  onChange: (values: { street: string; city: string; state: string; zipCode: string }) => void;
+  onChange: (values: {
+    street: string;
+    streetAddress2?: string;
+    city: string;
+    state: string;
+    zipCode: string;
+  }) => void;
   name: string;
   label: string;
   placeholder: string;
   wrapperClassName?: string;
   onInputFocus?: (e: any) => void;
-  mainAddressZipCode?: string;
 }
 
 export const AddressSuggestions = ({
@@ -22,7 +27,6 @@ export const AddressSuggestions = ({
   label,
   placeholder,
   wrapperClassName,
-  mainAddressZipCode,
 }: AddressSuggestionsProps) => {
   const [open, setOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
@@ -64,6 +68,7 @@ export const AddressSuggestions = ({
 
   function preparePlaceDetails(placeDetails: google.maps.places.PlaceResult): {
     street: string;
+    streetAddress2: string;
     city: string;
     state: string;
     zipCode: string;
@@ -73,6 +78,9 @@ export const AddressSuggestions = ({
     )?.long_name;
     const streetName = placeDetails?.address_components?.find((item) =>
       item.types.includes('route'),
+    )?.long_name;
+    const streetAddress2 = placeDetails?.address_components?.find((item) =>
+      item.types.includes('subpremise'),
     )?.long_name;
     const city =
       placeDetails?.address_components?.find((item) => item.types.includes('locality'))
@@ -87,6 +95,7 @@ export const AddressSuggestions = ({
 
     return {
       street: `${streetNumber || ''} ${streetName}`,
+      streetAddress2,
       city,
       state,
       zipCode,
@@ -113,7 +122,7 @@ export const AddressSuggestions = ({
         }}
         hideSearchIcon={true}
       >
-        <SearchBox.Results isLoading={isLoading} setOpen={setOpen} name="address">
+        <SearchBox.Results isLoading={isLoading} setOpen={setOpen} name={name ?? 'address'}>
           {data?.length ? (
             <Fragment>
               <SearchBox.ResultsList>
@@ -125,6 +134,7 @@ export const AddressSuggestions = ({
                       if (!placeDetails) {
                         onChange({
                           street: item.structured_formatting.main_text,
+                          streetAddress2: '',
                           city: '',
                           state: '',
                           zipCode: '',
@@ -132,10 +142,12 @@ export const AddressSuggestions = ({
                         setOpen(false);
                         return;
                       }
-                      const { city, state, zipCode } = preparePlaceDetails(placeDetails);
+                      const { city, state, zipCode, street, streetAddress2 } =
+                        preparePlaceDetails(placeDetails);
 
                       onChange({
-                        street: item.structured_formatting.main_text,
+                        street: street,
+                        streetAddress2,
                         city,
                         state,
                         zipCode,

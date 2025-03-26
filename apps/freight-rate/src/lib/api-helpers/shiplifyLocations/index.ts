@@ -79,6 +79,7 @@ export const getInternalShiplifyLocationByShiplifyId = async (
 export const createInternalShiplifyLocation = async ({
   name,
   address,
+  address2,
   city,
   state,
   postalCode,
@@ -95,6 +96,7 @@ export const createInternalShiplifyLocation = async ({
 }: {
   name: string;
   address: string;
+  address2?: string;
   city: string;
   state: string;
   postalCode: string;
@@ -113,6 +115,7 @@ export const createInternalShiplifyLocation = async ({
     await db.insert(shiplifyLocations).values({
       locationName: name,
       address,
+      address2,
       city,
       state,
       postalCode,

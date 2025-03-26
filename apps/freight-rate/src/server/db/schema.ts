@@ -626,6 +626,7 @@ export const shiplifyLocations = mysqlTable(
     shiplifyId: varchar('shiplifyId', { length: 256 }).notNull(),
     locationName: varchar('locationName', { length: 256 }),
     address: varchar('address', { length: 256 }),
+    address2: varchar('address2', { length: 256 }),
     city: varchar('city', { length: 256 }),
     state: varchar('state', { length: 256 }),
     postalCode: varchar('postalCode', { length: 256 }),

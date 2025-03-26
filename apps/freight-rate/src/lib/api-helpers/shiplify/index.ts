@@ -19,13 +19,14 @@ export async function createShiplifyLocation({
   });
 
   try {
-    const { name, street_address, city, state, postal_code } = location;
+    const { name, street_address, city, state, postal_code, street_address2 } = location;
     const { data } = await axios.post(
       `${SHIPLIFY_API_URL}/locations`,
       {
         location: {
           name,
           street_address,
+          street_address2,
           city,
           state,
           postal_code,
@@ -51,6 +52,7 @@ export async function createShiplifyLocation({
     createInternalShiplifyLocation({
       name,
       address: street_address,
+      address2: street_address2 || '',
       city: city,
       state: state,
       postalCode: postal_code,
