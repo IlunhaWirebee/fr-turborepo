@@ -288,7 +288,6 @@ export interface TaiInvoice {
     amountApplied: number;
   }[];
   invoiceRecipients: string[];
-  isCreatedFromTaiAfterSync?: boolean;
 }
 
 export interface TaiInvoicePaymentResponse {

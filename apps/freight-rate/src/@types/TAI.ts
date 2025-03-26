@@ -416,7 +416,6 @@ export interface TaiShipmentResponse {
   }[];
   driverCellPhoneNumber: string | null;
   hazmatEmergencyContactNumber: string | null;
-  isCreatedFromTaiAfterSync?: boolean;
   invoiceId?: number;
 }
 
