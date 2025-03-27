@@ -350,6 +350,14 @@ export const useThirdFromStep = ({
           isOriginAccessorialBusinesDockAndForkliftSelected = false;
           originAccessorialsType = '55';
         }
+        if (
+          isResidentialPickUp &&
+          originAccessorials.includes('REP') &&
+          !pickUpAccessorials.includes('LFTP')
+        ) {
+          pickUpLocationNewAccessorials.push('LFTP');
+          pickUpAccessorials.push('LFTP');
+        }
 
         if (isLimitedAccessPickUp && !originAccessorials.includes('ACHP')) {
           pickUpAccessorials = [...pickUpAccessorials, 'ACHP'];
@@ -410,6 +418,14 @@ export const useThirdFromStep = ({
           dropOffLocationTypeName = RESIDENTIAL;
           isDestinationAccessorialBusinesDockAndForkliftSelected = false;
           destinationAccessorialsType = '31';
+        }
+        if (
+          isResidentialDelivery &&
+          destinationAccessorials.includes('RESD') &&
+          !dropOffAccessorials.includes('LFTD')
+        ) {
+          dropOffLocationNewAccessorials.push('LFTD');
+          dropOffAccessorials.push('LFTD');
         }
 
         if (isLimitedAccessDelivery && !destinationAccessorials.includes('ACHD')) {
