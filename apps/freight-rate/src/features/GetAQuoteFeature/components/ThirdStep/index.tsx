@@ -31,6 +31,7 @@ import { thirdFormStepSchema } from '@/features/GetAQuoteFeature/components/Thir
 import { HeadingH4 } from '@/components/Typography/HeadingH4';
 import { Modal } from '@/components/Shared/Modal';
 import { AddressSuggestions } from '@/components/AddressSuggestions';
+import { Fragment } from 'react';
 
 export function ThirdTabStep({ setCurrentTabStep, setQuotes, setQuotesLoading }) {
   const { values } = useFormikContext<{ values: FormikValues }>();
@@ -446,33 +447,54 @@ const AddressValidationModal = ({
           <div className="flex flex-col gap-1">
             <HeadingH4>Location validation</HeadingH4>
             <Paragraph className="text-sm mb-2">
-              Our location validation algorithm has determined that your shipment requires following
-              changes:
+              Our location validation algorithm has determined that your shipment requires
+              additional accessorials:
             </Paragraph>
-            <Paragraph className="text-sm mb-2">
-              {modalState.data?.pickUpString ? (
+            <Paragraph className="text-sm mb-0.5">
+              {modalState.data?.pickUpItems?.length ? (
                 <>
-                  <strong>Pick-up location:</strong> {modalState.data?.pickUpString} <br />
+                  Pick-up location:{' '}
+                  {modalState.data.pickUpItems.map((item, index) => (
+                    <Fragment key={index}>
+                      <strong>{item}</strong>
+                      {index !== modalState.data?.pickUpItems.length &&
+                      modalState.data.pickUpItems.length > index + 1
+                        ? ' and '
+                        : ''}
+                    </Fragment>
+                  ))}
                 </>
               ) : (
                 ''
               )}
-              {modalState.data?.dropOffString ? (
+            </Paragraph>
+            <Paragraph className="text-sm mb-2">
+              {modalState.data?.dropOffItems?.length ? (
                 <>
-                  <strong>Drop-off location:</strong> {modalState.data?.dropOffString}
+                  Drop-off location:{' '}
+                  {modalState.data.dropOffItems.map((item, index) => (
+                    <Fragment key={index}>
+                      <strong>{item}</strong>
+                      {index !== modalState.data?.dropOffItems.length &&
+                      modalState.data.dropOffItems.length > index + 1
+                        ? ' and '
+                        : ''}
+                    </Fragment>
+                  ))}
                 </>
               ) : (
                 ''
               )}
             </Paragraph>
             <Paragraph className="text-sm">
-              Press OK to re-quote, or CANCEL to cancel this shipment.
+              Press OK to re-quote with additional accessorial charges, or CANCEL to cancel this
+              shipment.
             </Paragraph>
           </div>
         </div>
         <div className="w-full mt-8 flex justify-between gap-3">
           <Button variant={'secondary'} className="w-full" onClick={onCancel}>
-            Cancel
+            CANCEL
           </Button>
           <Button className="w-full" variant={'tertiary'} onClick={onConfirm}>
             OK
