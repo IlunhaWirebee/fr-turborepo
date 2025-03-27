@@ -137,7 +137,9 @@ export const useShipments = () => {
                     : ''
                 }`
               : '',
-          notes: '',
+          notes: formData.originLocationMismatchingText
+            ? formData.originLocationMismatchingText
+            : '',
           airportOrTerminalCode: '',
           estimatedReadyDateTime: getISODateWithoutTimeZone(formData.shipmentDetails.timeFrom),
           estimatedCloseDateTime: getISODateWithoutTimeZone(formData.shipmentDetails.timeTo),
@@ -157,7 +159,9 @@ export const useShipments = () => {
           phone: formData.shipmentDetails.phoneTo,
           email: formData.shipmentDetails.emailTo,
           instructions: '',
-          notes: '',
+          notes: formData.destinationLocationMismatchingText
+            ? formData.destinationLocationMismatchingText
+            : '',
           airportOrTerminalCode: '',
           estimatedCloseDateTime: calcDeliveryDate(
             new Date(formData.shipmentDetails.timeTo),
