@@ -8,7 +8,27 @@ import { logger } from '@/lib/services/logsApiProvider';
 import axios from 'axios';
 
 export const SHIPLIFY_API_URL = 'https://tariffs.shiplify.com/api/v2';
+export const SHIPLIFY_CONFIDENCES = ['A1', 'A2'];
+export const SHIPLIFY_LIMITED_ACCESS_CODES = ['LIM', 'LIMP', 'LIMD'];
+export const SHIPLIFY_RESIDENTIAL_LOCATION_VALUE = 'residential';
+export const SHIPLIFY_COMMERCIAL_LOCATION_VALUE = 'commercial';
 
+export const SHIPLIFY_YES = 'yes';
+export const SHIPLIFY_NO = 'no';
+
+/**
+ * Check if the location has limited access code.
+ * @param codes string[]
+ * @returns boolean
+ */
+export const hasLimitedAccessCode = (codes: string[]): boolean =>
+  codes.some((code) => SHIPLIFY_LIMITED_ACCESS_CODES.includes(code));
+
+/**
+ * Create Shiplify location.
+ * @param location CreateShiplifyLocation
+ * @returns PreparedShiplifyLocationResponse | undefined
+ */
 export async function createShiplifyLocation({
   location,
 }: {
@@ -78,7 +98,7 @@ export async function createShiplifyLocation({
 }
 
 /**
- * Prepare Shiplify location response
+ * Prepare Shiplify location response for frontend.
  * @param {ShiplifyLocationResponse | undefined} locationResponse
  * @returns
  */
@@ -98,65 +118,60 @@ export function prepareShiplifyLocationResponse(
     return body;
   }
 
-  const confidences = ['A1', 'A2'];
-  const limitedAccessCodes = ['LIM', 'LIMP', 'LIMD'];
-  const residentialLocationValue = 'residential';
-  const commercialLocationValue = 'commercial';
-
   if (
     'value' in locationResponse?.dock_access &&
-    locationResponse.dock_access.value === 'yes' &&
-    confidences.includes(locationResponse.dock_access.confidence)
+    locationResponse.dock_access.value === SHIPLIFY_YES &&
+    SHIPLIFY_CONFIDENCES.includes(locationResponse.dock_access.confidence)
   ) {
     body.dockAccess = true;
   }
   if (
     'value' in locationResponse?.dock_access &&
-    locationResponse.dock_access.value === 'no' &&
-    confidences.includes(locationResponse.dock_access.confidence)
+    locationResponse.dock_access.value === SHIPLIFY_NO &&
+    SHIPLIFY_CONFIDENCES.includes(locationResponse.dock_access.confidence)
   ) {
     body.dockAccess = false;
   }
   if (
     'value' in locationResponse?.forklift &&
-    locationResponse.forklift.value === 'yes' &&
-    confidences.includes(locationResponse.forklift.confidence)
+    locationResponse.forklift.value === SHIPLIFY_YES &&
+    SHIPLIFY_CONFIDENCES.includes(locationResponse.forklift.confidence)
   ) {
     body.forklift = true;
   }
   if (
     'value' in locationResponse?.forklift &&
-    locationResponse.forklift.value === 'no' &&
-    confidences.includes(locationResponse.forklift.confidence)
+    locationResponse.forklift.value === SHIPLIFY_NO &&
+    SHIPLIFY_CONFIDENCES.includes(locationResponse.forklift.confidence)
   ) {
     body.forklift = false;
   }
 
   if (
     locationResponse.tariff_items.shipper.codes.length &&
-    confidences.includes(locationResponse.tariff_items.confidence) &&
-    limitedAccessCodes.includes(locationResponse.tariff_items.shipper.codes[0])
+    SHIPLIFY_CONFIDENCES.includes(locationResponse.tariff_items.confidence) &&
+    hasLimitedAccessCode(locationResponse.tariff_items.shipper.codes)
   ) {
     body.limitedAccessPickUp = true;
   }
   if (
     locationResponse.tariff_items.consignee.codes.length &&
-    confidences.includes(locationResponse.tariff_items.confidence) &&
-    limitedAccessCodes.includes(locationResponse.tariff_items.consignee.codes[0])
+    SHIPLIFY_CONFIDENCES.includes(locationResponse.tariff_items.confidence) &&
+    hasLimitedAccessCode(locationResponse.tariff_items.consignee.codes)
   ) {
     body.limitedAccessDelivery = true;
   }
   if (
     locationResponse.location_types.values.length &&
-    confidences.includes(locationResponse.location_types.confidence) &&
-    locationResponse.location_types.values.includes(residentialLocationValue)
+    SHIPLIFY_CONFIDENCES.includes(locationResponse.location_types.confidence) &&
+    locationResponse.location_types.values.includes(SHIPLIFY_RESIDENTIAL_LOCATION_VALUE)
   ) {
     body.residential = true;
   }
   if (
     locationResponse.location_types.values.length &&
-    confidences.includes(locationResponse.location_types.confidence) &&
-    locationResponse.location_types.values.includes(commercialLocationValue)
+    SHIPLIFY_CONFIDENCES.includes(locationResponse.location_types.confidence) &&
+    locationResponse.location_types.values.includes(SHIPLIFY_COMMERCIAL_LOCATION_VALUE)
   ) {
     body.commercial = true;
   }
