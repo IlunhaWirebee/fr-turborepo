@@ -465,7 +465,9 @@ const AddressValidationModal = ({
                 ''
               )}
             </Paragraph>
-            <Paragraph className="text-sm">Press OK to re-quote, or CANCEL.</Paragraph>
+            <Paragraph className="text-sm">
+              Press OK to re-quote, or CANCEL to cancel this shipment.
+            </Paragraph>
           </div>
         </div>
         <div className="w-full mt-8 flex justify-between gap-3">
