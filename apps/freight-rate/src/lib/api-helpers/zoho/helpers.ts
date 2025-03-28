@@ -188,6 +188,7 @@ export const createAccountAndContactInZoho = async (
         Phone: userData.phone,
         Fax: userData?.officeNumber,
         Record_Origin,
+        Owner: process.env.NEXT_PRIVATE_ZOHO_CONTACT_OWNER_ID || '',
       },
     });
   }

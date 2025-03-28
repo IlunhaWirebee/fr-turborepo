@@ -21,7 +21,7 @@ export interface ZohoContact {
   TAI_Sync_message?: string;
   TAI?: string;
   Record_Origin: string;
-  Contact_Owner?: string;
+  Owner?: string;
 }
 export interface CreateZohoRecordResponse {
   code: string;
