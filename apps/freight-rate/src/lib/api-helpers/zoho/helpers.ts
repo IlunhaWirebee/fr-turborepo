@@ -183,6 +183,10 @@ export const createAccountAndContactInZoho = async (
     await updateZohoContact({
       contactId: zohoContact?.details.Contacts.id,
       values: {
+        First_Name: userData.firstName,
+        Last_Name: userData.lastName,
+        Phone: userData.phone,
+        Fax: userData?.officeNumber,
         Record_Origin,
       },
     });
