@@ -331,7 +331,7 @@ export const useThirdFromStep = ({
             isLimitedAccessPickUp ? 'Limited Access' : ''
           }`;
 
-          return `Pay attention mismatch! Selected by user: ${userSelected}, ${accessorialNames.join(
+          return `Pay attention, mismatch! Selected by user: ${userSelected}, ${accessorialNames.join(
             ', ',
           )}. Returned by Shiplify: ${returnedByShiplify}${
             returnedByShiplifyAccessorials ? ', ' : ''
