@@ -238,12 +238,18 @@ const ShipmentsDetails = ({ pickupDate, setCurrentTabStep, setQuotes, setQuotesL
                           setFieldError('address1From', '');
                         }}
                         onChange={(value) => {
-                          const { street, zipCode } = value;
+                          const { street, zipCode, state } = value;
 
                           setFieldValue('address1From', street);
                           setFieldValue('address2From', value?.streetAddress2 || '');
 
-                          if (zipCode !== values.zipCodeFrom) {
+                          if (!zipCode && state) {
+                            setFieldError('address1From', 'Quoted ZIP doesn’t match address');
+                            setFieldTouched('address1From', true);
+                            return;
+                          }
+
+                          if (zipCode && zipCode !== values.zipCodeFrom) {
                             setTimeout(() => {
                               setFieldError('address1From', 'Quoted ZIP doesn’t match address');
                               setFieldTouched('address1From', true);
@@ -366,10 +372,15 @@ const ShipmentsDetails = ({ pickupDate, setCurrentTabStep, setQuotes, setQuotesL
                           setFieldError('address1To', '');
                         }}
                         onChange={(value) => {
-                          const { street, zipCode } = value;
+                          const { street, zipCode, state } = value;
                           setFieldValue('address1To', street);
                           setFieldValue('address2To', value?.streetAddress2 || '');
-                          if (zipCode !== values.zipCodeTo) {
+                          if (!zipCode && state) {
+                            setFieldError('address1To', 'Quoted ZIP doesn’t match address');
+                            setFieldTouched('address2To', true);
+                            return;
+                          }
+                          if (zipCode && zipCode !== values.zipCodeTo) {
                             setTimeout(() => {
                               setFieldError('address1To', 'Quoted ZIP doesn’t match address');
                               setFieldTouched('address1To', true);

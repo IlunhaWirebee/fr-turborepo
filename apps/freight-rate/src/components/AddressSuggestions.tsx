@@ -155,7 +155,7 @@ export const AddressSuggestions = ({
 
                       setOpen(false);
                     }}
-                    key={item.id}
+                    key={item.place_id}
                   >
                     <SearchBox.ResultItemTitle>
                       {item.structured_formatting.main_text}
