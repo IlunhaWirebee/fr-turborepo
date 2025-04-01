@@ -11,7 +11,7 @@ export async function uploadImageToS3(imageFileName: string, imageBase64: Buffer
 
   await s3.send(
     new PutObjectCommand({
-      Bucket: process.env.BUCKET_NAME,
+      Bucket: process.env.NEXT_PRIVATE_BUCKET_NAME,
       Key: imageFileName,
       Body: imageBase64,
       ContentType: 'image/png',
@@ -23,7 +23,7 @@ export async function getImageFromS3(imageFileName: string): Promise<string | bo
   try {
     const { Body } = await s3.send(
       new GetObjectCommand({
-        Bucket: process.env.BUCKET_NAME,
+        Bucket: process.env.NEXT_PRIVATE_BUCKET_NAME,
         Key: imageFileName,
       }),
     );
@@ -39,7 +39,7 @@ export async function deleteImageFromS3(imageFileName: string) {
   const s3 = await connectToS3();
   const response = await s3.send(
     new DeleteObjectCommand({
-      Bucket: process.env.BUCKET_NAME,
+      Bucket: process.env.NEXT_PRIVATE_BUCKET_NAME,
       Key: imageFileName,
     }),
   );
@@ -51,7 +51,7 @@ export async function deleteImageFromS3(imageFileName: string) {
 
 async function connectToS3() {
   const s3 = new S3Client({
-    region: process.env.AWS_REGION,
+    region: process.env.NEXT_PRIVATE_AWS_REGION,
     credentials: isRunningOnECS() ? fromContainerMetadata({}) : fromEnv(),
   });
 
