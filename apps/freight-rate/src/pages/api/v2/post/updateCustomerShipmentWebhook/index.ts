@@ -53,15 +53,16 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       });
     }
 
-    await updateShipmentHubspotDeal({
-      shipment: shipmentBody,
-      freightRateShipment: currentShipment,
-    });
-
-    // sync invoices if payment status is awaiting payment
-    // in case of shipment already has payment in tai - create
-    // payment in FR system and sync invoices
-    await syncInvoices(shipmentBody.shipmentId);
+    await Promise.all([
+      updateShipmentHubspotDeal({
+        shipment: shipmentBody,
+        freightRateShipment: currentShipment,
+      }),
+      // sync invoices if payment status is awaiting payment
+      // in case of shipment already has payment in tai - create
+      // payment in FR system and sync invoices
+      syncInvoices(shipmentBody.shipmentId),
+    ]);
 
     if (shipmentBody.status === shipmentStatuses.canceled) {
       logger.info(
@@ -70,13 +71,10 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       makeStripeRefunds(shipmentBody.shipmentId);
     }
 
-    const shipmentActiveExtraCharges = await getActiveExtraChargesByShipmentId(
-      shipmentBody.shipmentId,
-    );
-
-    const shipmentTransactionsArray = await getActiveShipmentTransactionsByShipmentId(
-      shipmentBody.shipmentId,
-    );
+    const [shipmentActiveExtraCharges, shipmentTransactionsArray] = await Promise.all([
+      getActiveExtraChargesByShipmentId(shipmentBody.shipmentId),
+      getActiveShipmentTransactionsByShipmentId(shipmentBody.shipmentId),
+    ]);
 
     const filteredShipmentsDocuments = shipmentBody.attachments.filter((attachment) =>
       allowedShipmentsDocuments.includes(attachment.attachmentType),

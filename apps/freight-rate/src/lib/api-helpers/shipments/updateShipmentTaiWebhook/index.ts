@@ -244,12 +244,12 @@ export const createShipmentIfCustomerExist = async (
  */
 export const syncInvoices = async (shipmentId: number): Promise<void> => {
   const shipmentDetailsResponse = await getDetailedShipmentForInvoiceSync(Number(shipmentId));
-  if (
-    shipmentDetailsResponse &&
-    shipmentDetailsResponse.paymentStatus === shipmentPaymentStatuses.awaiting_payment
-  ) {
-    await runInvoicesSync(shipmentDetailsResponse);
+
+  if (!shipmentDetailsResponse) {
+    return;
   }
+
+  await runInvoicesSync(shipmentDetailsResponse);
 };
 
 export const updateShipmentFromTaiWebhook = async ({

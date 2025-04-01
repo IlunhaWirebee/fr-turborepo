@@ -6,6 +6,7 @@ import { authHelpers } from '../../authHelpers';
 import { roundToTwoDigitsAfterComma } from '../../helpers';
 import { db } from '@/server/db';
 import {
+  ExtraCharge,
   extraCharges,
   invoices,
   Shipment,
@@ -31,6 +32,7 @@ import {
   createStripeRefund,
   getStripeChargeInfo,
 } from '@/lib/api-helpers/stripe';
+import { getInvoicesByShipmentId } from '@/lib/api-helpers/invoices';
 
 export const shipmentStatusesToChange = [shipmentStatuses.booked];
 export const afterInvoiceStatuses = [
@@ -230,32 +232,28 @@ const sendEmailToCustomer = async (
  * @returns {Promise<void>}
  */
 export const runInvoicesSync = async (shipment: {
-  extraCharges: any;
+  extraCharges: ExtraCharge[];
   shipmentId: any;
-  transactions: any;
+  transactions: ShipmentTransaction[];
   companyId: string | null;
 }) => {
   const { getTaiShipmentInvoices, getTaiInvoicePayments } = taiApiHelpers();
-  const extraChargesItems = shipment.extraCharges;
-  const activeExtraCharges = extraChargesItems.filter((item: any) => item.status === 'Pending');
 
   const companyId = shipment.companyId;
 
   const [taiInvoices, invoicePayments, frInvoices] = await Promise.all([
     getTaiShipmentInvoices(shipment.shipmentId),
     getTaiInvoicePayments(shipment.shipmentId),
-    db.select().from(invoices).where(eq(invoices.shipmentId, shipment.shipmentId)),
+    getInvoicesByShipmentId(shipment.shipmentId),
   ]);
 
-  if (!frInvoices?.length) {
-    return;
-  }
-
-  if (!companyId) {
+  if (!frInvoices?.length || !companyId) {
     return;
   }
 
   const transactions = shipment.transactions;
+  const extraChargesItems = shipment.extraCharges;
+  const activeExtraCharges = extraChargesItems.filter((item: any) => item.status === 'Pending');
 
   await syncTaiPaymentWhichNotExistInFR(
     invoicePayments,
@@ -264,6 +262,7 @@ export const runInvoicesSync = async (shipment: {
     shipment.shipmentId,
     companyId,
   );
+
   try {
     Promise.all([taiInvoices.map((invoice: any) => updateInvoiceData(invoice.invoiceId))]);
   } catch (error: any) {
@@ -278,16 +277,16 @@ export const runInvoicesSync = async (shipment: {
     return;
   }
 
-  await Promise.all(
+  Promise.all(
     invoicesToDelete.map((invoice: any) =>
       db.delete(invoices).where(eq(invoices.invoiceId, invoice.invoiceId)),
     ),
-  );
-  deleteAllShipmentPriceLineItems(shipment.shipmentId);
+  ).then(async () => {
+    deleteAllShipmentPriceLineItems(shipment.shipmentId);
 
-  const { sendWarningEmail } = sendEmailHelpers();
+    const { sendWarningEmail } = sendEmailHelpers();
 
-  const description = `
+    const description = `
   System identified a deleted invoice during invoice data synchronization.
   <br>
   Company id: ${companyId},
@@ -296,12 +295,13 @@ export const runInvoicesSync = async (shipment: {
   <br>
   <code>${JSON.stringify(invoicesToDelete)}</code>`;
 
-  const emailsToSent = process.env.NEXT_PRIVATE_DEV_TEAM_EMAILS || '';
+    const emailsToSent = process.env.NEXT_PRIVATE_DEV_TEAM_EMAILS || '';
 
-  await sendWarningEmail(description, emailsToSent);
+    await sendWarningEmail(description, emailsToSent);
 
-  logger.warn('Deleted invoice during invoice data synchronization', {
-    description,
+    logger.warn('Deleted invoice during invoice data synchronization', {
+      description,
+    });
   });
 };
 
@@ -328,8 +328,8 @@ const makeExtraChargePaid = async (invoiceId: number) => {
  */
 const syncTaiPaymentWhichNotExistInFR = async (
   invoicePayments: Array<any>,
-  transactions: Array<any>,
-  activeExtraCharges: Array<any>,
+  transactions: ShipmentTransaction[],
+  activeExtraCharges: ExtraCharge[],
   shipmentId: number,
   companyId: string,
 ) => {
@@ -569,7 +569,7 @@ export const sendDwollaTransactionEmail = async (
  * @param {number} shipmentId - The ID of the shipment.
  * @returns {Promise<any>} - The detailed shipment information.
  */
-export const getDetailedShipmentForInvoiceSync = async (shipmentId: number) => {
+export const getDetailedShipmentForInvoiceSync = async (shipmentId: number): Promise<any> => {
   return await db.query.shipments.findFirst({
     with: {
       extraCharges: {

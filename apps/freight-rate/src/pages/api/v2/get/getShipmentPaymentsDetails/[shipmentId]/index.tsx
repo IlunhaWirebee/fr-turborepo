@@ -1,17 +1,12 @@
-import { Auth0_TokenUserData } from '@/@types/main';
-import { shipmentPaymentStatuses } from '@/components/Dashboard/Shipments/ShipmentsStatus';
 import { apiHelpers } from '@/lib/apiHelpers';
-import {
-  getDetailedShipmentForInvoiceSync,
-  getShipmentPaymentStatusFromTransactions,
-  runInvoicesSync,
-} from '@/lib/api-helpers/shipments';
+import { getShipmentPaymentStatusFromTransactions } from '@/lib/api-helpers/shipments';
 import { db } from '@/server/db';
 import { shipments } from '@/server/db/schema';
 import { eq } from 'drizzle-orm';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
 import { DWOLLA_CANCELLED_STATUS, DWOLLA_FAILED_STATUS } from '@/constants/dwolla';
+import { updateInternalShipment } from '@/lib/api-helpers/invoices/updateInvoiceWebhook';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   if (req.method !== 'GET') {
@@ -20,26 +15,13 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   try {
     const { authMiddleware } = apiHelpers();
 
-    const userData: Auth0_TokenUserData = await authMiddleware(req, res);
-    const companyId = userData.customerId;
+    await authMiddleware(req, res);
+
     const { shipmentId } = req.query;
 
-    const shipmentDetailsResponse = await getDetailedShipmentForInvoiceSync(Number(shipmentId));
+    await updateInternalShipment(Number(shipmentId));
 
-    if (!shipmentDetailsResponse) {
-      return res.status(404).json({ error: 'Shipment not found', success: false });
-    }
-    if (shipmentDetailsResponse.companyId !== companyId && userData?.isGodUser !== 'true') {
-      return res.status(404).json({ error: `'An error occurred`, success: false });
-    }
-
-    const shipment = shipmentDetailsResponse;
-
-    if (shipment.paymentStatus === shipmentPaymentStatuses.awaiting_payment) {
-      await runInvoicesSync(shipment);
-    }
-
-    let updatedShipmentDetails = await db.query.shipments.findMany({
+    const updatedShipment = await db.query.shipments.findFirst({
       with: {
         extraCharges: true,
         transactions: true,
@@ -47,8 +29,6 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       },
       where: eq(shipments.shipmentId, Number(shipmentId)),
     });
-
-    const updatedShipment = { ...updatedShipmentDetails[0] };
 
     const priceLineItems = updatedShipment?.priceLineItems;
 
@@ -65,7 +45,9 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       }
       return acc + transaction.totalAmount;
     }, 0);
+
     const firstPaidAmount = getFirstPaidAmount(updatedShipment.transactions);
+
     if (!priceLineItems.length) {
       return res.status(200).json({
         success: true,
