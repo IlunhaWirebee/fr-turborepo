@@ -28,7 +28,7 @@ export const originAccessorialsTypes: AccessorialType[] = [
     code: '',
     label: 'Business without Dock and Forklift',
     taiAccessorialIds: [41, 40, 48, 50, 51],
-    disableAccessorialIds: [],
+    disableAccessorialIds: [50],
     activeAccessorialIds: [50],
   },
   {
@@ -135,7 +135,7 @@ export const destinationAccessorialsTypes: AccessorialType[] = [
     code: '0',
     label: 'Business without Dock and Forklift',
     taiAccessorialIds: [18, 40, 26, 28, 29],
-    disableAccessorialIds: [],
+    disableAccessorialIds: [28],
     activeAccessorialIds: [28],
   },
   {

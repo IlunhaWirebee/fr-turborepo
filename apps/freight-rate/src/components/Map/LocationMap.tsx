@@ -29,7 +29,9 @@ export const LocationMap = ({ name, label, onChange, initialValues }) => {
           <PlacesAutocomplete
             setSelected={(data: any) => {
               const { zipString, zipCode, lat, lng, city, state } = data;
-              setSelected({ lat, lng });
+              if (lat && lng) {
+                setSelected({ lat: parseFloat(lat), lng: parseFloat(lng) });
+              }
               onChange(name, zipString);
               onChange(`${name}Zip`, zipCode);
               onChange(`${name}City`, city);

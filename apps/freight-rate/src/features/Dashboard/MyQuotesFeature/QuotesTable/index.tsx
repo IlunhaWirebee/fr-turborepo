@@ -303,7 +303,7 @@ export const QuotesTable = ({
               className="rounded-t-[13px] grid grid-cols-[95px_100px_1fr_1fr_1fr_1fr_1fr_60px_50px]"
             >
               {headerGroup.headers.map((header) => (
-                <Fragment>
+                <Fragment key={header.id}>
                   {typeof header.column.columnDef.header === 'function'
                     ? header.column.columnDef.header(header.getContext())
                     : header.column.columnDef.header}
@@ -317,7 +317,9 @@ export const QuotesTable = ({
               className="odd:bg-gray-50 last:rounded-b-[13px] grid grid-cols-[95px_100px_1fr_1fr_1fr_1fr_1fr_60px_50px]"
             >
               {row.getVisibleCells().map((cell) => (
-                <>{flexRender(cell.column.columnDef.cell, cell.getContext())}</>
+                <Fragment key={cell.id}>
+                  {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                </Fragment>
               ))}
             </Table.Row>
           ))}

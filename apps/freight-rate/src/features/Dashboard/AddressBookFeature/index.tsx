@@ -15,10 +15,11 @@ import { HeadingH4 } from '@/components/Typography/HeadingH4';
 import { AddAddressModal } from './AddAddressModal';
 import { useGetAddressBook } from '@/hooks/useAddressBook';
 import { AddressBook as AddressBookParams } from '@/@types/TAI';
-import { GoogleMap, Marker, useLoadScript } from '@react-google-maps/api';
+import { GoogleMap, Marker } from '@react-google-maps/api';
 import { Edit_01 } from '@/components/Shared/Icons/Edit_01';
 import { UpdateAddressModal } from './UpdateAddressModal';
 import { DeleteAddressModal } from './DeleteAddressModal';
+import { useLoadGoogleMapsScript } from '@/hooks/useLoadGoogleMaps';
 
 export const AddressBookFeature = () => {
   return (
@@ -34,10 +35,7 @@ export const AddressBookFeature = () => {
 const AddressBook = () => {
   const [addModalState, setAddModalState] = useState(false);
 
-  const { isLoaded } = useLoadScript({
-    googleMapsApiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || '',
-    libraries: ['places'],
-  });
+  const { isLoaded } = useLoadGoogleMapsScript();
   return (
     <div className="flex-1">
       <DashboardHeaderMainSlot>

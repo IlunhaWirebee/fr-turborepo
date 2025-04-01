@@ -1,7 +1,19 @@
 import { logger } from '@/lib/services/logsApiProvider';
 import { db } from '@/server/db';
-import { extraCharges } from '@/server/db/schema';
-import { eq } from 'drizzle-orm';
+import { ExtraCharge, extraCharges } from '@/server/db/schema';
+import { and, eq } from 'drizzle-orm';
+
+interface CreateExtraCharge {
+  shipmentId: number;
+  companyId: string;
+  additionalCharge: number;
+  type: string;
+}
+
+enum ExtraChargeStatus {
+  Pending = 'Pending',
+  Paid = 'Paid',
+}
 
 /**
  * Get extra charges by shipment id
@@ -19,12 +31,26 @@ export const getExtraChargesByShipmentId = async (shipmentId: number) => {
   }
 };
 
-interface CreateExtraCharge {
-  shipmentId: number;
-  companyId: string;
-  additionalCharge: number;
-  type: string;
-}
+/**
+ * Get active (pending) extra charges by shipment id
+ * @param shipmentId number
+ * @returns ExtraCharge[] | undefined
+ */
+export const getActiveExtraChargesByShipmentId = async (
+  shipmentId: number,
+): Promise<ExtraCharge[] | undefined> => {
+  try {
+    return db.query.extraCharges.findMany({
+      where: and(
+        eq(extraCharges.shipmentId, shipmentId),
+        eq(extraCharges.status, ExtraChargeStatus.Pending),
+      ),
+    });
+  } catch (error) {
+    logger.error(`<getExtraChargesByShipmentId> shipment id - ${shipmentId} error`, error);
+    return;
+  }
+};
 
 /**
  * Create extra charge for failed transaction

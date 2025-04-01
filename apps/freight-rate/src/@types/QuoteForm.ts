@@ -58,9 +58,10 @@ export interface SmartyAddressResponse {
     active: string;
   };
 }
-export type ShipmentCreationLoadingType =
-  | 'shipmentCreation'
-  | 'paymentIntentCreation'
-  | 'shipmentLoadingMoreThan60s'
-  | 'error'
-  | '3dsError';
+export enum ShipmentCreationLoadingType {
+  ShipmentCreation = 'shipmentCreation',
+  PaymentIntentCreation = 'paymentIntentCreation',
+  ShipmentLoadingMoreThan60s = 'shipmentLoadingMoreThan60s',
+  Error = 'error',
+  ThreeDSecureError = '3dsError',
+}

@@ -656,6 +656,7 @@ export const makeStripeRefunds = async (shipmentId: number) => {
         or(eq(shipmentTransactions.totalRefunded, 0), isNull(shipmentTransactions.totalRefunded)),
         isNotNull(shipmentTransactions.stripeCustomerId),
         ne(shipmentTransactions.status, StripePaymentIntentStatuses.PROCESSING),
+        ne(shipmentTransactions.isPaymentFromTai, true),
       ),
     );
 

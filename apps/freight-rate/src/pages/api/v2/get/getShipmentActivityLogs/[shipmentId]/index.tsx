@@ -75,10 +75,10 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
 
     return res.status(200).json({ success: true, shipmentLogs: withFilteredAttachments });
   } catch (error: any) {
-    logger.error('Get shipment activity logs error', error);
     if (error.message.toLowerCase() === 'unauthorized') {
       return res.status(401).json({ error: 'Unauthorized', success: false });
     }
+    logger.error(`Get shipment activity logs error - ${JSON.stringify(error)}`);
     return res.status(500).json({ error: 'An error occurred', success: false });
   }
 };

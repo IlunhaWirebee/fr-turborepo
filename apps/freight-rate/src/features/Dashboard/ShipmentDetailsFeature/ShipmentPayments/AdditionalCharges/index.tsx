@@ -29,6 +29,7 @@ export const AdditionalCharges = ({
     shipmentDetails.extraCharges,
   );
   const [disclaimerModalState, setPaymentDisclaimerModalState] = useState(false);
+  const [isTransactionProcessing, setIsTransactionProcessing] = useState(false);
 
   const pendingCharge = shipmentDetails.extraCharges.find((item: any) => item.status === 'Pending');
   const pendingAmountToPay = pendingCharge?.additionalCharge || 0;
@@ -85,6 +86,8 @@ export const AdditionalCharges = ({
                 onClick={() => {
                   setPaymentDisclaimerModalState(true);
                 }}
+                isLoading={isTransactionProcessing}
+                disabled={isTransactionProcessing}
               >
                 Make Payment
                 <ArrowNarrowRight className="w-4 h-4" />
@@ -94,6 +97,8 @@ export const AdditionalCharges = ({
                 variant={'primary-indigo'}
                 className="mt-3"
                 onClick={openAdditionalChargeModal}
+                isLoading={isTransactionProcessing}
+                disabled={isTransactionProcessing}
               >
                 Pay additional charge
                 <ArrowNarrowRight className="w-4 h-4" />
@@ -112,6 +117,7 @@ export const AdditionalCharges = ({
         taiShipmentStatus={shipmentDetails.taiStatus}
         allChargesAmount={allChargesAmount}
         shipmentCustomerId={shipmentDetails.companyId}
+        setIsTransactionProcessing={setIsTransactionProcessing}
       />
       <PaymentDisclaimerModal
         modalState={disclaimerModalState}

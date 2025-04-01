@@ -116,16 +116,21 @@ export const taiApiHelpers = () => {
       password: string;
     } | null,
   ): Promise<any | Error> => {
-    const cookieResponse = await getTaiAuthCookie(credentials);
-    if (cookieResponse instanceof Error) {
-      logger.error(cookieResponse.message);
-      return cookieResponse;
-    }
-    if (cookieResponse?.cookie) {
-      return await requestWithCookie(method, route, body, cookieResponse.cookie);
-    } else {
-      logger.error('Cookie is undefined', {});
-      return new Error('Cookie is undefined');
+    try {
+      const cookieResponse = await getTaiAuthCookie(credentials);
+      if (cookieResponse instanceof Error) {
+        logger.error(cookieResponse.message);
+        return cookieResponse;
+      }
+      if (cookieResponse?.cookie) {
+        return await requestWithCookie(method, route, body, cookieResponse.cookie);
+      } else {
+        logger.error('Cookie is undefined', {});
+        return new Error('Cookie is undefined');
+      }
+    } catch (error: any) {
+      logger.error(`<taiPrivateApiMiddleware> Error: ${JSON.stringify(error)}`);
+      return error;
     }
   };
 

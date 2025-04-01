@@ -85,7 +85,9 @@ export const PlacesAutocomplete = ({
         const predictionsData = data.items
           .filter(
             (predictionItem) =>
-              predictionItem.address?.postalCode && predictionItem.address.postalCode.length >= 5,
+              predictionItem.address?.postalCode &&
+              predictionItem.address?.city &&
+              predictionItem.address.postalCode.length >= 5,
           )
           .slice(0, 5);
         setPredictions(predictionsData);

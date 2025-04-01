@@ -137,7 +137,9 @@ export const useShipments = () => {
                     : ''
                 }`
               : '',
-          notes: '',
+          notes: formData.originLocationMismatchingText
+            ? formData.originLocationMismatchingText
+            : '',
           airportOrTerminalCode: '',
           estimatedReadyDateTime: getISODateWithoutTimeZone(formData.shipmentDetails.timeFrom),
           estimatedCloseDateTime: getISODateWithoutTimeZone(formData.shipmentDetails.timeTo),
@@ -157,7 +159,9 @@ export const useShipments = () => {
           phone: formData.shipmentDetails.phoneTo,
           email: formData.shipmentDetails.emailTo,
           instructions: '',
-          notes: '',
+          notes: formData.destinationLocationMismatchingText
+            ? formData.destinationLocationMismatchingText
+            : '',
           airportOrTerminalCode: '',
           estimatedCloseDateTime: calcDeliveryDate(
             new Date(formData.shipmentDetails.timeTo),
@@ -210,7 +214,7 @@ export const useShipments = () => {
       let isValidResponse = false;
       while (!isValidResponse && currentMillisecondsDelay < maxQuantityOfMilliseconds) {
         if (currentMillisecondsDelay >= maxQuantityOfMillisecondsForHappyFlow) {
-          setShipmentLoadingType('shipmentLoadingMoreThan60s');
+          setShipmentLoadingType(ShipmentCreationLoadingType.ShipmentLoadingMoreThan60s);
         }
         const { isShipmentCreated } = await checkIfShipmentCreated(formData.id);
         if (isShipmentCreated) {
@@ -229,7 +233,7 @@ export const useShipments = () => {
       }
 
       if (!isValidResponse && currentMillisecondsDelay >= maxQuantityOfMilliseconds) {
-        setShipmentLoadingType('error');
+        setShipmentLoadingType(ShipmentCreationLoadingType.Error);
         sendErrorMessageToTeam({ shipmentBody });
       }
     } catch (error: any) {

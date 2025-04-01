@@ -18,6 +18,9 @@ function Root({
   getInputEvent,
   hideSearchIcon,
   autoComplete,
+  inputClassName,
+  showInputArrowIcon,
+  onInputFocus,
   ...props
 }: {
   name?: string;
@@ -33,6 +36,9 @@ function Root({
   onClick?: (e: any) => void;
   setOpen: (open: boolean) => void;
   onChange: (searchTerm: string) => void;
+  inputClassName?: string;
+  showInputArrowIcon?: boolean;
+  onInputFocus?: (e: any) => void;
 }) {
   return name ? (
     <Fragment>
@@ -49,6 +55,9 @@ function Root({
         placeholder={placeholder}
         hideSearchIcon={hideSearchIcon}
         autoComplete={autoComplete}
+        className={inputClassName}
+        showArrowIcon={showInputArrowIcon}
+        onFocus={onInputFocus}
         {...props}
       />
       {open ? children : null}
@@ -65,8 +74,12 @@ function Root({
             name={name ?? 'search'}
             label={label}
             setOpen={setOpen}
+            onClick={onClick}
             placeholder={placeholder}
             autoComplete={autoComplete}
+            className={inputClassName}
+            showArrowIcon={showInputArrowIcon}
+            onFocus={onInputFocus}
           />
           {open ? children : null}
         </Fragment>
@@ -190,6 +203,9 @@ const SearchInput = ({
   name,
   hideSearchIcon,
   autoComplete,
+  className,
+  showArrowIcon = true,
+  onFocus,
 }: {
   name: string;
   label?: string;
@@ -201,6 +217,9 @@ const SearchInput = ({
   setOpen: (open: boolean) => void;
   onChange: (e: any) => void;
   autoComplete?: string;
+  className?: string;
+  showArrowIcon: boolean;
+  onFocus?: (e: any) => void;
 }) => {
   return (
     <div
@@ -224,12 +243,13 @@ const SearchInput = ({
         clearable={true}
         autoComplete={autoComplete}
         placeholder={placeholder}
+        onFocus={onFocus}
         inputClassName={!hideSearchIcon ? 'pl-8' : ''}
         clearIconClassName="clear-icon"
         label={label ?? 'Search'}
         name={name}
-        className="mb-2"
-        showArrowIcon
+        className={cn('mb-2', className)}
+        showArrowIcon={showArrowIcon}
       />
     </div>
   );

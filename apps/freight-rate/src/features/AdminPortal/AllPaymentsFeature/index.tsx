@@ -23,6 +23,7 @@ import { capitalizeFirstLetter } from '@/lib/helpers';
 import { buildQueryParams, cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { useRouter } from 'next/router';
+import { Fragment } from 'react';
 import useSWR from 'swr';
 
 export const AllPaymentsFeature = () => {
@@ -133,7 +134,7 @@ const AllPaymentsTable = () => {
                 };
 
                 return (
-                  <>
+                  <Fragment key={index}>
                     <Table.Row
                       key={index}
                       className="odd:bg-gray-50 last:rounded-b-[13px] grid grid-cols-[90px_85px_1fr_1fr_1fr_1fr_1fr_1fr_1fr_1fr]"
@@ -202,7 +203,7 @@ const AllPaymentsTable = () => {
                         </div>
                       </Table.Cell>
                     </Table.Row>
-                  </>
+                  </Fragment>
                 );
               })}
 

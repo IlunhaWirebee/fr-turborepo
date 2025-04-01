@@ -1,7 +1,8 @@
+import { excludedStatuses } from '@/constants/dwolla';
 import { logger } from '@/lib/services/logsApiProvider';
 import { db } from '@/server/db';
 import { ShipmentTransaction, shipmentTransactions } from '@/server/db/schema';
-import { eq } from 'drizzle-orm';
+import { and, eq, inArray, not } from 'drizzle-orm';
 
 /**
  * Get shipment transaction by transaction id
@@ -25,19 +26,25 @@ export const getShipmentTransactionByTransactionId = async (
 };
 
 /**
- * Get shipment transaction by shipment id
+ * Get active shipment transaction by shipment id
  * @param shipmentId number
  * @returns ShipmentTransaction | undefined
  */
-export const getShipmentTransactionByShipmentId = async (
+export const getActiveShipmentTransactionsByShipmentId = async (
   shipmentId: number,
-): Promise<ShipmentTransaction | undefined> => {
+): Promise<ShipmentTransaction[] | undefined> => {
   try {
-    return db.query.shipmentTransactions.findFirst({
-      where: eq(shipmentTransactions.shipmentId, shipmentId),
+    return db.query.shipmentTransactions.findMany({
+      where: and(
+        eq(shipmentTransactions.shipmentId, shipmentId),
+        not(inArray(shipmentTransactions.status, excludedStatuses)),
+      ),
     });
   } catch (error: any) {
-    logger.error(`<getShipmentTransactionByShipmentId> shipment id - ${shipmentId} error`, error);
+    logger.error(
+      `<getActiveShipmentTransactionsByShipmentId> shipment id - ${shipmentId} error`,
+      error,
+    );
     return;
   }
 };

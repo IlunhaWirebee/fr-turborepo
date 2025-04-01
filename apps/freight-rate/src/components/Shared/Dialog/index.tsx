@@ -1,23 +1,18 @@
-"use client";
+'use client';
 
-import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { X } from "lucide-react";
-import * as React from "react";
-import { FocusScope } from "@radix-ui/react-focus-scope";
-import { cn } from "@/lib/utils";
+import * as DialogPrimitive from '@radix-ui/react-dialog';
+import { X } from 'lucide-react';
+import * as React from 'react';
+import { FocusScope } from '@radix-ui/react-focus-scope';
+import { cn } from '@/lib/utils';
 
 const Dialog = DialogPrimitive.Root;
 
 const DialogTrigger = DialogPrimitive.Trigger;
 
-const DialogPortal = ({
-  children,
-  ...props
-}: DialogPrimitive.DialogPortalProps) => (
+const DialogPortal = ({ children, ...props }: DialogPrimitive.DialogPortalProps) => (
   <DialogPrimitive.Portal {...props}>
-    <div className="fixed inset-0 z-[100] flex justify-center items-center">
-      {children}
-    </div>
+    <div className="fixed inset-0 z-[100] flex justify-center items-center">{children}</div>
   </DialogPrimitive.Portal>
 );
 DialogPortal.displayName = DialogPrimitive.Portal.displayName;
@@ -29,8 +24,8 @@ const DialogOverlay = React.forwardRef<
   <DialogPrimitive.Overlay
     ref={ref}
     className={cn(
-      "fixed top-0 left-0 right-0 bottom-0 inset-0 z-[100] bg-black/20 transition-all duration-100 data-[state=closed]:animate-out data-[state=closed]:fade-out data-[state=open]:fade-in overflow-y-auto",
-      className
+      'fixed top-0 left-0 right-0 bottom-0 inset-0 z-[100] bg-black/20 transition-all duration-100 data-[state=closed]:animate-out data-[state=closed]:fade-out data-[state=open]:fade-in overflow-y-auto',
+      className,
     )}
     {...props}
   >
@@ -63,14 +58,14 @@ const DialogContent = React.forwardRef<
       onCloseModalByCustomOverlay,
       ...props
     },
-    ref
+    ref,
   ) => (
     <DialogPortal>
       <DialogOverlay className={overlayClassName}>
         {onCloseModalByCustomOverlay && onCloseByClickOnBackdrop && (
           <div
             className={cn(
-              "fixed top-0 left-0 right-0 bottom-0 inset-0 z-[100] bg-black/20 transition-all duration-100 data-[state=closed]:animate-out data-[state=closed]:fade-out data-[state=open]:fade-in overflow-y-auto"
+              'fixed top-0 left-0 right-0 bottom-0 inset-0 z-[100] bg-black/20 transition-all duration-100 data-[state=closed]:animate-out data-[state=closed]:fade-out data-[state=open]:fade-in overflow-y-auto',
             )}
             onClick={() => {
               onCloseModalByCustomOverlay();
@@ -84,6 +79,7 @@ const DialogContent = React.forwardRef<
             event.preventDefault();
           }}
         >
+          <DialogPrimitive.Title />
           <DialogPrimitive.Content
             onPointerDownOutside={(event) => {
               if (onCloseByClickOnBackdrop) {
@@ -93,8 +89,8 @@ const DialogContent = React.forwardRef<
             }}
             ref={ref}
             className={cn(
-              "fixed z-[200] rounded-2xl border bg-white py-10 px-8 shadow-md w-[60vw] min-w-[360px] animate-in data-[state=open]:fade-in-90 data-[state=open]:slide-in-from-bottom-10 sm:zoom-in-90 data-[state=open]:sm:slide-in-from-bottom-0 flex justify-center items-center flex-col",
-              className
+              'fixed z-[200] rounded-2xl border bg-white py-10 px-8 shadow-md w-[60vw] min-w-[360px] animate-in data-[state=open]:fade-in-90 data-[state=open]:slide-in-from-bottom-10 sm:zoom-in-90 data-[state=open]:sm:slide-in-from-bottom-0 flex justify-center items-center flex-col',
+              className,
             )}
             {...props}
           >
@@ -102,8 +98,8 @@ const DialogContent = React.forwardRef<
             {showCloseIcon && (
               <DialogPrimitive.Close
                 className={cn(
-                  "absolute right-5 top-5 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground",
-                  closeIconClassName
+                  'absolute right-5 top-5 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground',
+                  closeIconClassName,
                 )}
               >
                 <X className="h-5 w-5" />
@@ -114,31 +110,19 @@ const DialogContent = React.forwardRef<
         </FocusScope>
       </DialogOverlay>
     </DialogPortal>
-  )
+  ),
 );
 DialogContent.displayName = DialogPrimitive.Content.displayName;
 
-const DialogHeader = ({
-  className,
-  ...props
-}: React.HTMLAttributes<HTMLDivElement>) => (
-  <div
-    className={cn(
-      "flex flex-col space-y-1.5 text-center sm:text-left",
-      className
-    )}
-    {...props}
-  />
+const DialogHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
+  <div className={cn('flex flex-col space-y-1.5 text-center sm:text-left', className)} {...props} />
 );
-DialogHeader.displayName = "DialogHeader";
+DialogHeader.displayName = 'DialogHeader';
 
-const DialogFooter = ({
-  className,
-  ...props
-}: React.HTMLAttributes<HTMLDivElement>) => (
-  <div className={cn("flex w-full gap-3", className)} {...props} />
+const DialogFooter = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
+  <div className={cn('flex w-full gap-3', className)} {...props} />
 );
-DialogFooter.displayName = "DialogFooter";
+DialogFooter.displayName = 'DialogFooter';
 
 const DialogTitle = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Title>,
@@ -146,7 +130,7 @@ const DialogTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Title
     ref={ref}
-    className={cn("text-lg text-gray-900 font-semibold", className)}
+    className={cn('text-lg text-gray-900 font-semibold', className)}
     {...props}
   />
 ));
@@ -158,7 +142,7 @@ const DialogDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Description
     ref={ref}
-    className={cn("text-sm text-muted-foreground", className)}
+    className={cn('text-sm text-muted-foreground', className)}
     {...props}
   />
 ));

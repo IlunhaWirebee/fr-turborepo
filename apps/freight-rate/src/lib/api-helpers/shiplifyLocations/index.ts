@@ -1,3 +1,12 @@
+import { PreparedShiplifyLocationResponse } from '@/@types/shiplify';
+import {
+  hasLimitedAccessCode,
+  SHIPLIFY_COMMERCIAL_LOCATION_VALUE,
+  SHIPLIFY_CONFIDENCES,
+  SHIPLIFY_NO,
+  SHIPLIFY_RESIDENTIAL_LOCATION_VALUE,
+  SHIPLIFY_YES,
+} from '@/lib/api-helpers/shiplify';
 import { logger } from '@/lib/services/logsApiProvider';
 import { db } from '@/server/db';
 import { FreightRateShiplifyLocation, shiplifyLocations } from '@/server/db/schema';
@@ -11,7 +20,7 @@ import { and, eq } from 'drizzle-orm';
  * @param postalCode string
  * @returns FreightRateShiplifyLocation | undefined
  */
-export const getFreightRateShiplifyLocationByAddress = async ({
+export const getInternalShiplifyLocationByAddress = async ({
   address,
   city,
   state,
@@ -33,10 +42,30 @@ export const getFreightRateShiplifyLocationByAddress = async ({
     });
   } catch (error) {
     logger.error(
-      `<getFreightRateShiplifyLocationByAddress> address - ${address}, city - ${city}, state - ${state}, postal code - ${postalCode} error`,
+      `<getInternalShiplifyLocationByAddress> address - ${address}, city - ${city}, state - ${state}, postal code - ${postalCode} error`,
       error,
     );
     return;
+  }
+};
+
+/**
+ * Get a Shiplify location by Shiplify ID.
+ * @param shiplifyId string
+ * @returns FreightRateShiplifyLocation | undefined
+ */
+export const getInternalShiplifyLocationByShiplifyId = async (
+  shiplifyId: string,
+): Promise<FreightRateShiplifyLocation | undefined> => {
+  try {
+    return db.query.shiplifyLocations.findFirst({
+      where: eq(shiplifyLocations.shiplifyId, shiplifyId),
+    });
+  } catch (error) {
+    logger.error(
+      `<getInternalShiplifyLocationByShiplifyId> shiplifyId - ${shiplifyId} error`,
+      error,
+    );
   }
 };
 
@@ -55,52 +84,166 @@ export const getFreightRateShiplifyLocationByAddress = async ({
  * @param commercial boolean
  * @returns void
  */
-export const createFreightRateShiplifyLocation = async ({
+export const createInternalShiplifyLocation = async ({
   name,
   address,
+  address2,
   city,
   state,
   postalCode,
   shiplifyId,
+  tariffItemsConfidence,
+  tariffItemsShipperCodes,
+  tariffItemsConsigneeCodes,
+  locationTypesConfidence,
+  locationTypes,
+  dockAccessConfidence,
+  forkliftConfidence,
   dockAccess,
   forklift,
-  limitedAccessPickUp,
-  limitedAccessDelivery,
-  residential,
-  commercial,
 }: {
   name: string;
   address: string;
+  address2?: string;
   city: string;
   state: string;
   postalCode: string;
   shiplifyId: string;
   dockAccess: string;
   forklift: string;
-  limitedAccessPickUp: boolean;
-  limitedAccessDelivery: boolean;
-  residential: boolean;
-  commercial: boolean;
+  tariffItemsConfidence: any;
+  tariffItemsShipperCodes: string[];
+  tariffItemsConsigneeCodes: string[];
+  locationTypesConfidence: any;
+  locationTypes: string[];
+  dockAccessConfidence: any;
+  forkliftConfidence: any;
 }): Promise<void> => {
   try {
     await db.insert(shiplifyLocations).values({
       locationName: name,
       address,
+      address2,
       city,
       state,
       postalCode,
       shiplifyId,
+      tariffItemsConfidence,
+      tariffItemsShipperCodes,
+      tariffItemsConsigneeCodes,
+      locationTypesConfidence,
+      locationTypes,
+      dockAccessConfidence,
+      forkliftConfidence,
       dockAccess,
       forklift,
-      limitedAccessPickUp,
-      limitedAccessDelivery,
-      residential,
-      commercial,
     });
   } catch (error) {
     logger.error(
-      `<createFreightRateShiplifyLocation> address - ${address}, city - ${city}, state - ${state}, postal code - ${postalCode} error`,
+      `<createInternalShiplifyLocation> address - ${address}, city - ${city}, state - ${state}, postal code - ${postalCode} error`,
       error,
     );
   }
 };
+
+/**
+ * Update a Shiplify location by ID.
+ * @param id number
+ * @param values Partial<ShiplifyLocation>
+ * @returns void
+ */
+export const updateInternalShiplifyLocationById = async ({
+  id,
+  values,
+}: {
+  id: number;
+  values: Partial<FreightRateShiplifyLocation>;
+}): Promise<void> => {
+  try {
+    await db.update(shiplifyLocations).set(values).where(eq(shiplifyLocations.id, id));
+  } catch (error) {
+    logger.error(`<updateInternalShiplifyLocationById> id - ${id} error`, error);
+  }
+};
+
+/**
+ * Prepare Freight rate Shiplify location response for frontend.
+ * @param {ShiplifyLocationResponse | undefined} location
+ * @returns {PreparedShiplifyLocationResponse}
+ */
+export function prepareInternalShiplifyLocation(
+  location: FreightRateShiplifyLocation | undefined,
+): PreparedShiplifyLocationResponse {
+  let body: any = {
+    limitedAccessPickUp: false,
+    limitedAccessDelivery: false,
+    residential: false,
+    commercial: false,
+    dockAccess: 'empty',
+    forklift: 'empty',
+  };
+
+  if (!location) {
+    return body;
+  }
+
+  if (
+    location?.dockAccess &&
+    location.dockAccess === SHIPLIFY_YES &&
+    SHIPLIFY_CONFIDENCES.includes(location.dockAccessConfidence)
+  ) {
+    body.dockAccess = true;
+  }
+  if (
+    location?.dockAccess &&
+    location.dockAccess === SHIPLIFY_NO &&
+    SHIPLIFY_CONFIDENCES.includes(location.dockAccessConfidence)
+  ) {
+    body.dockAccess = false;
+  }
+  if (
+    location?.forklift &&
+    location.forklift === SHIPLIFY_YES &&
+    SHIPLIFY_CONFIDENCES.includes(location.forkliftConfidence)
+  ) {
+    body.forklift = true;
+  }
+  if (
+    location?.forklift &&
+    location.forklift === SHIPLIFY_NO &&
+    SHIPLIFY_CONFIDENCES.includes(location.forkliftConfidence)
+  ) {
+    body.forklift = false;
+  }
+
+  if (
+    location.tariffItemsShipperCodes?.length &&
+    SHIPLIFY_CONFIDENCES.includes(location.tariffItemsConfidence) &&
+    hasLimitedAccessCode(location.tariffItemsShipperCodes)
+  ) {
+    body.limitedAccessPickUp = true;
+  }
+  if (
+    location.tariffItemsConsigneeCodes?.length &&
+    SHIPLIFY_CONFIDENCES.includes(location.tariffItemsConfidence) &&
+    hasLimitedAccessCode(location.tariffItemsConsigneeCodes)
+  ) {
+    body.limitedAccessDelivery = true;
+  }
+  if (
+    location.locationTypes?.length &&
+    SHIPLIFY_CONFIDENCES.includes(location.locationTypesConfidence) &&
+    location.locationTypes.includes(SHIPLIFY_RESIDENTIAL_LOCATION_VALUE)
+  ) {
+    body.residential = true;
+  }
+  if (
+    location.locationTypes.length &&
+    SHIPLIFY_CONFIDENCES.includes(location.locationTypesConfidence) &&
+    location.locationTypes.includes(SHIPLIFY_COMMERCIAL_LOCATION_VALUE)
+  ) {
+    body.commercial = true;
+  }
+
+  return body;
+}

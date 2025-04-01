@@ -1,6 +1,13 @@
 import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
-import { createHmac, timingSafeEqual } from 'crypto';
+import { createHmac } from 'crypto';
+import { getRawBody } from '@/lib/hubspotApiHelpers';
+import { secureCompare } from '@/lib/helpers';
+import {
+  getInternalShiplifyLocationByShiplifyId,
+  updateInternalShiplifyLocationById,
+} from '@/lib/api-helpers/shiplifyLocations';
+import { ShiplifyLocationResponse } from '@/@types/shiplify';
 
 export const config = {
   api: {
@@ -14,15 +21,13 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   }
 
   try {
-    logger.info('Shiplify update webhook headers', { headers: req.headers });
-
     const signatureFromHeader = req.headers['x-shiplify-signature'];
 
     if (!signatureFromHeader) {
       return res.status(400).send('Missing signature');
     }
 
-    const apiSecret = process.env.NEXT_PRIVATE_SHIPLIFY_API_KEY;
+    const apiSecret = process.env.NEXT_PRIVATE_SHIPLIFY_API_SECRET;
 
     if (!apiSecret) {
       logger.error('Shiplify update webhook error', { error: 'API Secret not configured' });
@@ -32,11 +37,10 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
     // Collect the raw request body as a Buffer
     const rawBody = await getRawBody(req);
     let rawBodyString = rawBody.toString('utf8');
-    const rawBodyMinified = JSON.stringify(JSON.parse(rawBodyString));
 
     // Create HMAC digest using the raw body and your API secret
     const hmac = createHmac('sha1', apiSecret.trim());
-    hmac.update(rawBodyMinified);
+    hmac.update(rawBodyString);
     const digest = hmac.digest('hex');
     const calculatedSignature = `sha1=${digest}`;
 
@@ -46,8 +50,35 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       logger.error('Shiplify update webhook error', { error: 'Invalid signature' });
       return res.status(400).send('Invalid signature');
     }
-    const data = JSON.parse(rawBody.toString('utf8'));
+    const data: ShiplifyLocationResponse = JSON.parse(rawBody.toString('utf8'));
     logger.info('Shiplify update webhook data', { data });
+
+    if (!data.id) {
+      logger.error('Shiplify update webhook error', { error: 'Invalid data' });
+      return res.status(200);
+    }
+
+    const internalShiplifyLocation = await getInternalShiplifyLocationByShiplifyId(data.id);
+
+    await updateInternalShiplifyLocationById({
+      id: internalShiplifyLocation.id,
+      values: {
+        tariffItemsConfidence: (data?.tariff_items?.confidence as any) || '',
+        tariffItemsShipperCodes: data?.tariff_items?.shipper?.codes || [],
+        tariffItemsConsigneeCodes: data?.tariff_items?.consignee?.codes || [],
+        locationTypesConfidence: (data?.location_types?.confidence as any) || '',
+        locationTypes: data?.location_types?.values || [],
+        dockAccessConfidence:
+          data?.dock_access && 'confidence' in data.dock_access
+            ? (data.dock_access.confidence as any)
+            : '',
+        forkliftConfidence:
+          data?.forklift && 'confidence' in data.forklift ? (data.forklift.confidence as any) : '',
+        dockAccess: data?.dock_access && 'value' in data.dock_access ? data.dock_access.value : '',
+        forklift: data?.forklift && 'value' in data.forklift ? data.forklift.value : '',
+      },
+    });
+    logger.info(`Shiplify location ${data.id} successfully updated`);
 
     return res.status(200).json({
       success: true,
@@ -57,30 +88,3 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
     return res.status(500).json({ error: 'An error occurred', success: false });
   }
 };
-
-export async function getRawBody(req: NextApiRequest): Promise<any> {
-  const chunks: Buffer[] = [];
-  for await (const chunk of req) {
-    // Convert string chunks to Buffer if needed
-    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk, 'utf8'));
-  }
-  return Buffer.concat(chunks as any);
-}
-
-/**
- * Performs a timing-safe comparison of two strings to prevent timing attacks
- * @param a - First string to compare
- * @param b - Second string to compare
- * @returns boolean indicating if the strings are equal
- */
-function secureCompare(a: string, b: string): boolean {
-  const bufferA = Buffer.from(a);
-  const bufferB = Buffer.from(b);
-
-  if (bufferA.length !== bufferB.length) {
-    logger.error('Shiplify update webhook error', { error: 'Invalid signature length' });
-    return false;
-  }
-
-  return timingSafeEqual(new Uint8Array(bufferA), new Uint8Array(bufferB));
-}

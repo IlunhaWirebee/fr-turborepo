@@ -30,6 +30,8 @@ import {
 import { thirdFormStepSchema } from '@/features/GetAQuoteFeature/components/ThirdStep/validationSchema';
 import { HeadingH4 } from '@/components/Typography/HeadingH4';
 import { Modal } from '@/components/Shared/Modal';
+import { AddressSuggestions } from '@/components/AddressSuggestions';
+import { Fragment } from 'react';
 
 export function ThirdTabStep({ setCurrentTabStep, setQuotes, setQuotesLoading }) {
   const { values } = useFormikContext<{ values: FormikValues }>();
@@ -59,16 +61,22 @@ export function ThirdTabStep({ setCurrentTabStep, setQuotes, setQuotesLoading })
 const ShipmentsDetails = ({ pickupDate, setCurrentTabStep, setQuotes, setQuotesLoading }) => {
   const { setFieldValue, values }: any = useFormikContext();
   const parentFormikValues: any = values;
+
   const setParentFormikValue = setFieldValue;
 
-  const { getInitialValues, onFormSubmit, locationValidationModalState, reRunQuoteRates } =
-    useThirdFromStep({
-      setQuotes,
-      setQuotesLoading,
-      setCurrentTabStep,
-      setParentFormikValue,
-      parentFormikValues,
-    });
+  const {
+    getInitialValues,
+    onFormSubmit,
+    locationValidationModalState,
+    reRunQuoteRates,
+    closeLocationValidationModal,
+  } = useThirdFromStep({
+    setQuotes,
+    setQuotesLoading,
+    setCurrentTabStep,
+    setParentFormikValue,
+    parentFormikValues,
+  });
 
   return (
     <Formik
@@ -84,7 +92,7 @@ const ShipmentsDetails = ({ pickupDate, setCurrentTabStep, setQuotes, setQuotesL
         });
       }}
     >
-      {({ setValues, values, setFieldValue, isSubmitting }) => {
+      {({ setValues, values, setFieldValue, isSubmitting, setFieldError, setFieldTouched }) => {
         return (
           <>
             <Form
@@ -221,14 +229,34 @@ const ShipmentsDetails = ({ pickupDate, setCurrentTabStep, setQuotes, setQuotesL
                     <HorizontalLine className="my-4" />
 
                     <div className="grid gap-4 sm:grid-cols-3 mb-4">
-                      <Input
+                      <AddressSuggestions
                         name="address1From"
-                        type="text"
                         label="Address 1"
-                        className="mb-0"
                         placeholder="Enter"
-                        data-1p-ignore
-                      ></Input>
+                        wrapperClassName="mb-0"
+                        onInputFocus={() => {
+                          setFieldError('address1From', '');
+                        }}
+                        onChange={(value) => {
+                          const { street, zipCode, state } = value;
+
+                          setFieldValue('address1From', street);
+                          setFieldValue('address2From', value?.streetAddress2 || '');
+
+                          if (!zipCode && state) {
+                            setFieldError('address1From', 'Quoted ZIP doesn’t match address');
+                            setFieldTouched('address1From', true);
+                            return;
+                          }
+
+                          if (zipCode && zipCode !== values.zipCodeFrom) {
+                            setTimeout(() => {
+                              setFieldError('address1From', 'Quoted ZIP doesn’t match address');
+                              setFieldTouched('address1From', true);
+                            }, 0);
+                          }
+                        }}
+                      />
                       <Input
                         name="address2From"
                         type="text"
@@ -335,14 +363,31 @@ const ShipmentsDetails = ({ pickupDate, setCurrentTabStep, setQuotes, setQuotesL
                     <HorizontalLine className="my-4" />
 
                     <div className="grid gap-4 sm:grid-cols-3 mb-4">
-                      <Input
+                      <AddressSuggestions
                         name="address1To"
-                        type="text"
                         label="Address 1"
-                        className="mb-0"
                         placeholder="Enter"
-                        data-1p-ignore
-                      ></Input>
+                        wrapperClassName="mb-0"
+                        onInputFocus={() => {
+                          setFieldError('address1To', '');
+                        }}
+                        onChange={(value) => {
+                          const { street, zipCode, state } = value;
+                          setFieldValue('address1To', street);
+                          setFieldValue('address2To', value?.streetAddress2 || '');
+                          if (!zipCode && state) {
+                            setFieldError('address1To', 'Quoted ZIP doesn’t match address');
+                            setFieldTouched('address2To', true);
+                            return;
+                          }
+                          if (zipCode && zipCode !== values.zipCodeTo) {
+                            setTimeout(() => {
+                              setFieldError('address1To', 'Quoted ZIP doesn’t match address');
+                              setFieldTouched('address1To', true);
+                            }, 0);
+                          }
+                        }}
+                      />
                       <Input
                         name="address2To"
                         type="text"
@@ -379,6 +424,7 @@ const ShipmentsDetails = ({ pickupDate, setCurrentTabStep, setQuotes, setQuotesL
             <AddressValidationModal
               modalState={locationValidationModalState}
               onConfirm={reRunQuoteRates}
+              onCancel={closeLocationValidationModal}
             />
           </>
         );
@@ -390,9 +436,11 @@ const ShipmentsDetails = ({ pickupDate, setCurrentTabStep, setQuotes, setQuotesL
 const AddressValidationModal = ({
   modalState,
   onConfirm,
+  onCancel,
 }: {
   modalState: LocationModalState;
   onConfirm: () => void;
+  onCancel: () => void;
 }) => {
   return (
     <Modal
@@ -413,36 +461,51 @@ const AddressValidationModal = ({
               Our location validation algorithm has determined that your shipment requires
               additional accessorials:
             </Paragraph>
-            <Paragraph className="text-sm mb-2">
-              {modalState.data?.pickUp ? (
+            <Paragraph className="text-sm mb-0.5">
+              {modalState.data?.pickUpItems?.length ? (
                 <>
-                  <strong>Pick-up location:</strong> {modalState.data?.pickUp} <br />
+                  Pick-up location:{' '}
+                  {modalState.data.pickUpItems.map((item, index) => (
+                    <Fragment key={index}>
+                      <strong>{item}</strong>
+                      {index !== modalState.data?.pickUpItems.length &&
+                      modalState.data.pickUpItems.length > index + 1
+                        ? ' and '
+                        : ''}
+                    </Fragment>
+                  ))}
                 </>
               ) : (
                 ''
               )}
-              {modalState.data?.dropOff ? (
+            </Paragraph>
+            <Paragraph className="text-sm mb-2">
+              {modalState.data?.dropOffItems?.length ? (
                 <>
-                  <strong>Drop-off location:</strong> {modalState.data?.dropOff}
+                  Drop-off location:{' '}
+                  {modalState.data.dropOffItems.map((item, index) => (
+                    <Fragment key={index}>
+                      <strong>{item}</strong>
+                      {index !== modalState.data?.dropOffItems.length &&
+                      modalState.data.dropOffItems.length > index + 1
+                        ? ' and '
+                        : ''}
+                    </Fragment>
+                  ))}
                 </>
               ) : (
                 ''
               )}
             </Paragraph>
             <Paragraph className="text-sm">
-              Press OK to re-quote with additional accessorials, or CANCEL to cancel this shipment.
+              Press OK to re-quote with additional accessorial charges, or CANCEL to cancel this
+              shipment.
             </Paragraph>
           </div>
         </div>
         <div className="w-full mt-8 flex justify-between gap-3">
-          <Button
-            variant={'secondary'}
-            className="w-full"
-            onClick={() => {
-              window.location.reload();
-            }}
-          >
-            Cancel
+          <Button variant={'secondary'} className="w-full" onClick={onCancel}>
+            CANCEL
           </Button>
           <Button className="w-full" variant={'tertiary'} onClick={onConfirm}>
             OK
