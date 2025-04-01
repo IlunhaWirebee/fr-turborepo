@@ -2,7 +2,7 @@ import { excludedStatuses } from '@/constants/dwolla';
 import { logger } from '@/lib/services/logsApiProvider';
 import { db } from '@/server/db';
 import { ShipmentTransaction, shipmentTransactions } from '@/server/db/schema';
-import { and, eq, inArray, not } from 'drizzle-orm';
+import { and, eq, inArray, isNull, not, or } from 'drizzle-orm';
 
 /**
  * Get shipment transaction by transaction id
@@ -19,6 +19,28 @@ export const getShipmentTransactionByTransactionId = async (
   } catch (error: any) {
     logger.error(
       `<getShipmentTransactionByTransactionId> transaction id - ${transactionId} error`,
+      error,
+    );
+    return;
+  }
+};
+/**
+ * Get shipment transactions by shipment id
+ * @param shipmentId string
+ * @returns ShipmentTransaction[] | undefined
+ */
+export const getAllShipmentTransactionsByShipmentId = async ({
+  shipmentId,
+}: {
+  shipmentId: number;
+}): Promise<ShipmentTransaction[] | undefined> => {
+  try {
+    return db.query.shipmentTransactions.findMany({
+      where: eq(shipmentTransactions.shipmentId, shipmentId),
+    });
+  } catch (error: any) {
+    logger.error(
+      `<getAllShipmentTransactionsByShipmentId> shipmentId - ${shipmentId} error`,
       error,
     );
     return;
@@ -72,5 +94,38 @@ export const updateShipmentTransactionStatusByTransactionId = async ({
       `<updateShipmentTransactionStatusByTransactionId> transaction ID ${transactionId}, status - ${status} error`,
       error,
     );
+  }
+};
+
+/**
+ * Get all shipment transactions not added to invoice by shipment id
+ * @param shipmentId number
+ * @returns ShipmentTransaction[] | undefined
+ */
+export const getAllShipmentTransactionsNotAddedToInvoiceByShipmentId = ({
+  shipmentId,
+}: {
+  shipmentId: number;
+}): Promise<ShipmentTransaction[] | undefined> => {
+  try {
+    return db
+      .select()
+      .from(shipmentTransactions)
+      .where(
+        and(
+          eq(shipmentTransactions.shipmentId, shipmentId),
+          eq(shipmentTransactions.isAddedToTaiInvoice, false),
+          or(
+            isNull(shipmentTransactions.status),
+            not(inArray(shipmentTransactions.status, excludedStatuses)),
+          ),
+        ),
+      );
+  } catch (error: any) {
+    logger.error(
+      `<getAllShipmentTransactionsNotAddedToInvoiceByShipmentId> shipment id - ${shipmentId} error`,
+      error,
+    );
+    return;
   }
 };

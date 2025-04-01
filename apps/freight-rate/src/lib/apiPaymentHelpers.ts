@@ -6,15 +6,16 @@ import {
   ShipmentTransaction,
   shipmentTransactions,
 } from '@/server/db/schema';
-import { and, eq, inArray, isNull, not, or } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { TaiInvoice } from '@/@types/Shipments';
 import { db } from '@/server/db';
 import { cleanAndLimitTransactionId, roundToTwoDigitsAfterComma } from './helpers';
 import { logger } from './services/logsApiProvider';
-import { DWOLLA_PROCESSED_STATUS, excludedStatuses } from '@/constants/dwolla';
+import { DWOLLA_PROCESSED_STATUS } from '@/constants/dwolla';
 import { StripePaymentTypes } from '@/@types/Payments';
 import { StripeTransactionStatuses } from '@/constants/stripe';
 import { shipmentPaymentStatuses } from '@/components/Dashboard/Shipments/ShipmentsStatus';
+import { getAllShipmentTransactionsNotAddedToInvoiceByShipmentId } from '@/lib/api-helpers/shipmentTransactions';
 
 /**
  * Initializes transactions in a TAI invoice by processing a list of shipment transactions.
@@ -254,20 +255,9 @@ export const initTransactionInTaiInvoices = async (transaction: ShipmentTransact
           ),
         ),
       getTaiShipmentInvoices(shipmentId as number),
-      db
-        .select()
-        .from(shipmentTransactions)
-        .where(
-          and(
-            eq(shipmentTransactions.shipmentId, shipmentId as number),
-            eq(shipmentTransactions.isAddedToTaiInvoice, false),
-            eq(shipmentTransactions.transactionId, transaction.transactionId),
-            or(
-              isNull(shipmentTransactions.status),
-              not(inArray(shipmentTransactions.status, excludedStatuses)),
-            ),
-          ),
-        ),
+      getAllShipmentTransactionsNotAddedToInvoiceByShipmentId({
+        shipmentId: shipmentId,
+      }),
     ]);
 
   logger.info(

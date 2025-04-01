@@ -16,14 +16,14 @@ import {
   ShipmentTransaction,
   shipmentTransactions,
 } from '@/server/db/schema';
-import { and, eq, inArray, isNull, not, or } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
 import { sendDwollaTransactionEmail } from '@/lib/api-helpers/shipments';
-import { excludedStatuses } from '@/constants/dwolla';
 import { ExtraChargePaidBody } from '@/@types/ExtraCharge';
 import { saveStripeTransaction } from '@/lib/apiDrizzleHelpers';
 import { StripeTransactionStatuses } from '@/constants/stripe';
+import { getAllShipmentTransactionsNotAddedToInvoiceByShipmentId } from '@/lib/api-helpers/shipmentTransactions';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   if (req.method !== 'POST') {
@@ -104,19 +104,9 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
 
     if (shipmentInvoices.length) {
       const [shipmentTransactionsNotAddedToInvoice] = await Promise.all([
-        db
-          .select()
-          .from(shipmentTransactions)
-          .where(
-            and(
-              eq(shipmentTransactions.shipmentId, shipmentId),
-              eq(shipmentTransactions.isAddedToTaiInvoice, false),
-              or(
-                isNull(shipmentTransactions.status),
-                not(inArray(shipmentTransactions.status, excludedStatuses)),
-              ),
-            ),
-          ),
+        getAllShipmentTransactionsNotAddedToInvoiceByShipmentId({
+          shipmentId,
+        }),
         updateExtraChargesStatus(extraChargeId, isFirstShipmentPayment, activeExtraCharges),
         db
           .update(shipments)
