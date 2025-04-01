@@ -2,7 +2,7 @@ import { excludedStatuses } from '@/constants/dwolla';
 import { logger } from '@/lib/services/logsApiProvider';
 import { db } from '@/server/db';
 import { ShipmentTransaction, shipmentTransactions } from '@/server/db/schema';
-import { and, eq, inArray, not } from 'drizzle-orm';
+import { and, eq, inArray, isNull, not, or } from 'drizzle-orm';
 
 /**
  * Get shipment transaction by transaction id
@@ -37,7 +37,10 @@ export const getActiveShipmentTransactionsByShipmentId = async (
     return db.query.shipmentTransactions.findMany({
       where: and(
         eq(shipmentTransactions.shipmentId, shipmentId),
-        not(inArray(shipmentTransactions.status, excludedStatuses)),
+        or(
+          isNull(shipmentTransactions.status),
+          not(inArray(shipmentTransactions.status, excludedStatuses)),
+        ),
       ),
     });
   } catch (error: any) {
