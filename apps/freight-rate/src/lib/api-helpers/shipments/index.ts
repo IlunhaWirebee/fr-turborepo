@@ -266,7 +266,7 @@ export const runInvoicesSync = async (shipment: {
   try {
     Promise.all([taiInvoices.map((invoice: any) => updateInvoiceData(invoice.invoiceId))]);
   } catch (error: any) {
-    logger.error('SyncTaiPaymentWhichNotExistInFR error', error);
+    logger.error('updateInvoices error', error);
   }
 
   const invoicesToDelete = frInvoices.filter((frInvoice: any) => {
