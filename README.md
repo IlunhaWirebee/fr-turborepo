@@ -62,7 +62,7 @@ turbo run build --filter=freight-rate
 
 ### Develop
 
-To develop all apps and packages, run the following command:
+To develop an apps, run the following command:
 
 ```
 turbo run dev --filter=freight-rate
