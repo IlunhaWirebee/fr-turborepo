@@ -30,7 +30,6 @@ import {
 import { thirdFormStepSchema } from '@/features/GetAQuoteFeature/components/ThirdStep/validationSchema';
 import { HeadingH4 } from '@/components/Typography/HeadingH4';
 import { Modal } from '@/components/Shared/Modal';
-import { AddressSuggestions } from '@/components/AddressSuggestions';
 import { Fragment } from 'react';
 
 export function ThirdTabStep({ setCurrentTabStep, setQuotes, setQuotesLoading }) {
@@ -229,7 +228,15 @@ const ShipmentsDetails = ({ pickupDate, setCurrentTabStep, setQuotes, setQuotesL
                     <HorizontalLine className="my-4" />
 
                     <div className="grid gap-4 sm:grid-cols-3 mb-4">
-                      <AddressSuggestions
+                      <Input
+                        name="address1From"
+                        type="text"
+                        label="Address 1"
+                        className="mb-0"
+                        placeholder="Enter"
+                        data-1p-ignore
+                      ></Input>
+                      {/* <AddressSuggestions
                         name="address1From"
                         label="Address 1"
                         placeholder="Enter"
@@ -256,7 +263,7 @@ const ShipmentsDetails = ({ pickupDate, setCurrentTabStep, setQuotes, setQuotesL
                             }, 0);
                           }
                         }}
-                      />
+                      /> */}
                       <Input
                         name="address2From"
                         type="text"
@@ -363,7 +370,7 @@ const ShipmentsDetails = ({ pickupDate, setCurrentTabStep, setQuotes, setQuotesL
                     <HorizontalLine className="my-4" />
 
                     <div className="grid gap-4 sm:grid-cols-3 mb-4">
-                      <AddressSuggestions
+                      {/* <AddressSuggestions
                         name="address1To"
                         label="Address 1"
                         placeholder="Enter"
@@ -387,7 +394,16 @@ const ShipmentsDetails = ({ pickupDate, setCurrentTabStep, setQuotes, setQuotesL
                             }, 0);
                           }
                         }}
-                      />
+                      /> */}
+
+                      <Input
+                        name="address1To"
+                        type="text"
+                        label="Address 1"
+                        className="mb-0"
+                        placeholder="Enter"
+                        data-1p-ignore
+                      ></Input>
                       <Input
                         name="address2To"
                         type="text"
