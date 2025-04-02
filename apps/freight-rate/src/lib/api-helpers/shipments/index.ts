@@ -3,7 +3,7 @@ import {
   shipmentStatuses,
 } from '@/components/Dashboard/Shipments/ShipmentsStatus';
 import { authHelpers } from '../../authHelpers';
-import { roundToTwoDigitsAfterComma } from '../../helpers';
+import { cleanAndLimitTransactionId, roundToTwoDigitsAfterComma } from '../../helpers';
 import { db } from '@/server/db';
 import {
   ExtraCharge,
@@ -341,11 +341,16 @@ const syncTaiPaymentWhichNotExistInFR = async (
     companyId,
   });
   const paymentsToCreate = invoicePayments.filter((payment) => {
-    const transaction = transactions.find(
-      (transaction: any) =>
-        transaction.transactionId === payment.checkRef ||
-        transaction.invoicePaymentId === payment.invoicePaymentId,
-    );
+    const transaction = transactions.find((transaction: any) => {
+      const transactionId = cleanAndLimitTransactionId(transaction.transactionId);
+      const total = payment.lineItems.reduce((acc: number, item: any) => {
+        return acc + item.amountApplied;
+      }, 0);
+      return (
+        (transactionId === payment.checkRef && total === transaction.totalAmount) ||
+        transaction.invoicePaymentId === payment.invoicePaymentId
+      );
+    });
     if (transaction) {
       // transaction paid
       return false;

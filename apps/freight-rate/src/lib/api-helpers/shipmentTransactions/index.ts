@@ -59,7 +59,10 @@ export const getActiveShipmentTransactionsByShipmentId = async (
     return db.query.shipmentTransactions.findMany({
       where: and(
         eq(shipmentTransactions.shipmentId, shipmentId),
-        not(inArray(shipmentTransactions.status, excludedStatuses)),
+        or(
+          isNull(shipmentTransactions.status),
+          not(inArray(shipmentTransactions.status, excludedStatuses)),
+        ),
       ),
     });
   } catch (error: any) {
