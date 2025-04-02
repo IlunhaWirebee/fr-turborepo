@@ -213,7 +213,7 @@ const getTaiPaymentType = (paymentMethod: string | null) => {
  *   totalRefunded: false,
  *   transactionId: 'txn_123',
  * };
- * await initTransactionInTaiInvoices(transaction);
+ * await syncTransactionsWithTaiInvoices(transaction);
  *
  * @throws {Error} If there is an issue with the database or API calls.
  *
@@ -228,17 +228,17 @@ const getTaiPaymentType = (paymentMethod: string | null) => {
  *
  * @eslint-disable-next-line no-console
  */
-export const initTransactionInTaiInvoices = async (transaction: ShipmentTransaction) => {
+export const syncTransactionsWithTaiInvoices = async (transaction: ShipmentTransaction) => {
   const { shipmentId } = transaction;
 
-  logger.info('<initTransactionInTaiInvoices> - transaction:', transaction);
+  logger.info('<syncTransactionsWithTaiInvoices> - transaction:', transaction);
 
   if (
     transaction.status === StripeTransactionStatuses.Pending ||
     transaction.totalRefunded ||
     transaction.status === StripeTransactionStatuses.Failed
   ) {
-    logger.warn('<initTransactionInTaiInvoices> - transaction is pending, refunded or failed');
+    logger.warn('<syncTransactionsWithTaiInvoices> - transaction is pending, refunded or failed');
     return;
   }
 
@@ -261,7 +261,7 @@ export const initTransactionInTaiInvoices = async (transaction: ShipmentTransact
     ]);
 
   logger.info(
-    '<initTransactionInTaiInvoices> - shipmentTransactionsNotAddedToInvoice:',
+    '<syncTransactionsWithTaiInvoices> - shipmentTransactionsNotAddedToInvoice:',
     shipmentTransactionsNotAddedToInvoice,
   );
 
@@ -276,7 +276,7 @@ export const initTransactionInTaiInvoices = async (transaction: ShipmentTransact
       : shipmentPaymentStatuses.paid;
 
   logger.info(
-    `<initTransactionInTaiInvoices> - update shipmentPaymentStatus to - ${shipmentPaymentStatus}`,
+    `<syncTransactionsWithTaiInvoices> - update shipmentPaymentStatus to - ${shipmentPaymentStatus}`,
   );
 
   await db
@@ -286,14 +286,14 @@ export const initTransactionInTaiInvoices = async (transaction: ShipmentTransact
     })
     .where(eq(shipments.shipmentId, shipmentId as number));
 
-  logger.info('<initTransactionInTaiInvoices> - shipmentInvoices:', shipmentInvoices);
+  logger.info('<syncTransactionsWithTaiInvoices> - shipmentInvoices:', shipmentInvoices);
 
   await shipmentInvoices.reduce(async (accPromise, invoice) => {
     return accPromise.then(async () => {
       if (invoice.totalAmount === invoice.totalAmountApplied) {
         return;
       }
-      logger.info('<initTransactionInTaiInvoices> - invoice.totalAmount', {
+      logger.info('<syncTransactionsWithTaiInvoices> - invoice.totalAmount', {
         totalAmount: invoice.totalAmount,
         totalAmountApplied: invoice.totalAmountApplied,
       });
