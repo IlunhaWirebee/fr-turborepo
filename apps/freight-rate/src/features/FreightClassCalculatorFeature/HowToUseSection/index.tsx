@@ -24,7 +24,7 @@ export const HowToUseSection = () => {
     {
       title: 'Receive your freight class instantly',
       description:
-        'including specific carrier classifications like the UPS freight class calculator, and XPO freight class calculator.',
+        'including specific carrier classifications like the FedEx freight class calculator, UPS freight class calculator, and XPO freight class calculator.',
     },
   ];
   return (
