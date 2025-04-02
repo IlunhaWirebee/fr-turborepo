@@ -67,7 +67,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       logger.info(
         `<updateShipmentWebhook> - Making stripe refund for shipment ${shipmentBody.shipmentId}`,
       );
-      makeStripeRefunds(shipmentBody.shipmentId);
+      await makeStripeRefunds(shipmentBody.shipmentId);
     }
 
     const shipmentActiveExtraCharges = await getActiveExtraChargesByShipmentId(
