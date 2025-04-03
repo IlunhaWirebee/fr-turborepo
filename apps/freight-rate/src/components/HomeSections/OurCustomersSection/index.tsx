@@ -93,7 +93,7 @@ export const OurCustomersSection = () => {
 export const InfiniteSlider = ({ logos }) => {
   return (
     <div className="relative m-auto w-[100vw] overflow-hidden bg-white before:absolute before:left-0 before:top-0 before:z-[2] before:h-full before:w-[60px] before:bg-[linear-gradient(to_right,white_0%,rgba(255,255,255,0)_100%)] before:content-[''] after:absolute after:right-0 after:top-0 after:z-[2] after:h-full after:w-[60px] after:-scale-x-100 after:bg-[linear-gradient(to_right,white_0%,rgba(255,255,255,0)_100%)] after:content-['']">
-      <div className="animate-infinite-slider flex w-[5382px] gap-28">
+      <div className="animate-infinite-slider flex w-[5382px] gap-28 ">
         {logos.map((logo, index) => {
           return (
             <div className="slide w-auto flex items-center justify-center" key={index}>

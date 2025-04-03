@@ -640,6 +640,7 @@ export const getShipmentByShipmentId = async (
  * @returns {Promise<void>}
  */
 export const makeStripeRefunds = async (shipmentId: number) => {
+  logger.info(`<makeStripeRefunds> shipmentId: ${shipmentId}`);
   const shipmentProcessingTransactions = await db
     .select()
     .from(shipmentTransactions)
@@ -661,7 +662,10 @@ export const makeStripeRefunds = async (shipmentId: number) => {
         or(eq(shipmentTransactions.totalRefunded, 0), isNull(shipmentTransactions.totalRefunded)),
         isNotNull(shipmentTransactions.stripeCustomerId),
         ne(shipmentTransactions.status, StripePaymentIntentStatuses.PROCESSING),
-        ne(shipmentTransactions.isPaymentFromTai, true),
+        or(
+          ne(shipmentTransactions.isPaymentFromTai, true),
+          isNull(shipmentTransactions.isPaymentFromTai),
+        ),
       ),
     );
 
@@ -669,6 +673,7 @@ export const makeStripeRefunds = async (shipmentId: number) => {
     await Promise.all(
       shipmentProcessingTransactions.map(async (transaction) => {
         const charge = await getStripeChargeInfo(transaction.transactionId);
+        logger.info(`<makeStripeRefunds> processing charge to cancel: ${JSON.stringify(charge)}`);
 
         if (!charge.payment_intent) {
           return;
@@ -680,6 +685,9 @@ export const makeStripeRefunds = async (shipmentId: number) => {
   if (shipmentPaidTransactions.length) {
     await Promise.all(
       shipmentPaidTransactions.map(async (transaction) => {
+        logger.info(
+          `<makeStripeRefunds> paid transaction to refund: ${JSON.stringify(transaction)}`,
+        );
         createStripeRefund(transaction.transactionId as string);
       }),
     );

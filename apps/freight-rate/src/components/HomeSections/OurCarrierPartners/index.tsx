@@ -1,6 +1,7 @@
 import { Container } from '@/components/Shared/Container';
 import { Section } from '@/components/Shared/Section';
 import { HeadingH2 } from '@/components/Typography/HeadingH2';
+import Fedex from '../../../../public/assets/images/fed-ex.png';
 import Vitran from '../../../../public/assets/images/vitran.png';
 import XPO from '../../../../public/assets/images/xpo.png';
 import DayAndRoss from '../../../../public/assets/images/day-and-ross.png';
@@ -22,6 +23,14 @@ export const OurCarrierPartners = () => {
           <HeadingH2 className="mb-8 font-bold text-center">Our Carrier Partners</HeadingH2>
           <div className="flex-col justify-start items-start gap-[23px] inline-flex">
             <div className="xl:justify-between justify-center items-center inline-flex flex-wrap md:gap-14 gap-4">
+              <Image
+                width={104}
+                height={52}
+                placeholder="blur"
+                className="w-[104px] h-[52px]"
+                src={Fedex}
+                alt="Freight rate customer logo"
+              />
               <Image
                 width={131}
                 height={50}
