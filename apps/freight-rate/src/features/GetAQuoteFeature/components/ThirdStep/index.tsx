@@ -85,13 +85,24 @@ const ShipmentsDetails = ({ pickupDate, setCurrentTabStep, setQuotes, setQuotesL
       }}
       validationSchema={thirdFormStepSchema}
       onSubmit={async (values, { setFieldValue }) => {
+        console.log('values', values);
         await onFormSubmit({
           values,
           setFieldValue,
         });
       }}
     >
-      {({ setValues, values, setFieldValue, isSubmitting, setFieldError, setFieldTouched }) => {
+      {({
+        setValues,
+        values,
+        setFieldValue,
+        isSubmitting,
+        setFieldError,
+        setFieldTouched,
+        errors,
+      }) => {
+        console.log('values', values);
+        console.log('errors', errors);
         return (
           <>
             <Form
