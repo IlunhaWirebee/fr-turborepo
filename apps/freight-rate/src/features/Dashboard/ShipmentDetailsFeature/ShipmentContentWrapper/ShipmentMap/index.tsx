@@ -1,5 +1,6 @@
 import { FIRST_PICKUP, LAST_DROP } from '@/constants/dashboard';
 import { useGetLastHistoryLocation, useGetLocationData } from '@/hooks/useGetLocationData';
+import { logErrorToMyService } from '@/lib/services/logsFrontProvider';
 import { DirectionsRenderer, GoogleMap, InfoWindow, Marker } from '@react-google-maps/api';
 import { format } from 'date-fns';
 import { useEffect, useState } from 'react';
@@ -70,6 +71,15 @@ export const ShipmentMap = ({ stops, isGoogleMapLoaded, shipmentId }) => {
   async function loadAllMapDirections(stops, currentLocation, locationHistory) {
     const origin = stops.find((stop) => stop.stopType === FIRST_PICKUP);
     const destination = stops.find((stop) => stop.stopType === LAST_DROP);
+
+    if (!origin.zipCode || !destination.zipCode) {
+      logErrorToMyService(`Error in ShipmentMap`, {
+        error: 'Origin or destination zip code is missing',
+        shipmentId,
+        stops,
+      });
+      return;
+    }
 
     const [originLocation, destinationLocation] = await Promise.all([
       getTaiLocation(origin.zipCode),

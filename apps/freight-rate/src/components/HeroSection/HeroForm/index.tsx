@@ -61,13 +61,26 @@ const HeroForm = () => {
           onSubmit={async (values, { setFieldError }) => {
             setLoading(true);
             try {
-              const originCountry = await getTaiLocation(values.originZip);
+              if (!values.originZip) {
+                setFieldError('origin', 'Required');
+                setLoading(false);
+                return;
+              }
+              if (!values.destinationZip) {
+                setFieldError('destination', 'Required');
+                setLoading(false);
+                return;
+              }
+              const [originCountry, destinationCountry] = await Promise.all([
+                getTaiLocation(values.originZip),
+                getTaiLocation(values.destinationZip),
+              ]);
+
               if (!originCountry) {
                 setFieldError('origin', 'Please enter valid zip');
                 setLoading(false);
                 return;
               }
-              const destinationCountry = await getTaiLocation(values.destinationZip);
               if (!destinationCountry) {
                 setFieldError('destination', 'Please enter valid zip');
                 setLoading(false);
