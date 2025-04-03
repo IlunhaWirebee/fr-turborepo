@@ -91,7 +91,8 @@ export async function initTransactionsInTaiInvoice(
       if (
         currentTransaction.status === StripeTransactionStatuses.Pending ||
         currentTransaction.totalRefunded ||
-        currentTransaction.status === StripeTransactionStatuses.Failed
+        currentTransaction.status === StripeTransactionStatuses.Failed ||
+        !!currentTransaction.refundedTransactionInternalId
       ) {
         logger.warn('<initTransactionsInTaiInvoice> - transaction is pending, refunded or failed');
         return;

@@ -9,21 +9,18 @@ import { apiHelpers } from '@/lib/apiHelpers';
 import { initTransactionsInTaiInvoice } from '@/lib/apiPaymentHelpers';
 import { taiApiHelpers } from '@/lib/taiApiHelpers';
 import { db } from '@/server/db';
-import {
-  ExtraCharge,
-  extraCharges,
-  shipments,
-  ShipmentTransaction,
-  shipmentTransactions,
-} from '@/server/db/schema';
-import { and, eq } from 'drizzle-orm';
+import { ExtraCharge, extraCharges, shipments, ShipmentTransaction } from '@/server/db/schema';
+import { eq } from 'drizzle-orm';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
 import { sendDwollaTransactionEmail } from '@/lib/api-helpers/shipments';
 import { ExtraChargePaidBody } from '@/@types/ExtraCharge';
 import { saveStripeTransaction } from '@/lib/apiDrizzleHelpers';
-import { StripeTransactionStatuses } from '@/constants/stripe';
-import { getAllShipmentTransactionsNotAddedToInvoiceByShipmentId } from '@/lib/api-helpers/shipmentTransactions';
+import {
+  getAllShipmentTransactionsNotAddedToInvoiceByShipmentId,
+  getShipmentPendingTransactionsByShipmentId,
+} from '@/lib/api-helpers/shipmentTransactions';
+import { getActiveExtraChargesByShipmentId } from '@/lib/api-helpers/extraCharges';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   if (req.method !== 'POST') {
@@ -71,36 +68,25 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       await saveStripeTransaction(paymentIntent, companyId as string, shipmentId, userData);
     }
 
-    const [activeExtraCharges, shipmentInvoices, taiShipmentData, pendingShipmentTransaction]: [
+    const [activeExtraCharges, shipmentInvoices, taiShipmentData, pendingShipmentTransactions]: [
       ExtraCharge[],
       TaiInvoice[],
       TaiShipmentResponse,
       ShipmentTransaction[],
     ] = await Promise.all([
-      db
-        .select()
-        .from(extraCharges)
-        .where(and(eq(extraCharges.shipmentId, shipmentId), eq(extraCharges.status, 'Pending'))),
+      getActiveExtraChargesByShipmentId(shipmentId),
       getTaiShipmentInvoices(shipmentId),
       getTaiShipment(shipmentId),
-      db
-        .select()
-        .from(shipmentTransactions)
-        .where(
-          and(
-            eq(shipmentTransactions.shipmentId, shipmentId),
-            eq(shipmentTransactions.status, StripeTransactionStatuses.Pending),
-          ),
-        ),
+      getShipmentPendingTransactionsByShipmentId(shipmentId),
     ]);
-    const shipmentHavePendingTransaction = !!pendingShipmentTransaction.length;
+    const shipmentHavePendingTransaction = !!pendingShipmentTransactions.length;
 
     const shipmentPaymentStatus =
       activeExtraCharges.length > 1 && !isFirstShipmentPayment
         ? shipmentStatuses.awaiting_payment
         : shipmentHavePendingTransaction
-        ? shipmentPaymentStatuses.pending
-        : shipmentPaymentStatuses.paid;
+          ? shipmentPaymentStatuses.pending
+          : shipmentPaymentStatuses.paid;
 
     if (shipmentInvoices.length) {
       const [shipmentTransactionsNotAddedToInvoice] = await Promise.all([

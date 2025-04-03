@@ -1,4 +1,5 @@
 import { excludedStatuses } from '@/constants/dwolla';
+import { StripeTransactionStatuses } from '@/constants/stripe';
 import { logger } from '@/lib/services/logsApiProvider';
 import { db } from '@/server/db';
 import { ShipmentTransaction, shipmentTransactions } from '@/server/db/schema';
@@ -19,6 +20,30 @@ export const getShipmentTransactionByTransactionId = async (
   } catch (error: any) {
     logger.error(
       `<getShipmentTransactionByTransactionId> transaction id - ${transactionId} error`,
+      error,
+    );
+    return;
+  }
+};
+
+/**
+ * Get shipment pending transactions by shipment id
+ * @param shipmentId number
+ * @returns ShipmentTransaction[] | undefined
+ */
+export const getShipmentPendingTransactionsByShipmentId = async (
+  shipmentId: number,
+): Promise<ShipmentTransaction[] | undefined> => {
+  try {
+    return db.query.shipmentTransactions.findMany({
+      where: and(
+        eq(shipmentTransactions.shipmentId, shipmentId),
+        eq(shipmentTransactions.status, StripeTransactionStatuses.Pending),
+      ),
+    });
+  } catch (error: any) {
+    logger.error(
+      `<getShipmentPendingTransactionsByShipmentId> shipment id - ${shipmentId} error`,
       error,
     );
     return;

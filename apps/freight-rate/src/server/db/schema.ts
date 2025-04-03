@@ -607,6 +607,7 @@ export const shipmentTransactions = mysqlTable(
     bankAccountType: varchar('bankAccountType', { length: 256 }),
     bankAccountLast4: varchar('bankAccountLast4', { length: 256 }),
     bankAccountName: varchar('bankAccountName', { length: 256 }),
+    refundedTransactionInternalId: varchar('refundedTransactionInternalId', { length: 256 }),
     createdAt: timestamp('created_at')
       .default(sql`CURRENT_TIMESTAMP`)
       .notNull(),
