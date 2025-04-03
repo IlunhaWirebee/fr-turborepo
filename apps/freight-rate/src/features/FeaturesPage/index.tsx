@@ -11,7 +11,7 @@ import { PromoVideoSection } from '@/components/PromoVideoSection';
 
 export function FeaturesPage() {
   const videoUrl =
-    'https://freightrate.com/media/drive-download-20241002T190010Z-001/Video%202%20(45sec)/45sec_Video_Animation_04(Final).mp4';
+    'https://d1h2rxihjpy0ml.cloudfront.net/media/drive-download-20241002T190010Z-001/Video%202%20(45sec)/45sec_Video_Animation_04(Final).mp4';
   return (
     <>
       <PageMetaHead
