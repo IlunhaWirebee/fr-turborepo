@@ -609,6 +609,7 @@ export const shipmentTransactions = mysqlTable(
     bankAccountLast4: varchar('bankAccountLast4', { length: 256 }),
     bankAccountName: varchar('bankAccountName', { length: 256 }),
     refundedTransactionInternalId: varchar('refundedTransactionInternalId', { length: 256 }),
+    taiInvoicePaymentLineItemId: int('taiInvoicePaymentLineItemId'),
     createdAt: timestamp('created_at')
       .default(sql`CURRENT_TIMESTAMP`)
       .notNull(),
@@ -618,6 +619,9 @@ export const shipmentTransactions = mysqlTable(
     shipmentIdIndex: index('shipmentId_idx').on(shipmentTransactions.shipmentId),
     companyIdIndex: index('companyId_idx').on(shipmentTransactions.companyId),
     transactionIdIndex: index('transactionId_idx').on(shipmentTransactions.transactionId),
+    taiInvoicePaymentLineItemIdIndex: index('taiInvoicePaymentLineItemId_idx').on(
+      shipmentTransactions.taiInvoicePaymentLineItemId,
+    ),
   }),
 );
 

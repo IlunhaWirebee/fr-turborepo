@@ -141,6 +141,15 @@ export async function initTransactionsInTaiInvoice(
         transactionId,
         paymentType,
       );
+      const taiInvoicePaymentLineItemId = await getTaiInvoicePaymentLineItemId({
+        shipmentId: invoiceBody.shipmentId,
+        checkRef: transactionId,
+      });
+      if (!taiInvoicePaymentLineItemId) {
+        logger.warn(
+          `<initTransactionsInTaiInvoice> - taiInvoicePaymentLineItemId not found, shipment id = ${invoiceBody.shipmentId}`,
+        );
+      }
       const totalAmountApplied = roundToTwoDigitsAfterComma(insertedAmount + amountToInsert);
       const isTransactionFullyInserted = totalAmountApplied === currentTransaction.totalAmount;
 
@@ -149,6 +158,7 @@ export async function initTransactionsInTaiInvoice(
         .set({
           isAddedToTaiInvoice: isTransactionFullyInserted,
           totalAmountAppliedToInvoice: totalAmountApplied,
+          taiInvoicePaymentLineItemId,
         })
         .where(eq(shipmentTransactions.id, transaction.id));
 
@@ -162,6 +172,44 @@ export async function initTransactionsInTaiInvoice(
   }, Promise.resolve());
   const isInvoiceFullyPaid = maxAppliedAmount <= 0;
   await updateInvoiceData(invoiceBody.invoiceId, isInvoiceFullyPaid);
+}
+
+/**
+ * Retrieves the invoice payment line item ID for a specific shipment and check reference.
+ *
+ * @param {Object} params - The parameters for retrieving the line item ID.
+ * @param {number} params.shipmentId - The ID of the shipment.
+ * @param {string} params.checkRef - The check reference to match.
+ * @returns {Promise<number | null>} A promise that resolves to the line item ID if found, or null if not found.
+ *
+ * @throws {Error} If there is an issue retrieving the invoice payments.
+ *
+ * @example
+ * ```typescript
+ * const lineItemId = await getTaiInvoicePaymentLineItemId({ shipmentId: 123, checkRef: 'ABC123' });
+ * if (lineItemId) {
+ *   console.log('Line Item ID:', lineItemId);
+ * } else {
+ *   console.log('Line Item not found.');
+ * }
+ * ```
+ * @async
+ */
+async function getTaiInvoicePaymentLineItemId({
+  shipmentId,
+  checkRef,
+}: {
+  shipmentId: number;
+  checkRef: string;
+}): Promise<number | null> {
+  const { getTaiInvoicePayments } = taiApiHelpers();
+  const invoicePayments = await getTaiInvoicePayments(shipmentId);
+  const payment = invoicePayments.find((payment) => payment.checkRef === checkRef);
+  if (!payment) {
+    return null;
+  }
+  return payment?.lineItems.find((lineItem) => lineItem.shipmentId === shipmentId)
+    ?.invoicePaymentLineItemId;
 }
 
 /**
