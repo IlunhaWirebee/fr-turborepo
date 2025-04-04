@@ -13,7 +13,7 @@ import { useWindowSize } from '@/hooks/useWindowEvents';
 const ReactPlayer = dynamic(() => import('react-player'), { ssr: false });
 
 const VIDEO_URL =
-  'https://freightrate.com/media/drive-download-20241002T190010Z-001/Video%201%20(30sec)/Youtube_Ad_30sec_Animation_04(Final).mp4';
+  'https://d1h2rxihjpy0ml.cloudfront.net/media/drive-download-20241002T190010Z-001/Video%201%20(30sec)/Youtube_Ad_30sec_Animation_04(Final).mp4';
 
 export const PromoVideoSection = ({ videoUrl = VIDEO_URL }: { videoUrl?: string }) => {
   const [muted, setMuted] = useState(true);

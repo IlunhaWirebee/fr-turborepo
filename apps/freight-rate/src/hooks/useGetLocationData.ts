@@ -1,7 +1,7 @@
 import { fetcher } from '@/lib/fetcher';
 import { ApiService } from '@/lib/services';
 import { useRouter } from 'next/router';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import useSWR from 'swr';
 
 type TaiLocationResponse = {
@@ -58,21 +58,28 @@ export const useGetLocationData = () => {
     const city = query[`${name}City`];
     const state = query[`${name}State`];
 
-    const setLocations = async (zipValue: string, inputValue) => {
-      const { latitude, longitude } = await getTaiLocation(zipValue);
-      setInitialValues({ lat: latitude, lng: longitude, inputValue: inputValue });
-      onChange(name, inputValue);
-      onChange(`${name}Zip`, zipValue);
+    const setLocations = useCallback(
+      async (zipValue: string, inputValue: string) => {
+        if (!zipValue) {
+          setLoaded(true);
+          return;
+        }
+        const { latitude, longitude } = await getTaiLocation(zipValue);
+        setInitialValues({ lat: latitude, lng: longitude, inputValue: inputValue });
+        onChange(name, inputValue);
+        onChange(`${name}Zip`, zipValue);
 
-      if (!city || !state) {
+        if (!city || !state) {
+          setLoaded(true);
+          return;
+        }
+
+        onChange(`${name}City`, city as string);
+        onChange(`${name}State`, state as string);
         setLoaded(true);
-        return;
-      }
-
-      onChange(`${name}City`, city as string);
-      onChange(`${name}State`, state as string);
-      setLoaded(true);
-    };
+      },
+      [name, onChange, city, state],
+    );
 
     useEffect(() => {
       if (!isReady) {
@@ -84,8 +91,8 @@ export const useGetLocationData = () => {
         return;
       }
 
-      setLocations(zip as string, inputValue);
-    }, [isReady]);
+      setLocations(zip as string, inputValue as string);
+    }, [isReady, setLocations]);
     return { initialValues, hookIsLoaded: loaded };
   };
 
