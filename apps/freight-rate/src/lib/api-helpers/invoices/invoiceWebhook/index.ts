@@ -11,9 +11,9 @@ import {
 import { taiApiHelpers } from '@/lib/taiApiHelpers';
 import { db } from '@/server/db';
 import { extraCharges, invoices, Shipment, shipmentsPriceLineItems } from '@/server/db/schema';
-import axios from 'axios';
 import { eq } from 'drizzle-orm';
 import { logger } from '@/lib/services/logsApiProvider';
+import { initInternalShipmentUpdate } from '@/lib/api-helpers/shipments/updateShipmentTaiWebhook';
 
 /**
  *
@@ -172,11 +172,7 @@ export const sendEmailToCustomer = async (
 export async function updateInternalShipment(shipmentId: number, invoiceId?: number) {
   const { getTaiShipment } = taiApiHelpers();
   const shipmentDetails = await getTaiShipment(shipmentId);
-  return await axios.post(
-    `${process.env.NEXT_PUBLIC_API_ENDPOINT_URL}/api/v2/post/updateCustomerShipmentWebhook`,
-    { ...shipmentDetails, invoiceId },
-    { headers: { authorization: process.env.NEXT_PRIVATE_TAI_ADMIN_WEBHOOKS_API_KEY } },
-  );
+  return await initInternalShipmentUpdate({ ...shipmentDetails, invoiceId });
 }
 
 /**

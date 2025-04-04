@@ -32,8 +32,9 @@ import {
   getStripeChargeInfo,
 } from '@/lib/api-helpers/stripe';
 import { ShipmentExtraChargeTypes, ShipmentPaymentStatuses, TaiInvoice } from '@/@types/Shipments';
-import { updateInternalShipment } from '@/lib/api-helpers/invoices/updateInvoiceWebhook';
+import { updateInternalShipment } from '@/lib/api-helpers/invoices/invoiceWebhook';
 import { getActiveExtraChargesByShipmentId } from '@/lib/api-helpers/extraCharges';
+import { initInvoiceCreationLogic } from '@/lib/api-helpers/invoices';
 
 export const shipmentStatusesToChange = [shipmentStatuses.booked];
 export const afterInvoiceStatuses = [
@@ -314,6 +315,9 @@ const syncInvoices = async ({
   const invoicesToDelete = frInvoicesIds.filter((frInvoice: any) => {
     return !taiInvoices.find((taiInvoices: any) => taiInvoices.invoiceId === frInvoice.invoiceId);
   });
+  const invoicesToAdd = taiInvoices.filter((taiInvoice: any) => {
+    return !frInvoicesIds.find((frInvoice: any) => taiInvoice.invoiceId === frInvoice.invoiceId);
+  });
 
   if (!invoicesToDelete.length) {
     return;
@@ -348,6 +352,8 @@ const syncInvoices = async ({
       description,
     },
   );
+  // create new invoices in freight rate in case of new tai invoices
+  await Promise.all([invoicesToAdd.map((invoice) => initInvoiceCreationLogic(invoice))]);
 };
 
 /**

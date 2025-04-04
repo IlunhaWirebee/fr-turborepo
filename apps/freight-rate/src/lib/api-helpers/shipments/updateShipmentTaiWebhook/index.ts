@@ -6,16 +6,27 @@ import {
 import { roundToTwoDigitsAfterComma } from '@/lib/helpers';
 import {
   createShipmentThroughWebhook,
+  getShipmentByShipmentId,
+  getShipmentPaidAmountFromTransactions,
+  initExtraChargeLogic,
+  makeStripeRefunds,
   shipmentStatusesToChange,
   updateShipmentPaymentStatusByShipmentId,
 } from '@/lib/api-helpers/shipments';
 import { db } from '@/server/db';
-import { ExtraCharge, extraCharges, shipments, ShipmentTransaction } from '@/server/db/schema';
+import {
+  ExtraCharge,
+  extraCharges,
+  Shipment,
+  shipments,
+  ShipmentTransaction,
+} from '@/server/db/schema';
 import { eq } from 'drizzle-orm';
 import { logger } from '@/lib/services/logsApiProvider';
 import { DWOLLA_PENDING_STATUS } from '@/constants/dwolla';
 import { getFirstUserByCompanyId } from '@/lib/apiUsersHelpers';
 import {
+  allowedShipmentsDocuments,
   CUSTOMER_PO_NUMBER,
   FIRST_PICKUP,
   LAST_DROP,
@@ -23,6 +34,13 @@ import {
   SHIPPER_REFERENCE_NUMBER,
 } from '@/constants/dashboard';
 import { getActiveExtraChargesByShipmentId } from '@/lib/api-helpers/extraCharges';
+import { getActiveShipmentTransactionsByShipmentId } from '@/lib/api-helpers/shipmentTransactions';
+import {
+  updateItemCatalogData,
+  updateShipmentDocuments,
+  updateShipmentStops,
+} from '@/lib/apiDrizzleHelpers';
+import { updateShipmentHubspotDeal } from '@/lib/hubspotApiHelpers';
 
 /**
  * If shipment amount is decreased, and there are any active extra charges - decrease them
@@ -239,7 +257,15 @@ export const createShipmentIfCustomerExist = async (
   await createShipmentThroughWebhook(shipmentBody);
 };
 
-export const updateShipmentFromTaiWebhook = async ({
+/**
+ * Update shipment from TAI response
+ * @param shipmentBody TaiShipmentResponse
+ * @param currentShipmentInternalId number
+ * @param isShipmentHasActiveExtraCharges boolean
+ * @param shipmentTransactionsArray ShipmentTransaction[]
+ * @returns Promise<void>
+ */
+export const updateShipmentFromTaiResponse = async ({
   shipmentBody,
   currentShipmentInternalId,
   isShipmentHasActiveExtraCharges,
@@ -309,6 +335,138 @@ export const updateShipmentFromTaiWebhook = async ({
       .where(eq(shipments.id, currentShipmentInternalId))
       .execute();
   } catch (error) {
-    logger.error(`<updateShipmentFromTaiWebhook> - error ${JSON.stringify(error)}`);
+    logger.error(
+      `<updateShipmentFromTaiWebhook> ${shipments.shipmentId} - error ${JSON.stringify(error)}`,
+    );
   }
+};
+
+/**
+ * Update shipment webhook
+ * @param shipmentBody TaiShipmentResponse
+ * @returns Promise<void>
+ */
+export const initInternalShipmentUpdate = async (shipmentBody: TaiShipmentResponse) => {
+  const currentShipment: Shipment | undefined = await getShipmentByShipmentId(
+    shipmentBody.shipmentId,
+  );
+
+  if (!currentShipment) {
+    logger.info(
+      `<updateShipmentWebhook> - Shipment ${shipmentBody.shipmentId} not found. We will create the shipment if customer exist in system`,
+    );
+    await createShipmentIfCustomerExist(shipmentBody);
+    return;
+  }
+
+  const [shipmentActiveExtraCharges, shipmentTransactionsArray] = await Promise.all([
+    getActiveExtraChargesByShipmentId(shipmentBody.shipmentId),
+    getActiveShipmentTransactionsByShipmentId(shipmentBody.shipmentId),
+  ]);
+
+  const filteredShipmentsDocuments = shipmentBody.attachments.filter((attachment) =>
+    allowedShipmentsDocuments.includes(attachment.attachmentType),
+  );
+
+  await Promise.all([
+    updateShipmentFromTaiResponse({
+      shipmentBody,
+      currentShipmentInternalId: currentShipment.id,
+      isShipmentHasActiveExtraCharges: !!shipmentActiveExtraCharges.length,
+      shipmentTransactionsArray,
+    }),
+    updateItemCatalogData(shipmentBody, currentShipment.id),
+    updateShipmentDocuments(shipmentBody.shipmentId, filteredShipmentsDocuments),
+    updateShipmentStops(shipmentBody.shipmentId, shipmentBody.stops),
+    updateShipmentHubspotDeal({
+      shipment: shipmentBody,
+      freightRateShipment: currentShipment,
+    }),
+  ]);
+
+  if (shipmentBody.status === shipmentStatuses.canceled) {
+    logger.info(
+      `<updateShipmentWebhook> - Making stripe refund for shipment ${shipmentBody.shipmentId}`,
+    );
+    await makeStripeRefunds(shipmentBody.shipmentId);
+    return;
+  }
+
+  const shipmentPaidAmount = getShipmentPaidAmountFromTransactions(shipmentTransactionsArray);
+
+  logger.info(`<updateShipmentWebhook> ${shipmentBody.shipmentId} -  shipmentPaidAmount:`, {
+    shipmentPaidAmount,
+  });
+
+  const activeExtraChargesSum = shipmentActiveExtraCharges.length
+    ? shipmentActiveExtraCharges.reduce((acc, item) => {
+        if (!item?.additionalCharge) {
+          return acc;
+        }
+        return acc + item.additionalCharge;
+      }, 0)
+    : 0;
+
+  logger.info(`<updateShipmentWebhook> ${shipmentBody.shipmentId} -  activeExtraChargesSum:`, {
+    activeExtraChargesSum,
+  });
+
+  const paidAmountWithActiveExtraCharges = roundToTwoDigitsAfterComma(
+    shipmentPaidAmount + activeExtraChargesSum,
+  );
+
+  if (shipmentPaidAmount === shipmentBody.totalSell && !activeExtraChargesSum) {
+    logger.info(
+      `<updateShipmentWebhook> ${shipmentBody.shipmentId}: shipmentBody.totalSell ${shipmentBody.totalSell} equal to shipmentPaidAmount ${shipmentPaidAmount}`,
+    );
+    return;
+  }
+  logger.info(`<updateShipmentWebhook> ${shipmentBody.shipmentId}: -  activeExtraChargesSum:`, {
+    activeExtraChargesSum,
+  });
+
+  logger.info(
+    `<updateShipmentWebhook> ${shipmentBody.shipmentId}: - paidAmountWithActiveExtraCharges:`,
+    {
+      paidAmountWithActiveExtraCharges,
+    },
+  );
+
+  if (paidAmountWithActiveExtraCharges === shipmentBody.totalSell) {
+    logger.info(
+      `<updateShipmentWebhook> ${shipmentBody.shipmentId}: shipmentBody.totalSell ${shipmentBody.totalSell} equal to paidAmountWithActiveExtraCharges ${paidAmountWithActiveExtraCharges}`,
+    );
+    return;
+  }
+
+  if (activeExtraChargesSum && shipmentBody.totalSell < paidAmountWithActiveExtraCharges) {
+    await decreaseExtraCharges(
+      shipmentActiveExtraCharges,
+      shipmentBody.totalSell,
+      paidAmountWithActiveExtraCharges,
+      shipmentBody.shipmentId,
+    );
+    return;
+  }
+  if (activeExtraChargesSum && shipmentBody.totalSell > paidAmountWithActiveExtraCharges) {
+    await increaseExtraCharges(
+      shipmentActiveExtraCharges,
+      shipmentBody.totalSell,
+      paidAmountWithActiveExtraCharges,
+      shipmentBody.shipmentId,
+    );
+    return;
+  }
+
+  if (shipmentBody.totalSell > paidAmountWithActiveExtraCharges) {
+    await initExtraChargeLogic(
+      shipmentBody,
+      currentShipment,
+      shipmentPaidAmount,
+      false,
+      activeExtraChargesSum,
+      shipmentBody?.invoiceId,
+    );
+  }
+  return;
 };
