@@ -48,7 +48,7 @@ export const logger = {
     log.warn(name);
   },
   error: function (name: string, body?: any) {
-    if (name === 'unauthorized') {
+    if (name === 'unauthorized' || body?.message === 'unauthorized') {
       return;
     }
     if (!body) {
