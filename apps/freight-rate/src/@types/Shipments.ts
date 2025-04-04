@@ -121,12 +121,12 @@ export interface ShipmentPriceLineItem {
   amount: number;
 }
 
-enum ShipmentPaymentStatuses {
+export enum ShipmentPaymentStatuses {
   PENDING = 'Pending',
   PAID = 'Paid',
 }
 
-enum ShipmentExtraChargeTypes {
+export enum ShipmentExtraChargeTypes {
   BEFORE_INVOICE = 'beforeInvoice',
   AFTER_INVOICE = 'afterInvoice',
 }

@@ -1,19 +1,16 @@
 import { ExtraChargeEmailBody } from '@/@types/EmailTemplates';
-import { TaiInvoice } from '@/@types/Shipments';
+import { ShipmentExtraChargeTypes, ShipmentPaymentStatuses, TaiInvoice } from '@/@types/Shipments';
 import { shipmentStatuses } from '@/components/Dashboard/Shipments/ShipmentsStatus';
 import { authHelpers } from '@/lib/authHelpers';
 import { roundToTwoDigitsAfterComma } from '@/lib/helpers';
 import { sendEmailHelpers } from '@/lib/sendEmail/sendEmailHelpers';
-import { deleteAllShipmentPriceLineItems } from '@/lib/api-helpers/shipments';
+import {
+  deleteAllShipmentPriceLineItems,
+  updateShipmentPaymentStatusByShipmentId,
+} from '@/lib/api-helpers/shipments';
 import { taiApiHelpers } from '@/lib/taiApiHelpers';
 import { db } from '@/server/db';
-import {
-  extraCharges,
-  invoices,
-  Shipment,
-  shipments,
-  shipmentsPriceLineItems,
-} from '@/server/db/schema';
+import { extraCharges, invoices, Shipment, shipmentsPriceLineItems } from '@/server/db/schema';
 import axios from 'axios';
 import { eq } from 'drizzle-orm';
 import { logger } from '@/lib/services/logsApiProvider';
@@ -48,23 +45,27 @@ export const initExtraChargeAfterInvoiceLogic = async (
 
   const { getAuth0Token, getUserByStaffId } = authHelpers();
 
-  await db
-    .update(shipments)
-    .set({ paymentStatus: shipmentStatuses.awaiting_payment })
-    .where(eq(shipments.id, currentShipment[0].id));
+  const { shipmentId } = currentShipment;
+
+  await updateShipmentPaymentStatusByShipmentId({
+    shipmentId,
+    paymentStatus: shipmentStatuses.awaiting_payment,
+  });
 
   const tokenResponse = await getAuth0Token();
   const { access_token } = tokenResponse.data;
   const userResponse = await getUserByStaffId(currentShipment[0].staffId, access_token);
+  const { staffId, customerId } = userResponse[0]?.user_metadata;
+  const { user_id } = userResponse[0];
 
   const extraChargesBody = {
     shipmentId: invoiceBody.shipmentId,
-    companyId: userResponse[0]?.user_metadata.customerId,
-    staffId: userResponse[0]?.user_metadata.staffId,
-    auth0UserId: userResponse[0]?.user_id,
+    companyId: customerId,
+    staffId,
+    auth0UserId: user_id,
     additionalCharge: additionalCharge,
-    status: 'Pending',
-    type: 'afterInvoice',
+    status: ShipmentPaymentStatuses.PENDING,
+    type: ShipmentExtraChargeTypes.AFTER_INVOICE,
     invoiceId: invoiceBody.invoiceId,
     createdBeforeMainPayment,
   };

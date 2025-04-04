@@ -6,8 +6,6 @@ import {
 import { roundToTwoDigitsAfterComma } from '@/lib/helpers';
 import {
   createShipmentThroughWebhook,
-  getDetailedShipmentForInvoiceSync,
-  runInvoicesSync,
   shipmentStatusesToChange,
   updateShipmentPaymentStatusByShipmentId,
 } from '@/lib/api-helpers/shipments';
@@ -37,14 +35,17 @@ export const decreaseExtraCharges = async (
   activeExtraCharges: ExtraCharge[],
   totalSell: number,
   paidAmountWithActiveExtraCharges: number,
+  shipmentId: number,
 ): Promise<void> => {
   const difference = roundToTwoDigitsAfterComma(paidAmountWithActiveExtraCharges - totalSell);
-  logger.info('<decreaseExtraCharges>', {
+
+  logger.info(`<decreaseExtraCharges> ${shipmentId}`, {
     activeExtraCharges,
     totalSell,
     paidAmountWithActiveExtraCharges,
     difference,
   });
+
   if (difference <= 0 || !activeExtraCharges.length) {
     return;
   }
@@ -80,8 +81,6 @@ export const decreaseExtraCharges = async (
       break;
     }
 
-    const shipmentId = activeExtraChargesSorted[0].shipmentId;
-
     const activeExtraCharges = await getActiveExtraChargesByShipmentId(shipmentId);
 
     if (!activeExtraCharges.length) {
@@ -92,7 +91,7 @@ export const decreaseExtraCharges = async (
       return;
     }
   } catch (error) {
-    logger.error(`<decreaseExtraCharges> - error ${JSON.stringify(error)}`);
+    logger.error(`<decreaseExtraCharges> ${shipmentId} - error ${JSON.stringify(error)}`);
   }
 };
 /**
@@ -106,15 +105,18 @@ export const increaseExtraCharges = async (
   activeExtraCharges: ExtraCharge[],
   totalSell: number,
   paidAmountWithActiveExtraCharges: number,
+  shipmentId: number,
 ): Promise<void> => {
   const difference = roundToTwoDigitsAfterComma(totalSell - paidAmountWithActiveExtraCharges);
-  logger.info('Update shipment webhook -  increaseExtraCharges', {
+
+  logger.info(`<increaseExtraCharges> ${shipmentId}`, {
     activeExtraCharges,
     totalSell,
     paidAmountWithActiveExtraCharges,
     difference,
   });
-  if (difference <= 0) {
+
+  if (difference <= 0 || !activeExtraCharges.length) {
     return;
   }
   const activeExtraChargesSorted = activeExtraCharges.sort(
@@ -132,7 +134,7 @@ export const increaseExtraCharges = async (
       })
       .where(eq(extraCharges.id, lastExtraCharge.id));
   } catch (error) {
-    logger.error(`<increaseExtraCharges> - error ${JSON.stringify(error)}`);
+    logger.error(`<increaseExtraCharges> ${shipmentId} - error ${JSON.stringify(error)}`);
   }
 };
 
@@ -235,21 +237,6 @@ export const createShipmentIfCustomerExist = async (
   });
 
   await createShipmentThroughWebhook(shipmentBody);
-};
-
-/**
- * Sync invoices for shipment
- * @param shipmentId number
- * @returns Promise<void>
- */
-export const syncInvoices = async (shipmentId: number): Promise<void> => {
-  const shipmentDetailsResponse = await getDetailedShipmentForInvoiceSync(Number(shipmentId));
-
-  if (!shipmentDetailsResponse) {
-    return;
-  }
-
-  await runInvoicesSync(shipmentDetailsResponse);
 };
 
 export const updateShipmentFromTaiWebhook = async ({

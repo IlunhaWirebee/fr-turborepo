@@ -6,7 +6,6 @@ import { authHelpers } from '../../authHelpers';
 import { cleanAndLimitTransactionId, roundToTwoDigitsAfterComma } from '../../helpers';
 import { db } from '@/server/db';
 import {
-  ExtraCharge,
   extraCharges,
   invoices,
   Shipment,
@@ -32,7 +31,9 @@ import {
   createStripeRefund,
   getStripeChargeInfo,
 } from '@/lib/api-helpers/stripe';
-import { getInvoicesByShipmentId } from '@/lib/api-helpers/invoices';
+import { ShipmentExtraChargeTypes, ShipmentPaymentStatuses, TaiInvoice } from '@/@types/Shipments';
+import { updateInternalShipment } from '@/lib/api-helpers/invoices/updateInvoiceWebhook';
+import { getActiveExtraChargesByShipmentId } from '@/lib/api-helpers/extraCharges';
 
 export const shipmentStatusesToChange = [shipmentStatuses.booked];
 export const afterInvoiceStatuses = [
@@ -96,36 +97,40 @@ export const initExtraChargeLogic = async (
   );
 
   const taiShipmentStatus = shipmentBody.status;
+  const { shipmentId } = shipmentBody;
 
-  logger.info(`Init additional charge logic for shipment ${shipmentBody.shipmentId}`);
-  logger.info(`Init additional charge. Paid amount: ${currentShipmentPaidAmount}`);
-  logger.info(`Init additional charge. ActiveExtraChargesSum: ${activeExtraChargesSum}`);
-  logger.info(`Additional charge sum ${additionalCharge} for shipment ${shipmentBody.shipmentId}`);
+  logger.info(`<initExtraChargeLogic> ${shipmentId}`, {
+    currentShipmentPaidAmount,
+    activeExtraChargesSum,
+    additionalCharge,
+  });
 
   if (additionalCharge === 0 || additionalCharge < 1) {
     return;
   }
 
-  await db
-    .update(shipments)
-    .set({ paymentStatus: shipmentStatuses.awaiting_payment })
-    .where(eq(shipments.id, currentShipment.id));
+  await updateShipmentPaymentStatusByShipmentId({
+    shipmentId,
+    paymentStatus: shipmentStatuses.awaiting_payment,
+  });
 
   const tokenResponse = await getAuth0Token();
   const { access_token } = tokenResponse.data;
   const userResponse = await getUserByStaffId(shipmentBody.customer.staffID, access_token);
+  const { staffId, customerId } = userResponse[0]?.user_metadata;
+  const { user_id, email } = userResponse[0];
 
   const extraChargeType = afterInvoiceStatuses.includes(taiShipmentStatus)
-    ? 'afterInvoice'
-    : 'beforeInvoice';
+    ? ShipmentExtraChargeTypes.AFTER_INVOICE
+    : ShipmentExtraChargeTypes.BEFORE_INVOICE;
 
   const extraChargesBody = {
-    shipmentId: shipmentBody.shipmentId,
-    companyId: userResponse[0]?.user_metadata.customerId,
-    staffId: userResponse[0]?.user_metadata.staffId,
-    auth0UserId: userResponse[0]?.user_id,
+    shipmentId,
+    companyId: customerId,
+    staffId,
+    auth0UserId: user_id,
     additionalCharge: additionalCharge,
-    status: 'Pending',
+    status: ShipmentPaymentStatuses.PENDING,
     type: extraChargeType,
     createdFromBackOfficeShipmentCreation: isFirstChargeFromBackOffice,
     invoiceId,
@@ -145,7 +150,7 @@ export const initExtraChargeLogic = async (
     insertId,
     extraChargeType,
   );
-  logger.info(`Send additional charge email to customer ${userResponse[0].email}`, {
+  logger.info(`Send additional charge email to customer ${email}`, {
     shipmentId: shipmentBody.shipmentId,
     currentShipment: currentShipment,
     additionalCharge,
@@ -223,53 +228,90 @@ const sendEmailToCustomer = async (
 };
 
 /**
- * Run invoice synchronization for a shipment.
- * @param {Object} shipment - The shipment object.
- * @param {any} shipment.extraCharges - The extra charges of the shipment.
- * @param {any} shipment.shipmentId - The shipment ID.
- * @param {any} shipment.transactions - The transactions of the shipment.
- * @param {string | null} shipment.companyId - The company ID.
+ * Run tai synchronization for a shipment.
+
+ * @param {number} shipmentId - The shipment ID.
+ * @param {boolean} isRunFromShipmentUpdate - The transactions of the shipment.
  * @returns {Promise<void>}
  */
-export const runInvoicesSync = async (shipment: {
-  extraCharges: ExtraCharge[];
-  shipmentId: any;
-  transactions: ShipmentTransaction[];
-  companyId: string | null;
-}) => {
+export const runInvoicesAndPaymentsSync = async (
+  shipmentId: number,
+  isRunFromShipmentUpdate = false,
+) => {
   const { getTaiShipmentInvoices, getTaiInvoicePayments } = taiApiHelpers();
+  const shipment = await getDetailedShipmentForInvoiceSync(Number(shipmentId));
 
   const companyId = shipment.companyId;
+  const frInvoicesIds = shipment.invoices;
+  const transactions = shipment.transactions;
 
-  const [taiInvoices, invoicePayments, frInvoices] = await Promise.all([
-    getTaiShipmentInvoices(shipment.shipmentId),
-    getTaiInvoicePayments(shipment.shipmentId),
-    getInvoicesByShipmentId(shipment.shipmentId),
-  ]);
+  logger.info(`<runInvoicesAndPaymentsSync> ${shipmentId} - detailed shipment:`, {
+    shipment,
+  });
 
-  if (!frInvoices?.length || !companyId) {
+  if (!shipment || !companyId) {
     return;
   }
 
-  const transactions = shipment.transactions;
-  const extraChargesItems = shipment.extraCharges;
-  const activeExtraCharges = extraChargesItems.filter((item: any) => item.status === 'Pending');
+  if (!shipment.invoices?.length) {
+    logger.info(`<runInvoicesAndPaymentsSync> ${shipmentId} - not found any shipment invoices`);
+    return;
+  }
+
+  const [taiInvoices, invoicePayments] = await Promise.all([
+    getTaiShipmentInvoices(shipment.shipmentId),
+    getTaiInvoicePayments(shipment.shipmentId),
+  ]);
+
+  syncInvoices({
+    taiInvoices,
+    frInvoicesIds,
+    shipmentId: shipment.shipmentId,
+    companyId,
+  });
+
+  const invoicesTotalAmount = taiInvoices.reduce((acc: number, invoice: any) => {
+    return acc + invoice.totalAmount;
+  }, 0);
+
+  if (shipment.totalSell !== invoicesTotalAmount && !isRunFromShipmentUpdate) {
+    logger.info(
+      `<runInvoicesAndPaymentsSync> ${shipmentId} - total amount is not equal to tai invoices`,
+      {
+        shipmentTotalSell: shipment.totalSell,
+        invoicesTotalAmount,
+      },
+    );
+    await updateInternalShipment(shipmentId);
+    return;
+  }
 
   await syncTaiPaymentWhichNotExistInFR(
     invoicePayments,
     transactions,
-    activeExtraCharges,
     shipment.shipmentId,
     companyId,
   );
+};
 
+const syncInvoices = async ({
+  taiInvoices,
+  frInvoicesIds,
+  shipmentId,
+  companyId,
+}: {
+  taiInvoices: TaiInvoice[];
+  frInvoicesIds: { invoiceId: number }[];
+  shipmentId: number;
+  companyId: string;
+}): Promise<void> => {
   try {
-    Promise.all([taiInvoices.map((invoice: any) => updateInvoiceData(invoice.invoiceId))]);
+    await Promise.all([taiInvoices.map((invoice: any) => updateInvoiceData(invoice.invoiceId))]);
   } catch (error: any) {
-    logger.error('updateInvoices error', error);
+    logger.error(`<runInvoicesAndPaymentsSync> ${shipmentId} error`, error);
   }
 
-  const invoicesToDelete = frInvoices.filter((frInvoice: any) => {
+  const invoicesToDelete = frInvoicesIds.filter((frInvoice: any) => {
     return !taiInvoices.find((taiInvoices: any) => taiInvoices.invoiceId === frInvoice.invoiceId);
   });
 
@@ -277,16 +319,17 @@ export const runInvoicesSync = async (shipment: {
     return;
   }
 
-  Promise.all(
+  await Promise.all(
     invoicesToDelete.map((invoice: any) =>
       db.delete(invoices).where(eq(invoices.invoiceId, invoice.invoiceId)),
     ),
-  ).then(async () => {
-    deleteAllShipmentPriceLineItems(shipment.shipmentId);
+  );
 
-    const { sendWarningEmail } = sendEmailHelpers();
+  deleteAllShipmentPriceLineItems(shipmentId);
 
-    const description = `
+  const { sendWarningEmail } = sendEmailHelpers();
+
+  const description = `
   System identified a deleted invoice during invoice data synchronization.
   <br>
   Company id: ${companyId},
@@ -295,14 +338,16 @@ export const runInvoicesSync = async (shipment: {
   <br>
   <code>${JSON.stringify(invoicesToDelete)}</code>`;
 
-    const emailsToSent = process.env.NEXT_PRIVATE_DEV_TEAM_EMAILS || '';
+  const emailsToSent = process.env.NEXT_PRIVATE_DEV_TEAM_EMAILS || '';
 
-    await sendWarningEmail(description, emailsToSent);
+  await sendWarningEmail(description, emailsToSent);
 
-    logger.warn('Deleted invoice during invoice data synchronization', {
+  logger.warn(
+    `<runInvoicesAndPaymentsSync> ${shipmentId} - deleted invoice during invoice data synchronization`,
+    {
       description,
-    });
-  });
+    },
+  );
 };
 
 /**
@@ -329,17 +374,19 @@ const makeExtraChargePaid = async (invoiceId: number) => {
 const syncTaiPaymentWhichNotExistInFR = async (
   invoicePayments: Array<any>,
   transactions: ShipmentTransaction[],
-  activeExtraCharges: ExtraCharge[],
   shipmentId: number,
   companyId: string,
 ) => {
+  const activeExtraCharges = await getActiveExtraChargesByShipmentId(shipmentId);
+
   logger.info('Sync Tai payment which not exist in FR', {
     invoicePayments,
     transactions,
-    activeExtraCharges,
     shipmentId,
     companyId,
+    activeExtraCharges,
   });
+
   const paymentsToCreate = invoicePayments.filter((payment) => {
     const transaction = transactions.find((transaction: any) => {
       const transactionId = cleanAndLimitTransactionId(transaction.transactionId);
@@ -538,8 +585,8 @@ export const getShipmentsListWithCorrectPaymentStatuses = (
         shipment.status === shipmentStatuses.pendingCancellation
           ? shipmentStatuses.pendingCancellation
           : shipment.taiStatus
-          ? shipment.taiStatus
-          : shipment.status,
+            ? shipment.taiStatus
+            : shipment.status,
 
       paymentStatus: shipment.paymentStatus
         ? shipment.paymentStatus
@@ -568,30 +615,35 @@ export const sendDwollaTransactionEmail = async (
   const transaction = transactions[0];
   sendDwollaPaymentEmail(userData, transaction, shipmentId);
 };
-
+interface DetailedShipmentForInvoiceSync extends Shipment {
+  transactions: ShipmentTransaction[];
+  invoices: {
+    invoiceId: number;
+  }[];
+}
 /**
  * Get detailed shipment information for invoice synchronization.
  * @param {number} shipmentId - The ID of the shipment.
  * @returns {Promise<any>} - The detailed shipment information.
  */
-export const getDetailedShipmentForInvoiceSync = async (shipmentId: number): Promise<any> => {
-  return await db.query.shipments.findFirst({
-    with: {
-      extraCharges: {
-        columns: {
-          id: true,
-          additionalCharge: true,
-          status: true,
-          type: true,
-          createdFromBackOfficeShipmentCreation: true,
-          invoiceId: true,
+export const getDetailedShipmentForInvoiceSync = async (
+  shipmentId: number,
+): Promise<DetailedShipmentForInvoiceSync | undefined> => {
+  try {
+    return await db.query.shipments.findFirst({
+      with: {
+        transactions: true,
+        invoices: {
+          columns: {
+            invoiceId: true,
+          },
         },
-        where: eq(extraCharges.status, 'Pending'),
       },
-      transactions: true,
-    },
-    where: eq(shipments.shipmentId, shipmentId),
-  });
+      where: eq(shipments.shipmentId, shipmentId),
+    });
+  } catch (error) {
+    logger.error(`<getDetailedShipmentForInvoiceSync> ${shipmentId} error`, error);
+  }
 };
 
 /**

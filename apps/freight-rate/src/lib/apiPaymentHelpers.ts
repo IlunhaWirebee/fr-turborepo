@@ -2,12 +2,11 @@ import { taiApiHelpers } from './taiApiHelpers';
 import {
   extraCharges,
   invoices,
-  shipments,
   ShipmentTransaction,
   shipmentTransactions,
 } from '@/server/db/schema';
 import { and, eq } from 'drizzle-orm';
-import { TaiInvoice } from '@/@types/Shipments';
+import { ShipmentPaymentStatuses, TaiInvoice } from '@/@types/Shipments';
 import { db } from '@/server/db';
 import { cleanAndLimitTransactionId, roundToTwoDigitsAfterComma } from './helpers';
 import { logger } from './services/logsApiProvider';
@@ -16,6 +15,7 @@ import { StripePaymentTypes } from '@/@types/Payments';
 import { StripeTransactionStatuses } from '@/constants/stripe';
 import { shipmentPaymentStatuses } from '@/components/Dashboard/Shipments/ShipmentsStatus';
 import { getAllShipmentTransactionsNotAddedToInvoiceByShipmentId } from '@/lib/api-helpers/shipmentTransactions';
+import { updateShipmentPaymentStatusByShipmentId } from '@/lib/api-helpers/shipments';
 
 /**
  * Initializes transactions in a TAI invoice by processing a list of shipment transactions.
@@ -252,7 +252,7 @@ export const syncTransactionsWithTaiInvoices = async (transaction: ShipmentTrans
         .where(
           and(
             eq(extraCharges.shipmentId, shipmentId as number),
-            eq(extraCharges.status, 'Pending'),
+            eq(extraCharges.status, ShipmentPaymentStatuses.PENDING),
           ),
         ),
       getTaiShipmentInvoices(shipmentId as number),
@@ -273,19 +273,17 @@ export const syncTransactionsWithTaiInvoices = async (transaction: ShipmentTrans
     activeExtraCharges.length > 1
       ? shipmentPaymentStatuses.awaiting_payment
       : shipmentHavePendingTransaction
-      ? shipmentPaymentStatuses.pending
-      : shipmentPaymentStatuses.paid;
+        ? shipmentPaymentStatuses.pending
+        : shipmentPaymentStatuses.paid;
 
   logger.info(
     `<syncTransactionsWithTaiInvoices> - update shipmentPaymentStatus to - ${shipmentPaymentStatus}`,
   );
 
-  await db
-    .update(shipments)
-    .set({
-      paymentStatus: shipmentPaymentStatus,
-    })
-    .where(eq(shipments.shipmentId, shipmentId as number));
+  await updateShipmentPaymentStatusByShipmentId({
+    shipmentId: shipmentId,
+    paymentStatus: shipmentPaymentStatus,
+  });
 
   logger.info('<syncTransactionsWithTaiInvoices> - shipmentInvoices:', shipmentInvoices);
 
