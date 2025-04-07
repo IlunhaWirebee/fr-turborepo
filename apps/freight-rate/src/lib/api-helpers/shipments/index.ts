@@ -470,7 +470,7 @@ const syncTaiDeletedPaymentsWithFR = async ({
     );
   }
 
-  const frPayments = frPaymentsFromTai.filter(
+  const frPayments = transactions.filter(
     (transaction: ShipmentTransaction) => !transaction.isPaymentFromTai,
   );
 
