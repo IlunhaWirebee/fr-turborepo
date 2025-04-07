@@ -45,7 +45,7 @@ export const initExtraChargeAfterInvoiceLogic = async (
 
   const { getAuth0Token, getUserByStaffId } = authHelpers();
 
-  const { shipmentId } = currentShipment;
+  const { shipmentId, staffId } = currentShipment;
 
   await updateShipmentPaymentStatusByShipmentId({
     shipmentId,
@@ -54,8 +54,8 @@ export const initExtraChargeAfterInvoiceLogic = async (
 
   const tokenResponse = await getAuth0Token();
   const { access_token } = tokenResponse.data;
-  const userResponse = await getUserByStaffId(currentShipment[0].staffId, access_token);
-  const { staffId, customerId } = userResponse[0]?.user_metadata;
+  const userResponse = await getUserByStaffId(parseInt(staffId), access_token);
+  const { customerId } = userResponse[0]?.user_metadata;
   const { user_id } = userResponse[0];
 
   const extraChargesBody = {
@@ -78,14 +78,14 @@ export const initExtraChargeAfterInvoiceLogic = async (
 
   await sendEmailToCustomer(
     invoiceBody.shipmentId,
-    currentShipment[0],
+    currentShipment,
     additionalCharge,
     userResponse,
     insertId,
   );
   logger.info(`Send additional charge email to customer ${userResponse[0].email}`, {
     shipmentId: invoiceBody.shipmentId,
-    currentShipment: currentShipment[0],
+    currentShipment: currentShipment,
     additionalCharge,
     userResponse: userResponse[0],
     insertId,
