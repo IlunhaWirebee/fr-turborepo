@@ -1,12 +1,7 @@
 import { taiApiHelpers } from './taiApiHelpers';
-import {
-  extraCharges,
-  invoices,
-  ShipmentTransaction,
-  shipmentTransactions,
-} from '@/server/db/schema';
-import { and, eq } from 'drizzle-orm';
-import { ShipmentPaymentStatuses, TaiInvoice } from '@/@types/Shipments';
+import { invoices, ShipmentTransaction, shipmentTransactions } from '@/server/db/schema';
+import { eq } from 'drizzle-orm';
+import { TaiInvoice } from '@/@types/Shipments';
 import { db } from '@/server/db';
 import { cleanAndLimitTransactionId, roundToTwoDigitsAfterComma } from './helpers';
 import { logger } from './services/logsApiProvider';
@@ -16,6 +11,7 @@ import { StripeTransactionStatuses } from '@/constants/stripe';
 import { shipmentPaymentStatuses } from '@/components/Dashboard/Shipments/ShipmentsStatus';
 import { getAllShipmentTransactionsNotAddedToInvoiceByShipmentId } from '@/lib/api-helpers/shipmentTransactions';
 import { updateShipmentPaymentStatusByShipmentId } from '@/lib/api-helpers/shipments';
+import { getActiveExtraChargesByShipmentId } from '@/lib/api-helpers/extraCharges';
 
 /**
  * Initializes transactions in a TAI invoice by processing a list of shipment transactions.
@@ -250,59 +246,33 @@ const getTaiPaymentType = (paymentMethod: string | null) => {
 };
 
 /**
- * Initializes a transaction in TAI invoices.
+ * Initializes all shipment transactions in TAI invoices.
  *
- * @param {ShipmentTransaction} transaction - The shipment transaction to initialize.
+ * @param {number} shipmentId - The shipment ID.
  * @returns {Promise<void>} A promise that resolves when the transaction is initialized.
  *
  * @example
- * const transaction = {
- *   shipmentId: 123,
- *   status: 'Completed',
- *   totalRefunded: false,
- *   transactionId: 'txn_123',
- * };
- * await syncTransactionsWithTaiInvoices(transaction);
+
+ * await syncTransactionsWithTaiInvoices(123456);
  *
- * @throws {Error} If there is an issue with the database or API calls.
  *
  * @description
  * This function initializes a transaction in TAI invoices by performing the following steps:
  * 1. Logs the transaction details.
- * 2. Checks if the transaction status is pending or refunded and returns early if true.
- * 3. Fetches active extra charges, shipment invoices, and shipment transactions not added to the invoice.
- * 4. Determines the shipment payment status based on the fetched data.
- * 5. Updates the shipment payment status in the database.
- * 6. Iterates over the shipment invoices and initializes transactions in TAI invoices if applicable.
+ * 2. Fetches active extra charges, shipment invoices, and shipment transactions not added to the invoice.
+ * 3. Determines the shipment payment status based on the fetched data.
+ * 4. Updates the shipment payment status in the database.
+ * 5. Iterates over the shipment invoices and initializes transactions in TAI invoices if applicable.
  *
  * @eslint-disable-next-line no-console
  */
-export const syncTransactionsWithTaiInvoices = async (transaction: ShipmentTransaction) => {
-  const { shipmentId } = transaction;
-
-  logger.info('<syncTransactionsWithTaiInvoices> - transaction:', transaction);
-
-  if (
-    transaction.status === StripeTransactionStatuses.Pending ||
-    transaction.totalRefunded ||
-    transaction.status === StripeTransactionStatuses.Failed
-  ) {
-    logger.warn('<syncTransactionsWithTaiInvoices> - transaction is pending, refunded or failed');
-    return;
-  }
+export const syncTransactionsWithTaiInvoices = async (shipmentId: number) => {
+  logger.info(`<syncTransactionsWithTaiInvoices> - ${shipmentId}`);
 
   const { getTaiShipmentInvoices } = taiApiHelpers();
   const [activeExtraCharges, shipmentInvoices, shipmentTransactionsNotAddedToInvoice] =
     await Promise.all([
-      db
-        .select()
-        .from(extraCharges)
-        .where(
-          and(
-            eq(extraCharges.shipmentId, shipmentId as number),
-            eq(extraCharges.status, ShipmentPaymentStatuses.PENDING),
-          ),
-        ),
+      getActiveExtraChargesByShipmentId(shipmentId),
       getTaiShipmentInvoices(shipmentId as number),
       getAllShipmentTransactionsNotAddedToInvoiceByShipmentId({
         shipmentId: shipmentId,

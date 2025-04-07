@@ -99,7 +99,7 @@ const initDwollaWebhookLogic = async (topic, _links) => {
         return;
       }
       const transaction = currentTransaction[0];
-      await syncTransactionsWithTaiInvoices(transaction);
+      await syncTransactionsWithTaiInvoices(transaction.shipmentId);
     }
     if (failedTransactionStauses.includes(topic)) {
       logger.flush();

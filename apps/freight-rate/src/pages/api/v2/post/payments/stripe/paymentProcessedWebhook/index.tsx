@@ -97,7 +97,7 @@ const handleSucceededPaymentWebhook = async (payload: any) => {
       });
     }
 
-    await syncTransactionsWithTaiInvoices(shipmentTransaction);
+    await syncTransactionsWithTaiInvoices(shipmentId);
   } catch (error: any) {
     logger.error('<handleSucceededPaymentWebhook> stripe succeeded payment webhook error', error);
   }

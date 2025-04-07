@@ -2,8 +2,7 @@ import {
   shipmentPaymentStatuses,
   shipmentStatuses,
 } from '@/components/Dashboard/Shipments/ShipmentsStatus';
-import { authHelpers } from '../../authHelpers';
-import { cleanAndLimitTransactionId, roundToTwoDigitsAfterComma } from '../../helpers';
+
 import { db } from '@/server/db';
 import {
   invoices,
@@ -15,15 +14,14 @@ import {
 } from '@/server/db/schema';
 import { and, eq, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
 import { TaiShipmentResponse } from '@/@types/TAI';
-import { sendEmailHelpers } from '../../sendEmail/sendEmailHelpers';
+
 import { ExtraChargeEmailBody } from '@/@types/EmailTemplates';
-import { taiApiHelpers } from '../../taiApiHelpers';
-import { updateInvoiceData } from '../../apiPaymentHelpers';
+
 import axios from 'axios';
 import { FIRST_PICKUP, LAST_DROP } from '@/constants/dashboard';
-import { logger } from '../../services/logsApiProvider';
+
 import { Auth0_TokenUserData } from '@/@types/main';
-import { apiHelpers } from '../../apiHelpers';
+
 import { StripePaymentIntentStatuses } from '@/@types/Payments';
 import {
   cancelStripePaymentIntent,
@@ -52,6 +50,13 @@ import {
   deleteFRTransaction,
   unassignTransactionFromInvoiceById,
 } from '@/lib/api-helpers/shipmentTransactions';
+import { authHelpers } from '@/lib/authHelpers';
+import { cleanAndLimitTransactionId, roundToTwoDigitsAfterComma } from '@/lib/helpers';
+import { logger } from '@/lib/services/logsApiProvider';
+import { sendEmailHelpers } from '@/lib/sendEmail/sendEmailHelpers';
+import { taiApiHelpers } from '@/lib/taiApiHelpers';
+import { syncTransactionsWithTaiInvoices, updateInvoiceData } from '@/lib/apiPaymentHelpers';
+import { apiHelpers } from '@/lib/apiHelpers';
 
 export const shipmentStatusesToChange = [shipmentStatuses.booked];
 export const afterInvoiceStatuses = [
@@ -316,6 +321,8 @@ export const runInvoicesAndPaymentsSync = async (
     invoicePayments,
     shipmentId: shipment.shipmentId,
   });
+
+  await syncTransactionsWithTaiInvoices(shipmentId);
 };
 
 const syncInvoices = async ({
