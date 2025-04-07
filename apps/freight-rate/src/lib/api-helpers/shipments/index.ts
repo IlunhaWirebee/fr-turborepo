@@ -519,7 +519,7 @@ const createFRTransactions = async (
 ) => {
   const transactions = paymentsToCreate.map((payment) => {
     const shipmentInvoicePaymentLineItemId = payment.lineItems.find((lineItem) => {
-      lineItem.shipmentId === shipmentId;
+      return lineItem.shipmentId === shipmentId;
     })?.invoicePaymentLineItemId;
 
     return {
