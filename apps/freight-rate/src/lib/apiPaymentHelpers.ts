@@ -1,20 +1,17 @@
 import { taiApiHelpers } from './taiApiHelpers';
-import {
-  extraCharges,
-  invoices,
-  shipments,
-  ShipmentTransaction,
-  shipmentTransactions,
-} from '@/server/db/schema';
-import { and, eq, inArray, isNull, not, or } from 'drizzle-orm';
+import { invoices, ShipmentTransaction, shipmentTransactions } from '@/server/db/schema';
+import { eq } from 'drizzle-orm';
 import { TaiInvoice } from '@/@types/Shipments';
 import { db } from '@/server/db';
 import { cleanAndLimitTransactionId, roundToTwoDigitsAfterComma } from './helpers';
 import { logger } from './services/logsApiProvider';
-import { DWOLLA_PROCESSED_STATUS, excludedStatuses } from '@/constants/dwolla';
+import { DWOLLA_PROCESSED_STATUS } from '@/constants/dwolla';
 import { StripePaymentTypes } from '@/@types/Payments';
 import { StripeTransactionStatuses } from '@/constants/stripe';
 import { shipmentPaymentStatuses } from '@/components/Dashboard/Shipments/ShipmentsStatus';
+import { getAllShipmentTransactionsNotAddedToInvoiceByShipmentId } from '@/lib/api-helpers/shipmentTransactions';
+import { updateShipmentPaymentStatusByShipmentId } from '@/lib/api-helpers/shipments';
+import { getActiveExtraChargesByShipmentId } from '@/lib/api-helpers/extraCharges';
 
 /**
  * Initializes transactions in a TAI invoice by processing a list of shipment transactions.
@@ -90,7 +87,8 @@ export async function initTransactionsInTaiInvoice(
       if (
         currentTransaction.status === StripeTransactionStatuses.Pending ||
         currentTransaction.totalRefunded ||
-        currentTransaction.status === StripeTransactionStatuses.Failed
+        currentTransaction.status === StripeTransactionStatuses.Failed ||
+        !!currentTransaction.refundedTransactionInternalId
       ) {
         logger.warn('<initTransactionsInTaiInvoice> - transaction is pending, refunded or failed');
         return;
@@ -139,6 +137,15 @@ export async function initTransactionsInTaiInvoice(
         transactionId,
         paymentType,
       );
+      const taiInvoicePaymentLineItemId = await getTaiInvoicePaymentLineItemId({
+        shipmentId: invoiceBody.shipmentId,
+        checkRef: transactionId,
+      });
+      if (!taiInvoicePaymentLineItemId) {
+        logger.warn(
+          `<initTransactionsInTaiInvoice> - taiInvoicePaymentLineItemId not found, shipment id = ${invoiceBody.shipmentId}`,
+        );
+      }
       const totalAmountApplied = roundToTwoDigitsAfterComma(insertedAmount + amountToInsert);
       const isTransactionFullyInserted = totalAmountApplied === currentTransaction.totalAmount;
 
@@ -147,6 +154,7 @@ export async function initTransactionsInTaiInvoice(
         .set({
           isAddedToTaiInvoice: isTransactionFullyInserted,
           totalAmountAppliedToInvoice: totalAmountApplied,
+          taiInvoicePaymentLineItemId,
         })
         .where(eq(shipmentTransactions.id, transaction.id));
 
@@ -160,6 +168,44 @@ export async function initTransactionsInTaiInvoice(
   }, Promise.resolve());
   const isInvoiceFullyPaid = maxAppliedAmount <= 0;
   await updateInvoiceData(invoiceBody.invoiceId, isInvoiceFullyPaid);
+}
+
+/**
+ * Retrieves the invoice payment line item ID for a specific shipment and check reference.
+ *
+ * @param {Object} params - The parameters for retrieving the line item ID.
+ * @param {number} params.shipmentId - The ID of the shipment.
+ * @param {string} params.checkRef - The check reference to match.
+ * @returns {Promise<number | null>} A promise that resolves to the line item ID if found, or null if not found.
+ *
+ * @throws {Error} If there is an issue retrieving the invoice payments.
+ *
+ * @example
+ * ```typescript
+ * const lineItemId = await getTaiInvoicePaymentLineItemId({ shipmentId: 123, checkRef: 'ABC123' });
+ * if (lineItemId) {
+ *   console.log('Line Item ID:', lineItemId);
+ * } else {
+ *   console.log('Line Item not found.');
+ * }
+ * ```
+ * @async
+ */
+async function getTaiInvoicePaymentLineItemId({
+  shipmentId,
+  checkRef,
+}: {
+  shipmentId: number;
+  checkRef: string;
+}): Promise<number | null> {
+  const { getTaiInvoicePayments } = taiApiHelpers();
+  const invoicePayments = await getTaiInvoicePayments(shipmentId);
+  const payment = invoicePayments.find((payment) => payment.checkRef === checkRef);
+  if (!payment) {
+    return null;
+  }
+  return payment?.lineItems.find((lineItem) => lineItem.shipmentId === shipmentId)
+    ?.invoicePaymentLineItemId;
 }
 
 /**
@@ -200,78 +246,41 @@ const getTaiPaymentType = (paymentMethod: string | null) => {
 };
 
 /**
- * Initializes a transaction in TAI invoices.
+ * Initializes all shipment transactions in TAI invoices.
  *
- * @param {ShipmentTransaction} transaction - The shipment transaction to initialize.
+ * @param {number} shipmentId - The shipment ID.
  * @returns {Promise<void>} A promise that resolves when the transaction is initialized.
  *
  * @example
- * const transaction = {
- *   shipmentId: 123,
- *   status: 'Completed',
- *   totalRefunded: false,
- *   transactionId: 'txn_123',
- * };
- * await initTransactionInTaiInvoices(transaction);
+
+ * await syncTransactionsWithTaiInvoices(123456);
  *
- * @throws {Error} If there is an issue with the database or API calls.
  *
  * @description
  * This function initializes a transaction in TAI invoices by performing the following steps:
  * 1. Logs the transaction details.
- * 2. Checks if the transaction status is pending or refunded and returns early if true.
- * 3. Fetches active extra charges, shipment invoices, and shipment transactions not added to the invoice.
- * 4. Determines the shipment payment status based on the fetched data.
- * 5. Updates the shipment payment status in the database.
- * 6. Iterates over the shipment invoices and initializes transactions in TAI invoices if applicable.
+ * 2. Fetches active extra charges, shipment invoices, and shipment transactions not added to the invoice.
+ * 3. Determines the shipment payment status based on the fetched data.
+ * 4. Updates the shipment payment status in the database.
+ * 5. Iterates over the shipment invoices and initializes transactions in TAI invoices if applicable.
  *
  * @eslint-disable-next-line no-console
  */
-export const initTransactionInTaiInvoices = async (transaction: ShipmentTransaction) => {
-  const { shipmentId } = transaction;
-
-  logger.info('<initTransactionInTaiInvoices> - transaction:', transaction);
-
-  if (
-    transaction.status === StripeTransactionStatuses.Pending ||
-    transaction.totalRefunded ||
-    transaction.status === StripeTransactionStatuses.Failed
-  ) {
-    logger.warn('<initTransactionInTaiInvoices> - transaction is pending, refunded or failed');
-    return;
-  }
+export const syncTransactionsWithTaiInvoices = async (shipmentId: number) => {
+  logger.info(`<syncTransactionsWithTaiInvoices> - ${shipmentId}`);
 
   const { getTaiShipmentInvoices } = taiApiHelpers();
   const [activeExtraCharges, shipmentInvoices, shipmentTransactionsNotAddedToInvoice] =
     await Promise.all([
-      db
-        .select()
-        .from(extraCharges)
-        .where(
-          and(
-            eq(extraCharges.shipmentId, shipmentId as number),
-            eq(extraCharges.status, 'Pending'),
-          ),
-        ),
+      getActiveExtraChargesByShipmentId(shipmentId),
       getTaiShipmentInvoices(shipmentId as number),
-      db
-        .select()
-        .from(shipmentTransactions)
-        .where(
-          and(
-            eq(shipmentTransactions.shipmentId, shipmentId as number),
-            eq(shipmentTransactions.isAddedToTaiInvoice, false),
-            eq(shipmentTransactions.transactionId, transaction.transactionId),
-            or(
-              isNull(shipmentTransactions.status),
-              not(inArray(shipmentTransactions.status, excludedStatuses)),
-            ),
-          ),
-        ),
+      getAllShipmentTransactionsNotAddedToInvoiceByShipmentId({
+        shipmentId: shipmentId,
+      }),
     ]);
 
   logger.info(
-    '<initTransactionInTaiInvoices> - shipmentTransactionsNotAddedToInvoice:',
+    '<syncTransactionsWithTaiInvoices> - shipmentTransactionsNotAddedToInvoice:',
     shipmentTransactionsNotAddedToInvoice,
   );
 
@@ -282,28 +291,26 @@ export const initTransactionInTaiInvoices = async (transaction: ShipmentTransact
     activeExtraCharges.length > 1
       ? shipmentPaymentStatuses.awaiting_payment
       : shipmentHavePendingTransaction
-      ? shipmentPaymentStatuses.pending
-      : shipmentPaymentStatuses.paid;
+        ? shipmentPaymentStatuses.pending
+        : shipmentPaymentStatuses.paid;
 
   logger.info(
-    `<initTransactionInTaiInvoices> - update shipmentPaymentStatus to - ${shipmentPaymentStatus}`,
+    `<syncTransactionsWithTaiInvoices> - update shipmentPaymentStatus to - ${shipmentPaymentStatus}`,
   );
 
-  await db
-    .update(shipments)
-    .set({
-      paymentStatus: shipmentPaymentStatus,
-    })
-    .where(eq(shipments.shipmentId, shipmentId as number));
+  await updateShipmentPaymentStatusByShipmentId({
+    shipmentId: shipmentId,
+    paymentStatus: shipmentPaymentStatus,
+  });
 
-  logger.info('<initTransactionInTaiInvoices> - shipmentInvoices:', shipmentInvoices);
+  logger.info('<syncTransactionsWithTaiInvoices> - shipmentInvoices:', shipmentInvoices);
 
   await shipmentInvoices.reduce(async (accPromise, invoice) => {
     return accPromise.then(async () => {
       if (invoice.totalAmount === invoice.totalAmountApplied) {
         return;
       }
-      logger.info('<initTransactionInTaiInvoices> - invoice.totalAmount', {
+      logger.info('<syncTransactionsWithTaiInvoices> - invoice.totalAmount', {
         totalAmount: invoice.totalAmount,
         totalAmountApplied: invoice.totalAmountApplied,
       });

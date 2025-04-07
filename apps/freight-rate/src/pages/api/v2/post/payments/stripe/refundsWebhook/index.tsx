@@ -6,6 +6,7 @@ import stripeInstance from 'stripe';
 import { shipmentPaymentStatuses } from '@/components/Dashboard/Shipments/ShipmentsStatus';
 import { logger } from '@/lib/services/logsApiProvider';
 import { updateShipmentPaymentStatusByShipmentId } from '@/lib/api-helpers/shipments';
+import { StripeTransactionStatuses } from '@/constants/stripe';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   if (req.method !== 'POST') {
@@ -64,12 +65,12 @@ const handleStripeRefundWebhook = async (payload: any) => {
     const shipmentId = shipmentTransaction.shipmentId as number;
 
     // insert a new transaction with the refunded amount
-    await db.insert(shipmentTransactions).values({
+    const { insertId } = await db.insert(shipmentTransactions).values({
       companyId: shipmentTransaction.companyId,
       shipmentId: shipmentTransaction.shipmentId,
       stripeCustomerId: shipmentTransaction.stripeCustomerId,
       method: shipmentTransaction.method,
-      status: shipmentTransaction.status,
+      status: StripeTransactionStatuses.Refunded,
       lastFour: shipmentTransaction.lastFour,
       cardType: shipmentTransaction.cardType,
       expMonth: shipmentTransaction.expMonth,
@@ -82,6 +83,13 @@ const handleStripeRefundWebhook = async (payload: any) => {
       transactionId: refundedTransactionId,
       transactionDate: new Date().toISOString(),
     });
+
+    await db
+      .update(shipmentTransactions)
+      .set({
+        refundedTransactionInternalId: insertId,
+      })
+      .where(eq(shipmentTransactions.id, shipmentTransaction.id));
 
     if (totalRefunded < shipmentTransaction.totalAmount) {
       logger.info(`Init partially refund logic for shipment ${shipmentId}`);

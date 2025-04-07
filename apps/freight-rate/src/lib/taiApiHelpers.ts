@@ -275,7 +275,7 @@ export const taiApiHelpers = () => {
     }
   };
   const getTaiInvoicePayments = async (
-    shipmentId: string,
+    shipmentId: number,
   ): Promise<TaiInvoicePaymentResponse[]> => {
     try {
       const response = await axios.get(

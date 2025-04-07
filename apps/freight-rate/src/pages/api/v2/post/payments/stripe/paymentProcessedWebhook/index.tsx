@@ -3,7 +3,7 @@ import stripeInstance from 'stripe';
 import { shipmentPaymentStatuses } from '@/components/Dashboard/Shipments/ShipmentsStatus';
 import { logger } from '@/lib/services/logsApiProvider';
 import { StripeTransactionStatuses } from '@/constants/stripe';
-import { initTransactionInTaiInvoices } from '@/lib/apiPaymentHelpers';
+import { syncTransactionsWithTaiInvoices } from '@/lib/apiPaymentHelpers';
 import {
   getShipmentTransactionByTransactionId,
   updateShipmentTransactionStatusByTransactionId,
@@ -97,7 +97,7 @@ const handleSucceededPaymentWebhook = async (payload: any) => {
       });
     }
 
-    await initTransactionInTaiInvoices(shipmentTransaction);
+    await syncTransactionsWithTaiInvoices(shipmentId);
   } catch (error: any) {
     logger.error('<handleSucceededPaymentWebhook> stripe succeeded payment webhook error', error);
   }

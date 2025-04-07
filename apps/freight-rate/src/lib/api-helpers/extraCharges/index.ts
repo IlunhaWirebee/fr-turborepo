@@ -8,12 +8,33 @@ interface CreateExtraCharge {
   companyId: string;
   additionalCharge: number;
   type: string;
+  staffId?: string;
+  auth0UserId?: string;
+  status?: string;
+  createdFromBackOfficeShipmentCreation?: boolean;
+  invoiceId?: number;
+  createdBeforeMainPayment?: boolean;
 }
 
-enum ExtraChargeStatus {
+export enum ExtraChargeStatus {
   Pending = 'Pending',
   Paid = 'Paid',
 }
+
+/**
+ * Create extra charge
+ * @param {CreateExtraCharge} values
+ * @returns Promise<string> - insertId
+ */
+export const createExtraCharge = async (values: CreateExtraCharge): Promise<string | undefined> => {
+  try {
+    const { insertId } = await db.insert(extraCharges).values(values).execute();
+    return insertId;
+  } catch (error) {
+    logger.error(`<createExtraCharge> error`, { values, error });
+    return;
+  }
+};
 
 /**
  * Get extra charges by shipment id
@@ -66,7 +87,7 @@ export const createExtraChargeForFailedTransaction = async (
       .insert(extraCharges)
       .values({
         ...values,
-        status: 'Pending',
+        status: ExtraChargeStatus.Pending,
         createdBasedOnFailedPayment: true,
       })
       .execute();
@@ -95,5 +116,74 @@ export const updateExtraChargeStatus = async (
   } catch (error) {
     logger.error(`<updateExtraChargeStatus> extra charge id - ${extraChargeId} error`, error);
     return;
+  }
+};
+
+/**
+ * Set invoice id to active extra charges by shipment id
+ * @param shipmentId number
+ * @param status string
+ * @returns Promise<void>
+ **/
+export const setInvoiceIdToActiveExtraCharges = async (shipmentId: number, invoiceId: number) => {
+  try {
+    await db
+      .update(extraCharges)
+      .set({ invoiceId: invoiceId })
+      .where(
+        and(
+          eq(extraCharges.shipmentId, shipmentId),
+          eq(extraCharges.status, ExtraChargeStatus.Pending),
+        ),
+      );
+  } catch (error: any) {
+    logger.error('Update active additional charges', error);
+  }
+};
+
+/**
+ * Enable extra charge by id (set status to pending)
+ * @param extraChargeId number
+ * @returns Promise<void>
+ **/
+export const enableExtraChargeById = async (extraChargeId: number) => {
+  try {
+    return await db
+      .update(extraCharges)
+      .set({ status: ExtraChargeStatus.Pending })
+      .where(eq(extraCharges.id, extraChargeId));
+  } catch (error) {
+    logger.error(`<enableExtraChargeById> ${extraChargeId} error`, { error });
+  }
+};
+
+/**
+ * Mark extra charges as paid for a given invoice ID.
+ * @param {number} invoiceId - The invoice ID.
+ * @returns {Promise<void>}
+ */
+export const makeExtraChargesPaidByInvoiceId = async (invoiceId: number) => {
+  try {
+    await db
+      .update(extraCharges)
+      .set({ status: ExtraChargeStatus.Paid })
+      .where(eq(extraCharges.invoiceId, invoiceId));
+  } catch (error) {
+    logger.error(`<makeExtraChargePaidByInvoiceId> invoice id - ${invoiceId} error`, error);
+  }
+};
+/**
+ * Mark extra charges as paid for a given shipment ID.
+ * @param {number} shipmentId - The shipment ID.
+ * @returns {Promise<void>}
+ */
+export const makeExtraChargesPaidByShipmentId = async (shipmentId: number) => {
+  try {
+    await db
+      .update(extraCharges)
+      .set({ status: ExtraChargeStatus.Paid })
+      .where(eq(extraCharges.shipmentId, shipmentId));
+  } catch (error) {
+    logger.error(`<makeExtraChargePaidByShipmentId> shipment id - ${shipmentId} error`, error);
   }
 };
