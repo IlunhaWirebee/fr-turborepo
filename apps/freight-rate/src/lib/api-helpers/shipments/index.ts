@@ -397,15 +397,14 @@ const makeExtraChargePaid = async (invoiceId: number) => {
 
 /**
  * Synchronize TAI payments that do not exist in FR.
- * @param {Array<any>} invoicePayments - The invoice payments from TAI.
- * @param {Array<any>} transactions - The transactions in FR.
- * @param {Array<any>} activeExtraCharges - The active extra charges in FR.
+ * @param { TaiInvoicePaymentResponse[]} invoicePayments - The invoice payments from TAI.
+ * @param {ShipmentTransaction[]} transactions - The transactions in FR.
  * @param {number} shipmentId - The shipment ID.
  * @param {string} companyId - The company ID.
  * @returns {Promise<void>}
  */
 const syncTaiPaymentWhichNotExistInFR = async (
-  invoicePayments: Array<any>,
+  invoicePayments: TaiInvoicePaymentResponse[],
   transactions: ShipmentTransaction[],
   shipmentId: number,
   companyId: string,
@@ -514,11 +513,15 @@ const syncTaiPaymentWhichNotExistInFR = async (
  * @returns {Promise<void>}
  */
 const createFRTransactions = async (
-  paymentsToCreate: Array<any>,
+  paymentsToCreate: TaiInvoicePaymentResponse[],
   shipmentId: number,
   companyId: string,
 ) => {
   const transactions = paymentsToCreate.map((payment) => {
+    const shipmentInvoicePaymentLineItemId = payment.lineItems.find((lineItem) => {
+      lineItem.shipmentId === shipmentId;
+    })?.invoicePaymentLineItemId;
+
     return {
       companyId: companyId,
       shipmentId: shipmentId,
@@ -530,6 +533,7 @@ const createFRTransactions = async (
       isPaymentFromTai: true,
       transactionDate: new Date(payment.checkDate).toISOString(),
       invoicePaymentId: payment.invoicePaymentId,
+      taiInvoicePaymentLineItemId: shipmentInvoicePaymentLineItemId,
     };
   });
   await db.insert(shipmentTransactions).values(transactions);
