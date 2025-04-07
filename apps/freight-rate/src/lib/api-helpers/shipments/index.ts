@@ -31,7 +31,12 @@ import {
   createStripeRefund,
   getStripeChargeInfo,
 } from '@/lib/api-helpers/stripe';
-import { ShipmentExtraChargeTypes, ShipmentPaymentStatuses, TaiInvoice } from '@/@types/Shipments';
+import {
+  ShipmentExtraChargeTypes,
+  ShipmentPaymentStatuses,
+  TaiInvoice,
+  TaiInvoicePaymentResponse,
+} from '@/@types/Shipments';
 import { updateInternalShipment } from '@/lib/api-helpers/invoices/invoiceWebhook';
 import { getActiveExtraChargesByShipmentId } from '@/lib/api-helpers/extraCharges';
 import { initInvoiceCreationLogic } from '@/lib/api-helpers/invoices';
@@ -293,6 +298,28 @@ export const runInvoicesAndPaymentsSync = async (
     shipment.shipmentId,
     companyId,
   );
+
+  // verify payment which was already applied from fr to tai as not deleted
+  // case 1 - payment was created in tai and applied into fr
+  // case 2 - payment was created in fr and applied into tai invoice
+  // to do so we compare tai payments with fr payments by invoice payment line item id
+  // sync fr payments in tai
+
+  // case 1 - payment was created in tai and applied into fr
+  const frPaymentsFromTai = transactions.filter((transaction: ShipmentTransaction) => {
+    return transaction.isPaymentFromTai;
+  });
+  frPaymentsFromTai.forEach((transaction: ShipmentTransaction) => {
+    const taiPayment = invoicePayments.find((payment: TaiInvoicePaymentResponse) => {
+      return (
+        transaction.transactionId === payment.checkRef &&
+        transaction.totalAmount ===
+          payment.lineItems.reduce((acc: number, item: any) => {
+            return acc + item.amountApplied;
+          }, 0)
+      );
+    });
+  });
 };
 
 const syncInvoices = async ({
@@ -395,12 +422,15 @@ const syncTaiPaymentWhichNotExistInFR = async (
 
   const paymentsToCreate = invoicePayments.filter((payment) => {
     const transaction = transactions.find((transaction: any) => {
-      const transactionId = cleanAndLimitTransactionId(transaction.transactionId);
+      const compareTransactionsResult = compareTaiAndFRTransactionsByTransactionId(
+        payment.checkRef,
+        transaction.transactionId,
+      );
       const total = payment.lineItems.reduce((acc: number, item: any) => {
         return acc + item.amountApplied;
       }, 0);
       return (
-        (transactionId === payment.checkRef && total === transaction.totalAmount) ||
+        (compareTransactionsResult && total === transaction.totalAmount) ||
         transaction.invoicePaymentId === payment.invoicePaymentId
       );
     });
@@ -795,3 +825,22 @@ export const updateShipmentPaymentStatusByShipmentId = async ({
     );
   }
 };
+
+/**
+ * Compare TAI and FR transactions by transaction ID.
+ * @param {string} taiTransactionId - The transaction ID from TAI.
+ * @param {string} frOriginalTransactionId - The original transaction ID from FR.
+ * @returns {boolean} - True if the transaction IDs match, false otherwise.
+ */
+export function compareTaiAndFRTransactionsByTransactionId(
+  taiTransactionId: string,
+  frOriginalTransactionId: string,
+): boolean {
+  const newFrTransactionId = cleanAndLimitTransactionId(frOriginalTransactionId);
+  const oldCleanedTransactionId = frOriginalTransactionId.slice(0, 18);
+  return (
+    newFrTransactionId === taiTransactionId ||
+    oldCleanedTransactionId === taiTransactionId ||
+    taiTransactionId === frOriginalTransactionId
+  );
+}

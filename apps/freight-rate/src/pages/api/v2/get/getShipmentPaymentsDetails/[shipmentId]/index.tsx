@@ -1,12 +1,14 @@
 import { apiHelpers } from '@/lib/apiHelpers';
-import { getShipmentPaymentStatusFromTransactions } from '@/lib/api-helpers/shipments';
+import {
+  getShipmentPaymentStatusFromTransactions,
+  runInvoicesAndPaymentsSync,
+} from '@/lib/api-helpers/shipments';
 import { db } from '@/server/db';
 import { shipments } from '@/server/db/schema';
 import { eq } from 'drizzle-orm';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
 import { DWOLLA_CANCELLED_STATUS, DWOLLA_FAILED_STATUS } from '@/constants/dwolla';
-import { updateInternalShipment } from '@/lib/api-helpers/invoices/invoiceWebhook';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   if (req.method !== 'GET') {
@@ -19,7 +21,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
 
     const { shipmentId } = req.query;
 
-    await updateInternalShipment(Number(shipmentId));
+    await runInvoicesAndPaymentsSync(parseInt(shipmentId as string), true);
 
     const updatedShipment = await db.query.shipments.findFirst({
       with: {
