@@ -534,6 +534,7 @@ export const extraCharges = mysqlTable(
     companyIdIndex: index('companyId_idx').on(extraCharges.companyId),
     shipmentIdIndex: index('shipmentId_idx').on(extraCharges.shipmentId),
     transactionIdIndex: index('transactionId_idx').on(extraCharges.transactionId),
+    invoiceIdIndex: index('invoiceId_idx').on(extraCharges.invoiceId),
   }),
 );
 

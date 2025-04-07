@@ -157,3 +157,37 @@ export const getAllShipmentTransactionsNotAddedToInvoiceByShipmentId = ({
     return;
   }
 };
+
+/**
+ * Delete a shipment transaction by transaction ID.
+ * @param {number} transactionId - The ID of the shipment transaction to delete.
+ * @returns {Promise<void>}
+ * */
+export const deleteFRTransaction = async (transactionId: number) => {
+  try {
+    await db.delete(shipmentTransactions).where(eq(shipmentTransactions.id, transactionId));
+  } catch (error: any) {
+    logger.error(`<deleteFRTransaction> transaction id - ${transactionId} error`, error);
+  }
+};
+
+/**
+ * Unassign transaction from invoice by id
+ * @param id number
+ * @returns {Promise<void>}
+ */
+export const unassignTransactionFromInvoiceById = async (id: number) => {
+  try {
+    await db
+      .update(shipmentTransactions)
+      .set({
+        taiInvoicePaymentLineItemId: null,
+        isPaymentFromTai: false,
+        totalAmountAppliedToInvoice: null,
+        isAddedToTaiInvoice: false,
+      })
+      .where(eq(shipmentTransactions.id, id));
+  } catch (error: any) {
+    logger.error(`<unassignTransactionFromInvoice> transaction id - ${id} error`, error);
+  }
+};

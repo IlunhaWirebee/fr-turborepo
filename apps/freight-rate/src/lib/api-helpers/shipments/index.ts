@@ -6,7 +6,6 @@ import { authHelpers } from '../../authHelpers';
 import { cleanAndLimitTransactionId, roundToTwoDigitsAfterComma } from '../../helpers';
 import { db } from '@/server/db';
 import {
-  extraCharges,
   invoices,
   Shipment,
   shipments,
@@ -38,8 +37,21 @@ import {
   TaiInvoicePaymentResponse,
 } from '@/@types/Shipments';
 import { updateInternalShipment } from '@/lib/api-helpers/invoices/invoiceWebhook';
-import { getActiveExtraChargesByShipmentId } from '@/lib/api-helpers/extraCharges';
+import {
+  createExtraCharge,
+  enableExtraChargeById,
+  ExtraChargeStatus,
+  getActiveExtraChargesByShipmentId,
+  getExtraChargesByShipmentId,
+  makeExtraChargesPaidByInvoiceId,
+  makeExtraChargesPaidByShipmentId,
+  updateExtraChargeStatus,
+} from '@/lib/api-helpers/extraCharges';
 import { initInvoiceCreationLogic } from '@/lib/api-helpers/invoices';
+import {
+  deleteFRTransaction,
+  unassignTransactionFromInvoiceById,
+} from '@/lib/api-helpers/shipmentTransactions';
 
 export const shipmentStatusesToChange = [shipmentStatuses.booked];
 export const afterInvoiceStatuses = [
@@ -143,7 +155,7 @@ export const initExtraChargeLogic = async (
     createdBeforeMainPayment: currentShipmentPaidAmount === 0 ? true : false,
   };
 
-  const { insertId } = await db.insert(extraCharges).values(extraChargesBody);
+  const insertId = await createExtraCharge(extraChargesBody);
 
   if (currentShipmentPaidAmount === 0) {
     return;
@@ -299,26 +311,10 @@ export const runInvoicesAndPaymentsSync = async (
     companyId,
   );
 
-  // verify payment which was already applied from fr to tai as not deleted
-  // case 1 - payment was created in tai and applied into fr
-  // case 2 - payment was created in fr and applied into tai invoice
-  // to do so we compare tai payments with fr payments by invoice payment line item id
-  // sync fr payments in tai
-
-  // case 1 - payment was created in tai and applied into fr
-  const frPaymentsFromTai = transactions.filter((transaction: ShipmentTransaction) => {
-    return transaction.isPaymentFromTai;
-  });
-  frPaymentsFromTai.forEach((transaction: ShipmentTransaction) => {
-    const taiPayment = invoicePayments.find((payment: TaiInvoicePaymentResponse) => {
-      return (
-        transaction.transactionId === payment.checkRef &&
-        transaction.totalAmount ===
-          payment.lineItems.reduce((acc: number, item: any) => {
-            return acc + item.amountApplied;
-          }, 0)
-      );
-    });
+  await syncTaiDeletedPaymentsWithFR({
+    transactions,
+    invoicePayments,
+    shipmentId: shipment.shipmentId,
   });
 };
 
@@ -384,15 +380,119 @@ const syncInvoices = async ({
 };
 
 /**
- * Mark extra charges as paid for a given invoice ID.
- * @param {number} invoiceId - The invoice ID.
+ * Synchronize TAI deleted payments with FR.
+ * @param {ShipmentTransaction[]} transactions - The transactions in FR.
+ * @param {TaiInvoicePaymentResponse[]} invoicePayments - The invoice payments from TAI.
+ * @param {number} shipmentId - The shipment ID.
  * @returns {Promise<void>}
- */
-const makeExtraChargePaid = async (invoiceId: number) => {
-  return await db
-    .update(extraCharges)
-    .set({ status: 'Paid' })
-    .where(eq(extraCharges.invoiceId, invoiceId));
+ * */
+const syncTaiDeletedPaymentsWithFR = async ({
+  transactions,
+  invoicePayments,
+  shipmentId,
+}: {
+  transactions: ShipmentTransaction[];
+  invoicePayments: TaiInvoicePaymentResponse[];
+  shipmentId: number;
+}) => {
+  const frPaymentsFromTai = transactions.filter(
+    (transaction: ShipmentTransaction) => transaction.isPaymentFromTai,
+  );
+
+  if (frPaymentsFromTai.length) {
+    await Promise.all(
+      frPaymentsFromTai.map(async (transaction: ShipmentTransaction) => {
+        const taiPayment = invoicePayments.find((payment: TaiInvoicePaymentResponse) => {
+          const invoicePaymentLineItemId = payment.lineItems.find(
+            (lineItem) => (lineItem.shipmentId = shipmentId),
+          )?.invoicePaymentLineItemId;
+
+          if (!invoicePaymentLineItemId) {
+            return false;
+          }
+
+          return transaction.taiInvoicePaymentLineItemId === invoicePaymentLineItemId;
+        });
+
+        if (taiPayment) {
+          return;
+        }
+        logger.info(
+          `<runInvoicesAndPaymentsSync> delete transaction: ${transaction.transactionId}`,
+          {
+            transaction,
+          },
+        );
+        await deleteFRTransaction(transaction.id);
+
+        if (transaction.extraChargeId) {
+          // make extra charge status as pending to show user that it requires payment
+          await enableExtraChargeById(transaction.taiInvoicePaymentLineItemId);
+
+          return;
+        }
+
+        const extraChargesBody = {
+          shipmentId,
+          companyId: transaction.companyId,
+          additionalCharge: transaction.totalAmount,
+          status: ShipmentPaymentStatuses.PENDING,
+          type: ShipmentExtraChargeTypes.AFTER_INVOICE,
+          createdFromBackOfficeShipmentCreation: false,
+          createdBeforeMainPayment: false,
+        };
+
+        const shipmentExtraCharges = await getExtraChargesByShipmentId(shipmentId);
+
+        const deletedTransactionExtraCharge = shipmentExtraCharges.find(
+          (charge) =>
+            charge.additionalCharge === transaction.totalAmount &&
+            charge.status === ExtraChargeStatus.Paid,
+        );
+
+        if (deletedTransactionExtraCharge) {
+          await updateExtraChargeStatus(
+            deletedTransactionExtraCharge.id,
+            ExtraChargeStatus.Pending,
+          );
+          return;
+        }
+
+        await createExtraCharge(extraChargesBody);
+      }),
+    );
+  }
+
+  const frPayments = frPaymentsFromTai.filter(
+    (transaction: ShipmentTransaction) => !transaction.isPaymentFromTai,
+  );
+
+  if (!frPayments.length) {
+    return;
+  }
+
+  await Promise.all(
+    frPayments.map(async (transaction: ShipmentTransaction) => {
+      const taiPayment = invoicePayments.find((payment: TaiInvoicePaymentResponse) => {
+        const invoicePaymentLineItemId = payment.lineItems.find(
+          (lineItem) => (lineItem.shipmentId = shipmentId),
+        )?.invoicePaymentLineItemId;
+
+        if (!invoicePaymentLineItemId) {
+          return false;
+        }
+
+        return transaction.taiInvoicePaymentLineItemId === invoicePaymentLineItemId;
+      });
+      if (taiPayment) {
+        return;
+      }
+      logger.info(`<runInvoicesAndPaymentsSync> delete transaction: ${transaction.transactionId}`, {
+        transaction,
+      });
+      await unassignTransactionFromInvoiceById(transaction.id);
+    }),
+  );
 };
 
 /**
@@ -468,10 +568,7 @@ const syncTaiPaymentWhichNotExistInFR = async (
   if (sumOfAllPaymentsToCreate === sumOfAllActiveExtraCharges) {
     await Promise.all([
       createFRTransactions(paymentsToCreate, shipmentId, companyId),
-      db
-        .update(extraCharges)
-        .set({ status: 'Paid' })
-        .where(eq(extraCharges.shipmentId, shipmentId)),
+      makeExtraChargesPaidByShipmentId(shipmentId),
       updateShipmentPaymentStatusByShipmentId({
         shipmentId,
         paymentStatus: shipmentPaymentStatuses.paid,
@@ -483,12 +580,13 @@ const syncTaiPaymentWhichNotExistInFR = async (
     await createFRTransactions(paymentsToCreate, shipmentId, companyId);
     await paymentsToCreate.reduce((accumulatorPromise, nextItem) => {
       return accumulatorPromise.then(() => {
-        const invoiceId = nextItem.lineItems[0].invoiceId;
+        const lineItem = nextItem.lineItems.find((lineItem) => lineItem.shipmentId === shipmentId);
+        const invoiceId = lineItem.invoiceId;
         const extraChargesToMakePaid = activeExtraCharges.filter(
           (charge: any) => charge.invoiceId === invoiceId,
         );
         if (extraChargesToMakePaid.length) {
-          return makeExtraChargePaid(invoiceId);
+          return makeExtraChargesPaidByInvoiceId(invoiceId);
         }
         return;
       });
