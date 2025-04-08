@@ -53,3 +53,5 @@ clientconfig.cjs
 
 # Nx
 .nx
+# Sentry Config File
+.env.sentry-build-plugin
