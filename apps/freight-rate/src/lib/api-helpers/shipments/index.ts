@@ -411,7 +411,7 @@ const syncTaiDeletedPaymentsWithFR = async ({
       frPaymentsFromTai.map(async (transaction: ShipmentTransaction) => {
         const taiPayment = invoicePayments.find((payment: TaiInvoicePaymentResponse) => {
           const invoicePaymentLineItemId = payment.lineItems.find(
-            (lineItem) => (lineItem.shipmentId = shipmentId),
+            (lineItem) => lineItem.shipmentId === shipmentId,
           )?.invoicePaymentLineItemId;
 
           if (!invoicePaymentLineItemId) {
@@ -482,7 +482,7 @@ const syncTaiDeletedPaymentsWithFR = async ({
     frPayments.map(async (transaction: ShipmentTransaction) => {
       const taiPayment = invoicePayments.find((payment: TaiInvoicePaymentResponse) => {
         const invoicePaymentLineItemId = payment.lineItems.find(
-          (lineItem) => (lineItem.shipmentId = shipmentId),
+          (lineItem) => lineItem.shipmentId === shipmentId,
         )?.invoicePaymentLineItemId;
 
         if (!invoicePaymentLineItemId) {
