@@ -336,7 +336,7 @@ export const updateShipmentFromTaiResponse = async ({
       .execute();
   } catch (error) {
     logger.error(
-      `<updateShipmentFromTaiWebhook> ${shipments.shipmentId} - error ${JSON.stringify(error)}`,
+      `<updateShipmentFromTaiWebhook> ${shipmentBody.shipmentId} - error ${JSON.stringify(error)}`,
     );
   }
 };
