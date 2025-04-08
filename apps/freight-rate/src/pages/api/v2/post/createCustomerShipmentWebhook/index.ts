@@ -141,14 +141,16 @@ async function createTaiShipmentInFR({
         .where(eq(shipments.shipmentId, shipmentBody.shipmentId));
 
       await updateShipmentStops(shipmentBody.shipmentId, shipmentBody.stops);
-
-      await createHubspotDeal({ shipment: shipmentBody, user });
+      if (!shipmentExist.hubspotDealId) {
+        await createHubspotDeal({ shipment: shipmentBody, user });
+      }
       return;
     }
 
     const { insertId } = await db
       .insert(shipments)
       .values({ ...body, initialTaiShipmentJson: shipmentBody });
+
     const filteredShipmentsDocuments = shipmentBody?.attachments
       ? shipmentBody.attachments.filter((attachment) =>
           allowedShipmentsDocuments.includes(attachment.attachmentType),

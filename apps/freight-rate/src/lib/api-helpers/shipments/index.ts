@@ -730,8 +730,8 @@ export const getShipmentsListWithCorrectPaymentStatuses = (
         shipment.status === shipmentStatuses.pendingCancellation
           ? shipmentStatuses.pendingCancellation
           : shipment.taiStatus
-            ? shipment.taiStatus
-            : shipment.status,
+          ? shipment.taiStatus
+          : shipment.status,
 
       paymentStatus: shipment.paymentStatus
         ? shipment.paymentStatus
@@ -826,9 +826,13 @@ export const updateShipmentHubspotDealId = async (shipmentId: number, hubspotDea
 export const getShipmentByShipmentId = async (
   shipmentId: number,
 ): Promise<Shipment | undefined> => {
-  return await db.query.shipments.findFirst({
-    where: eq(shipments.shipmentId, shipmentId),
-  });
+  try {
+    return await db.query.shipments.findFirst({
+      where: eq(shipments.shipmentId, shipmentId),
+    });
+  } catch (error: any) {
+    logger.error(`<getShipmentByShipmentId> shipment ID ${shipmentId} error`, error);
+  }
 };
 
 /**
