@@ -324,6 +324,12 @@ export async function notifyHubspotContactErrorAction(
   });
 }
 
+/**
+ * Creates a Hubspot deal for the given shipment and user.
+ * @param shipment - The shipment object containing shipment details.
+ * @param user - The user object containing user details.
+ * @returns A promise that resolves when the deal is created.
+ **/
 export async function createHubspotDeal({
   shipment,
   user,
