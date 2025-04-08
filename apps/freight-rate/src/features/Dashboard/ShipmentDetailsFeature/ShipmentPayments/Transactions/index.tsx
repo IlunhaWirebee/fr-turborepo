@@ -84,11 +84,11 @@ const StripeTransaction = ({ transaction }: { transaction: ShipmentTransaction }
         )}
       </div>
       <div className="flex items-center sm:justify-start justify-between">
+        <StripeTransactionStatus transaction={transaction} />
         <div className="text-sm text-gray-600 sm:px-6 pr-0">
           {format(new Date(transaction.transactionDate), 'MM/dd/yyyy')}
         </div>
         <StripeTransactionAmount transaction={transaction} />
-        <StripeTransactionStatus transaction={transaction} />
       </div>
     </div>
   );
@@ -200,16 +200,6 @@ const DwollaTransaction = ({
           )}
         </div>
         <div className="flex items-center sm:justify-start justify-between">
-          <div className="text-sm text-gray-600 sm:px-6 pr-0">
-            {format(new Date(transaction.transactionDate), 'MM/dd/yyyy')}
-          </div>
-          <div className="flex text-sm text-success-600 font-normal">
-            <Amount
-              amount={transaction.totalAmount}
-              paddingAfterSuffix
-              coinsClassName="tabular-nums tracking-tight"
-            />
-          </div>
           <div>
             {!!transaction.totalRefunded === false && (
               <div className="flex sm:pl-6 pl-0">
@@ -227,6 +217,16 @@ const DwollaTransaction = ({
                 </div>
               </div>
             )}
+          </div>
+          <div className="text-sm text-gray-600 sm:px-6 pr-0">
+            {format(new Date(transaction.transactionDate), 'MM/dd/yyyy')}
+          </div>
+          <div className="flex text-sm text-success-600 font-normal">
+            <Amount
+              amount={transaction.totalAmount}
+              paddingAfterSuffix
+              coinsClassName="tabular-nums tracking-tight"
+            />
           </div>
         </div>
       </div>
@@ -246,16 +246,6 @@ const TaiTransaction = ({ transaction, shipmentStatus }) => {
         </div>
       </div>
       <div className="flex items-center sm:justify-start justify-between">
-        <div className="text-sm text-gray-600 sm:px-6 pr-0">
-          {format(new Date(transaction.transactionDate), 'MM/dd/yyyy')}
-        </div>
-        <div className="flex text-sm text-success-600 font-normal">
-          <Amount
-            amount={transaction.totalAmount}
-            paddingAfterSuffix
-            coinsClassName="tabular-nums tracking-tight"
-          />
-        </div>
         <div>
           {!!transaction.totalRefunded === false && (
             <div className="flex sm:pl-6 pl-0">
@@ -276,6 +266,16 @@ const TaiTransaction = ({ transaction, shipmentStatus }) => {
               </div>
             </div>
           )}
+        </div>
+        <div className="text-sm text-gray-600 sm:px-6 pr-0">
+          {format(new Date(transaction.transactionDate), 'MM/dd/yyyy')}
+        </div>
+        <div className="flex text-sm text-success-600 font-normal">
+          <Amount
+            amount={transaction.totalAmount}
+            paddingAfterSuffix
+            coinsClassName="tabular-nums tracking-tight"
+          />
         </div>
       </div>
     </div>
