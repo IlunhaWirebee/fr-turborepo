@@ -1,0 +1,27 @@
+{
+  "name": "pulumi",
+  "main": "index.ts",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "infra:preview": "pulumi preview",
+    "infra:up": "pulumi up",
+    "infra:up:auto": "pulumi up --yes",
+    "infra:destroy": "pulumi destroy",
+    "infra:destroy:auto": "pulumi destroy --yes",
+    "infra:refresh": "pulumi refresh",
+    "infra:stack": "pulumi stack",
+    "infra:stack:ls": "pulumi stack ls",
+    "infra:stack:select": "pulumi stack select",
+    "infra:stack:output": "pulumi stack output",
+    "infra:login": "pulumi login",
+    "infra:logout": "pulumi logout",
+    "infra:logs": "pulumi logs --follow",
+    "infra:validate": "bun run lint && bun run build && pulumi preview"
+  },
+  "dependencies": {
+    "@pulumi/aws": "^6.74.0",
+    "@pulumi/awsx": "^2.21.1",
+    "@pulumi/pulumi": "^3.159.0"
+  }
+}
