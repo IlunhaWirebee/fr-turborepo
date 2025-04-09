@@ -162,7 +162,7 @@ const ShipmentsDetails = ({ pickupDate, setCurrentTabStep, setQuotes, setQuotesL
                       <AddressBookAutocomplete
                         setFieldValue={setFieldValue}
                         name="companyNameFrom"
-                        label="Company name"
+                        label="Location Name"
                         selectedZipCode={values.zipCodeFrom}
                         initialState={values?.companyNameFrom}
                         setSelectedAddress={async (item) => {
@@ -304,7 +304,7 @@ const ShipmentsDetails = ({ pickupDate, setCurrentTabStep, setQuotes, setQuotesL
                       <AddressBookAutocomplete
                         setFieldValue={setFieldValue}
                         name="companyNameTo"
-                        label="Company name"
+                        label="Location Name"
                         selectedZipCode={values.zipCodeTo}
                         initialState={values?.companyNameTo}
                         setSelectedAddress={(item) => {
