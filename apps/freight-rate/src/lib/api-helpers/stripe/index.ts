@@ -84,3 +84,9 @@ export async function createStripeRefund(chargeId: string) {
     charge: chargeId,
   });
 }
+export async function createStripePartialRefund(chargeId: string, amount: number) {
+  return await stripe.refunds.create({
+    charge: chargeId,
+    amount: amount * 100,
+  });
+}

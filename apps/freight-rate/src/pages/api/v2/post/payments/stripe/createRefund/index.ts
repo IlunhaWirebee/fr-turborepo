@@ -1,0 +1,39 @@
+import { apiHelpers } from '@/lib/apiHelpers';
+import { NextApiRequest, NextApiResponse } from 'next';
+import { logger } from '@/lib/services/logsApiProvider';
+import { createStripePartialRefund } from '@/lib/api-helpers/stripe';
+
+export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
+  if (req.method !== 'POST') {
+    return res.status(405).json({ error: 'Method not allowed', success: false });
+  }
+
+  try {
+    const { amount, transactionId } = req.body;
+
+    if (!amount || !transactionId) {
+      return res.status(400).json({ error: 'Invalid request', success: false });
+    }
+
+    const { authMiddleware } = apiHelpers();
+
+    const userData = await authMiddleware(req, res);
+    const isGodUser = userData?.isGodUser;
+
+    if (!isGodUser || isGodUser !== 'true') {
+      return res.status(400).json({ error: 'Invalid request', success: false });
+    }
+
+    await createStripePartialRefund(transactionId, amount);
+
+    return res.status(200).json({
+      success: true,
+    });
+  } catch (error: any) {
+    logger.error('Create stripe refund error', error);
+    if (error.message === 'unauthorized') {
+      return res.status(401).json({ error: 'Unauthorized', success: false });
+    }
+    return res.status(500).json({ error: 'An error occurred', success: false });
+  }
+};

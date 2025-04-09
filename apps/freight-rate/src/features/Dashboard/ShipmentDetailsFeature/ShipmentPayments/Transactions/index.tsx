@@ -1,4 +1,3 @@
-import { ShipmentTransaction } from '@/@types/Shipments';
 import { DwollaPaymentData, StripePaymentData } from '@/components/Shared/PaymentData';
 import { format } from 'date-fns';
 import { shipmentPaymentStatuses } from '@/components/Dashboard/Shipments/ShipmentsStatus';
@@ -15,6 +14,7 @@ import { Check } from '@/components/Shared/Icons';
 import { StripePaymentTypes } from '@/@types/Payments';
 import { StripeTransactionStatuses } from '@/constants/stripe';
 import { cn } from '@/lib/utils';
+import { ShipmentTransaction } from '@/server/db/schema';
 
 export const Transactions = ({
   transactions,

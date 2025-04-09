@@ -20,7 +20,7 @@ export const useShipmentDetails = () => {
     return { isLoading, shipmentDetails: data?.shipmentDetails, error };
   };
   const getShipmentPaymentsDetails = (shipmentId) => {
-    const { data, error, isLoading } = useSWR<{ paymentDetails: any }>(
+    const { data, error, isLoading, mutate } = useSWR<{ paymentDetails: any }>(
       `/api/v2/get/getShipmentPaymentsDetails/${shipmentId}`,
       fetcher,
       {
@@ -31,7 +31,12 @@ export const useShipmentDetails = () => {
       router.push('/404');
     }
 
-    return { isPaymentDetailsLoading: isLoading, paymentDetails: data?.paymentDetails, error };
+    return {
+      isPaymentDetailsLoading: isLoading,
+      paymentDetails: data?.paymentDetails,
+      error,
+      mutateShipmentPayments: mutate,
+    };
   };
   const getShipmentActivityLogs = (shipmentId) => {
     const { data, error, isLoading } = useSWR<{ shipmentLogs: any }>(
