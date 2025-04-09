@@ -43,6 +43,7 @@ export const ExtraChargeModal = ({
   allChargesAmount,
   shipmentCustomerId,
   setIsTransactionProcessing,
+  disclaimerId,
 }) => {
   const { getAllCustomerPaymentMethods } = usePayments();
   const {
@@ -93,6 +94,7 @@ export const ExtraChargeModal = ({
             dwollaWeeklyTransactionsSum={dwollaWeeklyTransactionsSum}
             isLoading={isLoading}
             setIsTransactionProcessing={setIsTransactionProcessing}
+            disclaimerId={disclaimerId}
           />
         ) : (
           <>
@@ -166,6 +168,7 @@ const SelectExistingPaymentMethod = ({
   defaultPaymentMethod,
   isLoading,
   setIsTransactionProcessing,
+  disclaimerId,
 }) => {
   const { user } = useRecoilValue(userState);
   const { extraChargePaid } = useExtraChargePayment({ setIsTransactionProcessing });
@@ -233,6 +236,7 @@ const SelectExistingPaymentMethod = ({
             taiShipmentStatus,
             isFirstShipmentPayment,
             shipmentCustomerId,
+            disclaimerId,
           };
 
           extraChargePaid(extraChargePaidWithStripeBody);

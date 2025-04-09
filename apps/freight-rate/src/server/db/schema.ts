@@ -706,6 +706,32 @@ export const shiplifyLocations = mysqlTable(
   }),
 );
 
+export const disclaimerAgreements = mysqlTable(
+  'disclaimerAgreements',
+  {
+    id: bigint('id', { mode: 'number' }).primaryKey().autoincrement(),
+    companyId: int('companyId').notNull(),
+    staffId: int('staffId'),
+    auth0UserId: varchar('auth0UserId', { length: 256 }),
+    shipmentId: int('shipmentId'),
+    firstName: varchar('firstName', { length: 256 }),
+    lastName: varchar('lastName', { length: 256 }),
+    companyName: varchar('companyName', { length: 256 }),
+    shipmentAmount: double('orderAmount'),
+    paymentAttemptId: varchar('paymentAttemptId', { length: 256 }),
+    disclaimerTextShown: text('disclaimerTextShown'),
+    checkboxLabelShown: text('checkboxLabelShown'),
+    userAgent: text('userAgent'),
+    ipAddress: varchar('ipAddress', { length: 256 }),
+  },
+  (disclaimerAgreements) => ({
+    companyIdIndex: index('companyId_idx').on(disclaimerAgreements.companyId),
+    shipmentIdIndex: index('shipmentId_idx').on(disclaimerAgreements.shipmentId),
+    paymentAttemptIdIndex: index('paymentAttemptId_idx').on(disclaimerAgreements.paymentAttemptId),
+    auth0UserIdIndex: index('auth0UserId_idx').on(disclaimerAgreements.auth0UserId),
+  }),
+);
+
 export type User = InferSelectModel<typeof user>;
 
 export type Shipment = InferSelectModel<typeof shipments>;
@@ -719,3 +745,5 @@ export type DwollaCustomer = InferSelectModel<typeof dwollaCustomers>;
 export type FreightRateShiplifyLocation = InferSelectModel<typeof shiplifyLocations>;
 
 export type Invoice = InferSelectModel<typeof invoices>;
+
+export type DisclaimerAgreement = InferSelectModel<typeof disclaimerAgreements>;

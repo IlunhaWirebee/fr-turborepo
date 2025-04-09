@@ -20,8 +20,7 @@ export const CompanyDetailsScreen = () => {
   const { user } = useRecoilValue(userState);
 
   const { isLoading, initialValues } = useGetCompanyData();
-  const { updateContactData, updateCompanyLogo, deleteCompanyLogo, getAccountingProfileData } =
-    useUpdateContactData();
+  const { updateContactData, getAccountingProfileData } = useUpdateContactData();
   const { accountingProfileData } = getAccountingProfileData();
   useLoadGoogleMapsScript();
 

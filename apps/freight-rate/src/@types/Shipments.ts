@@ -1,4 +1,4 @@
-import { CreateShipmentBody, ShipmentStop } from './TAI';
+import { CreateTaiShipmentBody, ShipmentStop } from './TAI';
 
 export interface ShipmentsResponse {
   id: number;
@@ -103,7 +103,7 @@ export interface ShipmentDetails {
   transactions: ShipmentTransaction[];
   paymentStatus: string;
   extraCharges: ShipmentExtraCharge[] | [];
-  initialTaiShipmentJson: CreateShipmentBody;
+  initialTaiShipmentJson: CreateTaiShipmentBody;
   podSignedBy: string;
   customerPONumber: string;
   shipperReferenceNumber: string;

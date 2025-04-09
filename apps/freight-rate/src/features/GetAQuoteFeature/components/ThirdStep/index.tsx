@@ -85,24 +85,13 @@ const ShipmentsDetails = ({ pickupDate, setCurrentTabStep, setQuotes, setQuotesL
       }}
       validationSchema={thirdFormStepSchema}
       onSubmit={async (values, { setFieldValue }) => {
-        console.log('values', values);
         await onFormSubmit({
           values,
           setFieldValue,
         });
       }}
     >
-      {({
-        setValues,
-        values,
-        setFieldValue,
-        isSubmitting,
-        setFieldError,
-        setFieldTouched,
-        errors,
-      }) => {
-        console.log('values', values);
-        console.log('errors', errors);
+      {({ setValues, values, setFieldValue, isSubmitting }) => {
         return (
           <>
             <Form
@@ -173,7 +162,7 @@ const ShipmentsDetails = ({ pickupDate, setCurrentTabStep, setQuotes, setQuotesL
                       <AddressBookAutocomplete
                         setFieldValue={setFieldValue}
                         name="companyNameFrom"
-                        label="Company name"
+                        label="Location Name"
                         selectedZipCode={values.zipCodeFrom}
                         initialState={values?.companyNameFrom}
                         setSelectedAddress={async (item) => {
@@ -315,7 +304,7 @@ const ShipmentsDetails = ({ pickupDate, setCurrentTabStep, setQuotes, setQuotesL
                       <AddressBookAutocomplete
                         setFieldValue={setFieldValue}
                         name="companyNameTo"
-                        label="Company name"
+                        label="Location Name"
                         selectedZipCode={values.zipCodeTo}
                         initialState={values?.companyNameTo}
                         setSelectedAddress={(item) => {

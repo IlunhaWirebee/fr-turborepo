@@ -25,9 +25,13 @@ export const AdditionalCharges = ({
   ];
   const router = useRouter();
 
-  const { extraChargeModal, setExtraChargeModalState, allChargesAmount } = useAdditionalCharge(
-    shipmentDetails.extraCharges,
-  );
+  const {
+    extraChargeModal,
+    setExtraChargeModalState,
+    allChargesAmount,
+    disclaimerId,
+    setDisclaimerId,
+  } = useAdditionalCharge(shipmentDetails.extraCharges);
   const [disclaimerModalState, setPaymentDisclaimerModalState] = useState(false);
   const [isTransactionProcessing, setIsTransactionProcessing] = useState(false);
 
@@ -118,13 +122,19 @@ export const AdditionalCharges = ({
         allChargesAmount={allChargesAmount}
         shipmentCustomerId={shipmentDetails.companyId}
         setIsTransactionProcessing={setIsTransactionProcessing}
+        disclaimerId={disclaimerId}
       />
       <PaymentDisclaimerModal
+        shipmentId={shipmentDetails.shipmentId}
+        shipmentAmount={pendingAmountToPay}
         modalState={disclaimerModalState}
         onCloseModal={() => {
           setPaymentDisclaimerModalState(false);
         }}
-        onAccept={openAdditionalChargeModal}
+        onAccept={(disclaimerId) => {
+          setDisclaimerId(disclaimerId);
+          openAdditionalChargeModal();
+        }}
       />
     </>
   );

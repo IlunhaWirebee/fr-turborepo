@@ -7,8 +7,8 @@ export const thirdFormStepSchema = Yup.object().shape({
   companyNameFrom: Yup.string()
     .required('Required')
     .matches(VALIDATION_RULES.lang, 'Invalid character(s).')
-    .min(3, 'Company name must be no greater than 50 and at least 3 characters long')
-    .max(50, 'Company name must be no greater than 50 and at least 3 characters long'),
+    .min(3, 'Location Name must be no greater than 50 and at least 3 characters long')
+    .max(50, 'Location Name must be no greater than 50 and at least 3 characters long'),
   emailFrom: Yup.string()
     .email('Invalid email address')
     .required('Required')
@@ -32,8 +32,8 @@ export const thirdFormStepSchema = Yup.object().shape({
   companyNameTo: Yup.string()
     .required('Required')
     .matches(VALIDATION_RULES.lang, 'Invalid character(s).')
-    .min(3, 'Company name must be no greater than 50 and at least 3 characters long')
-    .max(50, 'Company name must be no greater than 50 and at least 3 characters long'),
+    .min(3, 'Location Name must be no greater than 50 and at least 3 characters long')
+    .max(50, 'Location Name must be no greater than 50 and at least 3 characters long'),
   emailTo: Yup.string()
     .email('Invalid email address')
     .required('Required')
