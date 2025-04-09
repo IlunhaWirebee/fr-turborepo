@@ -1,10 +1,6 @@
 import { Modal } from '@/components/Shared/Modal';
 import { useExtraChargePayment, usePayments } from '@/hooks/usePayments';
-import {
-  getPaymentProcessor,
-  getStripePaymentMethodType,
-  onKeyDownInsideForm,
-} from '@/lib/helpers';
+import { getStripePaymentMethodType, onKeyDownInsideForm } from '@/lib/helpers';
 import { Form, Formik } from 'formik';
 import { CreditCard } from '@/components/Shared/Icons';
 import { useMemo } from 'react';
@@ -21,7 +17,6 @@ import useSWR from 'swr';
 import { Paragraph } from '@/components/Typography/Paragraph';
 import { AxiosError } from 'axios';
 import { fetcher } from '@/lib/fetcher';
-import { DWOLLA, DWOLLA_UNVERIFIED_CUSTOMER_WEEKLY_LIMIT } from '@/constants/dwolla';
 import { Amount } from '@/components/Shared/Amount';
 import { Alert } from '@/components/Shared/Alert';
 import { logErrorToMyService, logWarningToMyService } from '@/lib/services/logsFrontProvider';
@@ -257,30 +252,15 @@ const SelectExistingPaymentMethod = ({
         }
       }}
     >
-      {({ setFieldValue, errors, isSubmitting, values }) => {
-        const paidDwollaAmountWithCurrentShipmentAmount = amountToPay + dwollaWeeklyTransactionsSum;
-        const isDwollaLimitReached =
-          paidDwollaAmountWithCurrentShipmentAmount >= DWOLLA_UNVERIFIED_CUSTOMER_WEEKLY_LIMIT;
-
+      {({ setFieldValue, errors, isSubmitting }) => {
         useMemo(() => {
-          const filteredPaymentMethods = isDwollaLimitReached
-            ? paymentMethods.filter((paymentMethod) => {
-                return paymentMethod.paymentProcessor !== DWOLLA;
-              })
-            : paymentMethods;
-
-          const defaultPaymentMethodItem = filteredPaymentMethods?.find((paymentMethod) => {
+          const defaultPaymentMethodItem = paymentMethods?.find((paymentMethod) => {
             return paymentMethod.pmId === defaultPaymentMethod;
           });
           if (defaultPaymentMethodItem && !lastAddedPaymentMethod) {
             setFieldValue('paymentMethod', defaultPaymentMethodItem.pmId);
           }
           if (lastAddedPaymentMethod) {
-            const paymentProcessor = getPaymentProcessor(values['paymentMethod'], paymentMethods);
-
-            if (paymentProcessor === DWOLLA && isDwollaLimitReached) {
-              return;
-            }
             setFieldValue('paymentMethod', lastAddedPaymentMethod);
           }
         }, [paymentMethods]);
@@ -327,7 +307,6 @@ const SelectExistingPaymentMethod = ({
                 <SelectPaymentMethod
                   paymentMethods={paymentMethods || []}
                   defaultPaymentMethod={defaultPaymentMethod || ''}
-                  isDwollaLimitReached={isDwollaLimitReached}
                 />
               )}
               {user?.isAdminUser === 'true' && !isLoading && !!paymentMethods.length && (
