@@ -208,8 +208,9 @@ export const PlacesAutocomplete = ({
               return;
             }
 
-            if (predictions.length === 0) {
+            if (!predictions || predictions.length === 0) {
               clearSearchField();
+              setOpen(false);
               return;
             }
             e.target.blur();
@@ -217,6 +218,12 @@ export const PlacesAutocomplete = ({
           }}
           onBlur={(e) => {
             if (e?.relatedTarget && e.relatedTarget?.classList.contains('result-button')) {
+              return;
+            }
+
+            if (!hiddenPredictions) {
+              clearSearchField();
+              setOpen(false);
               return;
             }
 
