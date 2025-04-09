@@ -1,3 +1,6 @@
+import { StripePaymentTypes } from '@/@types/Payments';
+import Stripe from 'stripe';
+
 export interface CreateCustomerAndStuffBody {
   userName: string;
   companyName: string;
@@ -419,7 +422,7 @@ export interface TaiShipmentResponse {
   invoiceId?: number;
 }
 
-export interface CreateShipmentBody {
+export interface CreateTaiShipmentBody {
   customerReferenceNumber: string;
   shipmentId: number;
   mileage: number;
@@ -565,4 +568,15 @@ export interface UpdateTaiCompanyBody {
   enabled: number;
   parentId: string;
   invoiceAddress: any;
+}
+export interface CreateShipmentBody {
+  shipmentBody: any;
+  quoteId: number;
+  carrierRate: CreateShipmentCarrierRate;
+  paymentIntent: Stripe.PaymentIntent;
+  getQuoteRateRequest: any;
+  getQuoteRateResponse: any;
+  dwollaTransactionId?: string;
+  stripePaymentType?: StripePaymentTypes;
+  disclaimerId?: number;
 }

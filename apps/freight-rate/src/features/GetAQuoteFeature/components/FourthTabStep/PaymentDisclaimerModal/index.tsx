@@ -1,16 +1,27 @@
 import { Button } from '@/components/Shared/Button';
 import { FormCheckbox } from '@/components/Shared/Checkbox';
 import { Modal } from '@/components/Shared/Modal';
+import {
+  disclaimerCheckboxLabel,
+  rawDisclaimerText,
+} from '@/features/GetAQuoteFeature/components/FourthTabStep/PaymentDisclaimerModal/constants';
+import { ApiService } from '@/lib/services';
 import { Form, Formik } from 'formik';
 
 export const PaymentDisclaimerModal = ({
+  shipmentAmount,
   modalState,
   onCloseModal,
   onAccept,
+  shipmentId,
+  paymentAttemptId,
 }: {
+  shipmentAmount: number;
   modalState: boolean;
   onCloseModal: () => void;
-  onAccept: () => void;
+  onAccept: (disclaimerId: string) => void;
+  shipmentId?: number;
+  paymentAttemptId?: string;
 }) => {
   return (
     <Modal
@@ -20,7 +31,19 @@ export const PaymentDisclaimerModal = ({
       onCloseByClickOnBackdrop={false}
       showCloseIcon
     >
-      <Formik initialValues={{ isUserAgreed: false }} onSubmit={() => {}}>
+      <Formik
+        initialValues={{ isUserAgreed: false }}
+        onSubmit={async () => {
+          const { agreementId } = await ApiService.post('/api/v2/post/saveDisclaimerAgreement', {
+            shipmentAmount,
+            shipmentId,
+            paymentAttemptId,
+            disclaimerTextShown: rawDisclaimerText,
+            checkboxLabelShown: disclaimerCheckboxLabel,
+          });
+          onAccept(agreementId);
+        }}
+      >
         {({ values, isSubmitting }) => (
           <Form>
             <div className="text-xl font-semibold mb-4 text-gray-900 text-left w-full">
@@ -45,13 +68,19 @@ export const PaymentDisclaimerModal = ({
             <div className="mt-5">
               <FormCheckbox
                 name="isUserAgreed"
-                label="I have read, understand, and agree to the terms regarding potential additional LTL charges and authorize payments as described above."
+                label={disclaimerCheckboxLabel}
+                parentClassName="items-start"
+                checkedIconClass="text-freight-rate-primary-600 w-3 h-3"
+                variant={'secondary'}
+                labelClassName={'text-gray-700 text-sm cursor-pointer relative -top-px'}
+                id="disclaimerCheckbox"
               />
             </div>
             <div className="w-full mt-8 flex justify-between gap-3">
               <Button
                 variant={'tertiary-gray'}
                 className="w-full"
+                type="button"
                 onClick={() => {
                   onCloseModal();
                 }}
@@ -63,9 +92,7 @@ export const PaymentDisclaimerModal = ({
                 className="w-full"
                 type="submit"
                 disabled={isSubmitting || !values.isUserAgreed}
-                onClick={() => {
-                  onAccept();
-                }}
+                isLoading={isSubmitting}
               >
                 Accept
               </Button>

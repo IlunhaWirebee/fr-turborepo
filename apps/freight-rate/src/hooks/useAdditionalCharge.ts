@@ -7,6 +7,7 @@ export const useAdditionalCharge = (extraCharges) => {
 
   const [extraChargeModal, setExtraChargeModalState] = useState(false);
   const [allChargesAmount, setAllChargesAmount] = useState(0);
+  const [disclaimerId, setDisclaimerId] = useState(null);
 
   useEffect(() => {
     const extraChargesArray: any[] = extraCharges;
@@ -33,5 +34,7 @@ export const useAdditionalCharge = (extraCharges) => {
     extraChargeModal,
     setExtraChargeModalState,
     allChargesAmount,
+    disclaimerId,
+    setDisclaimerId,
   };
 };

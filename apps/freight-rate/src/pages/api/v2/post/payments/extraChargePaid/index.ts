@@ -21,6 +21,7 @@ import {
   getShipmentPendingTransactionsByShipmentId,
 } from '@/lib/api-helpers/shipmentTransactions';
 import { getActiveExtraChargesByShipmentId } from '@/lib/api-helpers/extraCharges';
+import { updateDisclaimerAgreementById } from '@/lib/api-helpers/disclaimerAgreements';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   if (req.method !== 'POST') {
@@ -38,6 +39,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       isFirstShipmentPayment,
       dwollaTransactionId,
       shipmentCustomerId,
+      disclaimerId,
     }: ExtraChargePaidBody = req.body;
 
     logger.info('Extra charge paid body', req.body);
@@ -65,7 +67,15 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       taiShipmentStatus === shipmentStatuses.booked;
 
     if (paymentIntent) {
-      await saveStripeTransaction(paymentIntent, companyId as string, shipmentId, userData);
+      await Promise.all([
+        saveStripeTransaction(paymentIntent, companyId as string, shipmentId, userData),
+        updateDisclaimerAgreementById(
+          {
+            paymentAttemptId: paymentIntent.latest_charge as string,
+          },
+          parseInt(disclaimerId),
+        ),
+      ]);
     }
 
     const [activeExtraCharges, shipmentInvoices, taiShipmentData, pendingShipmentTransactions]: [
@@ -85,8 +95,8 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       activeExtraCharges.length > 1 && !isFirstShipmentPayment
         ? shipmentStatuses.awaiting_payment
         : shipmentHavePendingTransaction
-          ? shipmentPaymentStatuses.pending
-          : shipmentPaymentStatuses.paid;
+        ? shipmentPaymentStatuses.pending
+        : shipmentPaymentStatuses.paid;
 
     if (shipmentInvoices.length) {
       const [shipmentTransactionsNotAddedToInvoice] = await Promise.all([
