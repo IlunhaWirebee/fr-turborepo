@@ -152,15 +152,21 @@ export const PlacesAutocomplete = ({
               return;
             }
 
-            if (predictions.length === 0) {
+            if (!predictions || predictions.length === 0) {
               clearSearchField();
               return;
             }
+
             e.target.blur();
             setOpen(false);
           }}
           onBlur={(e) => {
             if (e?.relatedTarget && e.relatedTarget?.classList.contains('result-button')) {
+              return;
+            }
+
+            if (!hiddenPredictions) {
+              clearSearchField();
               return;
             }
 
