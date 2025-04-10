@@ -1,15 +1,16 @@
-import { db } from '@/server/db';
-import { shipmentTransactions } from '@/server/db/schema';
 import { NextApiRequest, NextApiResponse } from 'next';
-import { and, eq, isNotNull, isNull, or } from 'drizzle-orm';
 import stripeInstance from 'stripe';
 import { shipmentPaymentStatuses } from '@/components/Dashboard/Shipments/ShipmentsStatus';
 import { logger } from '@/lib/services/logsApiProvider';
 import { updateShipmentPaymentStatusByShipmentId } from '@/lib/api-helpers/shipments';
 import {
   createRefundTransaction,
-  updateShipmentTransactionStatusByTransactionId,
+  getActiveNotRefundedShipmentTransactionByTransactionId,
+  getAllShipmentTransactionsByShipmentId,
+  getRefundedTransactionByTransactionId,
+  updateShipmentTransactionById,
 } from '@/lib/api-helpers/shipmentTransactions';
+import { StripeTransactionStatuses } from '@/constants/stripe';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   if (req.method !== 'POST') {
@@ -52,47 +53,39 @@ const handleStripeRefundWebhook = async (payload: any) => {
     const refundedTransactionId = data.object?.id;
     const totalRefunded = data.object?.amount_refunded / 100;
 
-    const mainShipmentTransaction = await db.query.shipmentTransactions.findFirst({
-      where: and(
-        eq(shipmentTransactions.transactionId, refundedTransactionId),
-        or(isNull(shipmentTransactions.totalRefunded), eq(shipmentTransactions.totalRefunded, 0)),
-      ),
-    });
+    const mainShipmentTransaction = await getActiveNotRefundedShipmentTransactionByTransactionId(
+      refundedTransactionId,
+    );
 
     if (!mainShipmentTransaction) {
       logger.warn(
-        `Refunded transaction ${refundedTransactionId} not found in shipmentTransactions table`,
+        `<handleStripeRefundWebhook> - Refunded transaction ${refundedTransactionId} not found in shipmentTransactions table`,
       );
       return;
     }
 
-    logger.info('Stripe refund mainShipmentTransaction', mainShipmentTransaction);
+    logger.info('<handleStripeRefundWebhook> mainShipmentTransaction', mainShipmentTransaction);
 
-    const refundedTransactions = await db.query.shipmentTransactions.findMany({
-      where: and(
-        eq(shipmentTransactions.transactionId, refundedTransactionId),
-        eq(shipmentTransactions.totalAmount, 0),
-        isNotNull(shipmentTransactions.totalRefunded),
-      ),
-    });
-
-    const currentRefundedTransaction = refundedTransactions.find(
-      (transaction) => transaction.totalRefunded === totalRefunded,
+    const currentRefundedTransaction = await getRefundedTransactionByTransactionId(
+      refundedTransactionId,
     );
 
     if (currentRefundedTransaction) {
       logger.warn(
-        `Refunded transaction ${currentRefundedTransaction.id} - update status to refunded`,
+        `<handleStripeRefundWebhook> Refunded transaction ${currentRefundedTransaction.id} - update status to refunded`,
       );
-      await updateShipmentTransactionStatusByTransactionId({
-        transactionId: currentRefundedTransaction.transactionId,
-        status: shipmentPaymentStatuses.refunded,
+      await updateShipmentTransactionById({
+        internalTransactionId: currentRefundedTransaction.id,
+        values: {
+          status: StripeTransactionStatuses.Refunded,
+          totalRefunded,
+        },
       });
 
       return;
     }
 
-    const shipmentId = mainShipmentTransaction.shipmentId as number;
+    const shipmentId = mainShipmentTransaction.shipmentId;
 
     await createRefundTransaction({
       shipmentTransaction: mainShipmentTransaction,
@@ -101,7 +94,9 @@ const handleStripeRefundWebhook = async (payload: any) => {
     });
 
     if (totalRefunded < mainShipmentTransaction.totalAmount) {
-      logger.info(`Init partially refund logic for shipment ${shipmentId}`);
+      logger.info(
+        `<handleStripeRefundWebhook> - Init partially refund logic for shipment ${shipmentId}`,
+      );
 
       await updateShipmentPaymentStatusByShipmentId({
         shipmentId,
@@ -110,10 +105,7 @@ const handleStripeRefundWebhook = async (payload: any) => {
       return;
     }
 
-    const shipmentTransactionsArray = await db
-      .select()
-      .from(shipmentTransactions)
-      .where(and(eq(shipmentTransactions.shipmentId, shipmentId)));
+    const shipmentTransactionsArray = await getAllShipmentTransactionsByShipmentId({ shipmentId });
 
     const paidSum = shipmentTransactionsArray.reduce(
       (acc: number, transaction: any) => acc + transaction.totalAmount || 0,
@@ -126,7 +118,7 @@ const handleStripeRefundWebhook = async (payload: any) => {
 
     const paidBalance = paidSum - refundedSum;
 
-    logger.info('Stripe paidBalance', { paidBalance });
+    logger.info('<handleStripeRefundWebhook> - Stripe paidBalance:', { paidBalance });
 
     if (paidBalance === 0) {
       await updateShipmentPaymentStatusByShipmentId({
@@ -135,6 +127,6 @@ const handleStripeRefundWebhook = async (payload: any) => {
       });
     }
   } catch (error: any) {
-    logger.error('Stripe refund error', error);
+    logger.error('<handleStripeRefundWebhook> - Stripe refund error', error);
   }
 };

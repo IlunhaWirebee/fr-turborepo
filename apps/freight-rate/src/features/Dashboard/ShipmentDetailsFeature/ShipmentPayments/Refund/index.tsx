@@ -131,16 +131,16 @@ export const RefundButton = ({
   const { user } = useRecoilValue(userState);
   const [modalState, setModalState] = useState(false);
 
-  // if (user?.isGodUser !== 'true' || !overpaidAmount) {
-  //   return null;
-  // }
+  if (user?.isGodUser !== 'true' || !overpaidAmount) {
+    return null;
+  }
 
   return (
     <>
       <Button
         variant="ghost"
         size="icon"
-        // disabled={!!transaction.totalRefunded || !!transaction.refundedTransactionInternalId}
+        disabled={!!transaction.totalRefunded || !!transaction.refundedTransactionInternalId}
         className="py-1 px-0.5 w-6 h-auto ml-3 border-none rounded-md hover:bg-gray-100"
         onClick={() => {
           setModalState(true);
@@ -281,10 +281,9 @@ const useCreateRefund = ({ mutateShipmentPayments }: { mutateShipmentPayments: (
         });
         scrollTo(0, 0);
 
-        // mutateShipmentPayments();
-
+        mutateShipmentPayments();
         setTimeout(() => {
-          //mutateShipmentPayments();
+          mutateShipmentPayments();
         }, 3000);
       } catch (error) {
         console.error('Error making refund:', error);

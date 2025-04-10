@@ -1,9 +1,10 @@
+import { shipmentPaymentStatuses } from '@/components/Dashboard/Shipments/ShipmentsStatus';
 import { excludedStatuses } from '@/constants/dwolla';
 import { StripeTransactionStatuses } from '@/constants/stripe';
 import { logger } from '@/lib/services/logsApiProvider';
 import { db } from '@/server/db';
 import { ShipmentTransaction, shipmentTransactions } from '@/server/db/schema';
-import { and, eq, inArray, isNull, not, or } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, isNull, not, or } from 'drizzle-orm';
 
 /**
  * Get shipment transaction by transaction id
@@ -98,28 +99,80 @@ export const getActiveShipmentTransactionsByShipmentId = async (
     return;
   }
 };
+/**
+ * Get active and not refunded shipment transaction by transaction id
+ * @param transactionId number
+ * @returns ShipmentTransaction | undefined
+ */
+export const getActiveNotRefundedShipmentTransactionByTransactionId = async (
+  transactionId: string,
+): Promise<ShipmentTransaction | undefined> => {
+  try {
+    return db.query.shipmentTransactions.findFirst({
+      where: and(
+        eq(shipmentTransactions.transactionId, transactionId),
+        or(isNull(shipmentTransactions.totalRefunded), eq(shipmentTransactions.totalRefunded, 0)),
+        or(
+          isNull(shipmentTransactions.status),
+          not(inArray(shipmentTransactions.status, excludedStatuses)),
+        ),
+      ),
+    });
+  } catch (error: any) {
+    logger.error(
+      `<getActiveNotRefundedShipmentTransactionByTransactionId> transactionId - ${transactionId} error`,
+      error,
+    );
+    return;
+  }
+};
 
 /**
- * Update the status of a shipment transaction by transaction ID.
+ * Get refunded transaction by transaction id
+ * @param transactionId string
+ * @returns ShipmentTransaction[] | undefined
+ */
+export const getRefundedTransactionByTransactionId = async (
+  transactionId: string,
+): Promise<ShipmentTransaction | undefined> => {
+  try {
+    return db.query.shipmentTransactions.findFirst({
+      where: and(
+        eq(shipmentTransactions.transactionId, transactionId),
+        eq(shipmentTransactions.totalAmount, 0),
+        isNotNull(shipmentTransactions.totalRefunded),
+      ),
+    });
+  } catch (error: any) {
+    logger.error(
+      `<getPendingRefundTransactionsByTransactionId> transactionId - ${transactionId} error`,
+      error,
+    );
+    return;
+  }
+};
+
+/**
+ * Update shipment transaction by transaction ID.
  * @param {string} transactionId - The ID of the shipment.
- * @param {string} status - The status to set.
+ * @param {Partial<Omit<ShipmentTransaction, 'id' | 'createdAt' | 'updatedAt'>>} values - The values to set.
  * @returns {Promise<void>}
  **/
-export const updateShipmentTransactionStatusByTransactionId = async ({
-  transactionId,
-  status,
+export const updateShipmentTransactionById = async ({
+  internalTransactionId,
+  values,
 }: {
-  transactionId: string;
-  status: string;
+  internalTransactionId: number;
+  values: Partial<Omit<ShipmentTransaction, 'id' | 'createdAt' | 'updatedAt'>>;
 }): Promise<void> => {
   try {
     await db
       .update(shipmentTransactions)
-      .set({ status })
-      .where(eq(shipmentTransactions.transactionId, transactionId));
+      .set({ ...values })
+      .where(eq(shipmentTransactions.id, internalTransactionId));
   } catch (error: any) {
     logger.error(
-      `<updateShipmentTransactionStatusByTransactionId> transaction ID ${transactionId}, status - ${status} error`,
+      `<updateShipmentTransactionStatusByTransactionId> transaction ID ${internalTransactionId}, status - ${status} error`,
       error,
     );
   }
@@ -196,7 +249,7 @@ export const createRefundTransaction = async ({
   shipmentTransaction,
   totalRefunded,
   refundedTransactionId,
-  status = StripeTransactionStatuses.Refunded,
+  status = shipmentPaymentStatuses.refunded,
 }) => {
   try {
     const { insertId } = await db.insert(shipmentTransactions).values({
@@ -214,8 +267,7 @@ export const createRefundTransaction = async ({
       bankAccountName: shipmentTransaction.bankAccountName,
       totalAmount: 0,
       totalRefunded: totalRefunded,
-      transactionId: shipmentTransaction.transactionId,
-      refundId: refundedTransactionId,
+      transactionId: refundedTransactionId,
       transactionDate: new Date().toISOString(),
     });
 

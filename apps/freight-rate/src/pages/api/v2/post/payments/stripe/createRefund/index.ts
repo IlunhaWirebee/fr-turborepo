@@ -27,12 +27,11 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
     }
 
     const refund = await createStripePartialRefund(transaction.transactionId, amount, reason);
-    console.log('🚀 ~ refund:', refund);
 
     await createRefundTransaction({
       shipmentTransaction: transaction,
       totalRefunded: refund.amount / 100,
-      refundedTransactionId: refund.id,
+      refundedTransactionId: transaction.transactionId,
       status: StripeTransactionStatuses.PendingRefund,
     });
 
