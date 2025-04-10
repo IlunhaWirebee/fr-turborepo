@@ -583,6 +583,7 @@ export const shipmentTransactions = mysqlTable(
     paidByAuth0UserId: varchar('paidByAuth0UserId', { length: 256 }),
     shipmentId: int('shipmentId'),
     transactionId: varchar('transactionId', { length: 256 }).notNull(),
+    refundId: varchar('refundId', { length: 256 }),
     transactionDate: varchar('transactionDate', { length: 256 }).notNull(),
     paymentMethodId: varchar('paymentMethodId', { length: 256 }),
     stripeCustomerId: varchar('stripeCustomerId', { length: 256 }),

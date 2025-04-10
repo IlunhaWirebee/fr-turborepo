@@ -2,6 +2,8 @@ import { apiHelpers } from '@/lib/apiHelpers';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
 import { createStripePartialRefund } from '@/lib/api-helpers/stripe';
+import { createRefundTransaction } from '@/lib/api-helpers/shipmentTransactions';
+import { StripeTransactionStatuses } from '@/constants/stripe';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   if (req.method !== 'POST') {
@@ -9,9 +11,9 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   }
 
   try {
-    const { amount, transactionId } = req.body;
+    const { amount, transaction, reason } = req.body;
 
-    if (!amount || !transactionId) {
+    if (!amount || !transaction || !reason) {
       return res.status(400).json({ error: 'Invalid request', success: false });
     }
 
@@ -24,10 +26,19 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       return res.status(400).json({ error: 'Invalid request', success: false });
     }
 
-    await createStripePartialRefund(transactionId, amount);
+    const refund = await createStripePartialRefund(transaction.transactionId, amount, reason);
+    console.log('🚀 ~ refund:', refund);
+
+    await createRefundTransaction({
+      shipmentTransaction: transaction,
+      totalRefunded: refund.amount / 100,
+      refundedTransactionId: refund.id,
+      status: StripeTransactionStatuses.PendingRefund,
+    });
 
     return res.status(200).json({
       success: true,
+      refund,
     });
   } catch (error: any) {
     logger.error('Create stripe refund error', error);

@@ -8,20 +8,28 @@ import {
   DWOLLA_PENDING_STATUS,
   DWOLLA_PROCESSED_STATUS,
 } from '@/constants/dwolla';
-import { Fragment } from 'react';
+import { Fragment, useMemo } from 'react';
 import { Amount } from '@/components/Shared/Amount';
 import { Check } from '@/components/Shared/Icons';
 import { StripePaymentTypes } from '@/@types/Payments';
 import { StripeTransactionStatuses } from '@/constants/stripe';
 import { cn } from '@/lib/utils';
 import { ShipmentTransaction } from '@/server/db/schema';
+import { RefundButton } from '@/features/Dashboard/ShipmentDetailsFeature/ShipmentPayments/Refund';
+import { roundToTwoDigitsAfterComma } from '@/lib/helpers';
 
 export const Transactions = ({
   transactions,
   shipmentStatus,
+  paidAmount,
+  totalAmount,
+  mutateShipmentPayments,
 }: {
   transactions: ShipmentTransaction[];
   shipmentStatus: string;
+  paidAmount: number | undefined;
+  totalAmount: number | undefined;
+  mutateShipmentPayments: () => void;
 }) => {
   if (!transactions.length) {
     return null;
@@ -33,7 +41,14 @@ export const Transactions = ({
           {transactions.map((transaction) => {
             return (
               <Fragment key={transaction.id}>
-                {transaction.stripeCustomerId && <StripeTransaction transaction={transaction} />}
+                {transaction.stripeCustomerId && (
+                  <StripeTransaction
+                    transaction={transaction}
+                    paidAmount={paidAmount}
+                    totalAmount={totalAmount}
+                    mutateShipmentPayments={mutateShipmentPayments}
+                  />
+                )}
                 {transaction.dwollaFoundingSourceId && transaction.dwollaBankAccNum && (
                   <DwollaTransaction transaction={transaction} shipmentStatus={shipmentStatus} />
                 )}
@@ -49,7 +64,25 @@ export const Transactions = ({
   );
 };
 
-const StripeTransaction = ({ transaction }: { transaction: ShipmentTransaction }) => {
+const StripeTransaction = ({
+  transaction,
+  paidAmount,
+  totalAmount,
+  mutateShipmentPayments,
+}: {
+  transaction: ShipmentTransaction;
+  paidAmount: number;
+  totalAmount: number;
+  mutateShipmentPayments: () => void;
+}) => {
+  const overpaidAmount = useMemo(() => {
+    const shipmentTotal = totalAmount || 0;
+    if (shipmentTotal >= paidAmount) {
+      return 0;
+    }
+    return roundToTwoDigitsAfterComma(paidAmount - shipmentTotal);
+  }, [paidAmount, totalAmount]);
+
   return (
     <div
       className="flex justify-between py-4 border-b border-b-gray-200 last:border-none sm:flex-row flex-col gap-2 sm:gap-0"
@@ -89,6 +122,11 @@ const StripeTransaction = ({ transaction }: { transaction: ShipmentTransaction }
           {format(new Date(transaction.transactionDate), 'MM/dd/yyyy')}
         </div>
         <StripeTransactionAmount transaction={transaction} />
+        <RefundButton
+          transaction={transaction}
+          overpaidAmount={overpaidAmount}
+          mutateShipmentPayments={mutateShipmentPayments}
+        />
       </div>
     </div>
   );

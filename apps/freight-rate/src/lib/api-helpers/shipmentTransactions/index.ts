@@ -191,3 +191,41 @@ export const unassignTransactionFromInvoiceById = async (id: number) => {
     logger.error(`<unassignTransactionFromInvoice> transaction id - ${id} error`, error);
   }
 };
+
+export const createRefundTransaction = async ({
+  shipmentTransaction,
+  totalRefunded,
+  refundedTransactionId,
+  status = StripeTransactionStatuses.Refunded,
+}) => {
+  try {
+    const { insertId } = await db.insert(shipmentTransactions).values({
+      companyId: shipmentTransaction.companyId,
+      shipmentId: shipmentTransaction.shipmentId,
+      stripeCustomerId: shipmentTransaction.stripeCustomerId,
+      method: shipmentTransaction.method,
+      status,
+      lastFour: shipmentTransaction.lastFour,
+      cardType: shipmentTransaction.cardType,
+      expMonth: shipmentTransaction.expMonth,
+      expYear: shipmentTransaction.expYear,
+      bankAccountType: shipmentTransaction.bankAccountType,
+      bankAccountLast4: shipmentTransaction.bankAccountLast4,
+      bankAccountName: shipmentTransaction.bankAccountName,
+      totalAmount: 0,
+      totalRefunded: totalRefunded,
+      transactionId: shipmentTransaction.transactionId,
+      refundId: refundedTransactionId,
+      transactionDate: new Date().toISOString(),
+    });
+
+    await db
+      .update(shipmentTransactions)
+      .set({
+        refundedTransactionInternalId: insertId,
+      })
+      .where(eq(shipmentTransactions.id, shipmentTransaction.id));
+  } catch (error: any) {
+    logger.error(`<createRefundTransaction> error`, error);
+  }
+};

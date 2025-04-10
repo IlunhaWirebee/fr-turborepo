@@ -1,12 +1,15 @@
 import { db } from '@/server/db';
 import { shipmentTransactions } from '@/server/db/schema';
 import { NextApiRequest, NextApiResponse } from 'next';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, isNotNull, isNull, or } from 'drizzle-orm';
 import stripeInstance from 'stripe';
 import { shipmentPaymentStatuses } from '@/components/Dashboard/Shipments/ShipmentsStatus';
 import { logger } from '@/lib/services/logsApiProvider';
 import { updateShipmentPaymentStatusByShipmentId } from '@/lib/api-helpers/shipments';
-import { StripeTransactionStatuses } from '@/constants/stripe';
+import {
+  createRefundTransaction,
+  updateShipmentTransactionStatusByTransactionId,
+} from '@/lib/api-helpers/shipmentTransactions';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   if (req.method !== 'POST') {
@@ -49,49 +52,55 @@ const handleStripeRefundWebhook = async (payload: any) => {
     const refundedTransactionId = data.object?.id;
     const totalRefunded = data.object?.amount_refunded / 100;
 
-    const shipmentTransaction = await db.query.shipmentTransactions.findFirst({
-      where: eq(shipmentTransactions.transactionId, refundedTransactionId),
+    const mainShipmentTransaction = await db.query.shipmentTransactions.findFirst({
+      where: and(
+        eq(shipmentTransactions.transactionId, refundedTransactionId),
+        or(isNull(shipmentTransactions.totalRefunded), eq(shipmentTransactions.totalRefunded, 0)),
+      ),
     });
 
-    if (!shipmentTransaction) {
+    if (!mainShipmentTransaction) {
       logger.warn(
         `Refunded transaction ${refundedTransactionId} not found in shipmentTransactions table`,
       );
       return;
     }
 
-    logger.info('Stripe refund shipmentTransaction', shipmentTransaction);
+    logger.info('Stripe refund mainShipmentTransaction', mainShipmentTransaction);
 
-    const shipmentId = shipmentTransaction.shipmentId as number;
-
-    // insert a new transaction with the refunded amount
-    const { insertId } = await db.insert(shipmentTransactions).values({
-      companyId: shipmentTransaction.companyId,
-      shipmentId: shipmentTransaction.shipmentId,
-      stripeCustomerId: shipmentTransaction.stripeCustomerId,
-      method: shipmentTransaction.method,
-      status: StripeTransactionStatuses.Refunded,
-      lastFour: shipmentTransaction.lastFour,
-      cardType: shipmentTransaction.cardType,
-      expMonth: shipmentTransaction.expMonth,
-      expYear: shipmentTransaction.expYear,
-      bankAccountType: shipmentTransaction.bankAccountType,
-      bankAccountLast4: shipmentTransaction.bankAccountLast4,
-      bankAccountName: shipmentTransaction.bankAccountName,
-      totalAmount: 0,
-      totalRefunded: totalRefunded,
-      transactionId: refundedTransactionId,
-      transactionDate: new Date().toISOString(),
+    const refundedTransactions = await db.query.shipmentTransactions.findMany({
+      where: and(
+        eq(shipmentTransactions.transactionId, refundedTransactionId),
+        eq(shipmentTransactions.totalAmount, 0),
+        isNotNull(shipmentTransactions.totalRefunded),
+      ),
     });
 
-    await db
-      .update(shipmentTransactions)
-      .set({
-        refundedTransactionInternalId: insertId,
-      })
-      .where(eq(shipmentTransactions.id, shipmentTransaction.id));
+    const currentRefundedTransaction = refundedTransactions.find(
+      (transaction) => transaction.totalRefunded === totalRefunded,
+    );
 
-    if (totalRefunded < shipmentTransaction.totalAmount) {
+    if (currentRefundedTransaction) {
+      logger.warn(
+        `Refunded transaction ${currentRefundedTransaction.id} - update status to refunded`,
+      );
+      await updateShipmentTransactionStatusByTransactionId({
+        transactionId: currentRefundedTransaction.transactionId,
+        status: shipmentPaymentStatuses.refunded,
+      });
+
+      return;
+    }
+
+    const shipmentId = mainShipmentTransaction.shipmentId as number;
+
+    await createRefundTransaction({
+      shipmentTransaction: mainShipmentTransaction,
+      totalRefunded,
+      refundedTransactionId,
+    });
+
+    if (totalRefunded < mainShipmentTransaction.totalAmount) {
       logger.info(`Init partially refund logic for shipment ${shipmentId}`);
 
       await updateShipmentPaymentStatusByShipmentId({

@@ -176,17 +176,15 @@ export const ShipmentPayments = ({
                     </>
                   )}
               </div>
-              <OverpaidAmount
-                paidAmount={paidAmount}
-                shipmentDetails={shipmentDetails}
-                shipmentTransactions={paymentDetails.transactions}
-                mutateShipmentPayments={mutateShipmentPayments}
-              />
+              <OverpaidAmount paidAmount={paidAmount} totalAmount={shipmentDetails?.totalSell} />
               {!!shipmentDetails && paymentDetails && !isPaymentDetailsLoading && (
                 <>
                   <Transactions
                     transactions={paymentDetails.transactions}
                     shipmentStatus={shipmentDetails.status}
+                    paidAmount={paidAmount}
+                    totalAmount={shipmentDetails.totalSell}
+                    mutateShipmentPayments={mutateShipmentPayments}
                   />
                   {canceledStatuses.includes(shipmentDetails.status) && (
                     <RefundAlert
