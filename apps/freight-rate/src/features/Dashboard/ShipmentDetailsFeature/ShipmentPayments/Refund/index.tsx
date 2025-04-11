@@ -155,7 +155,7 @@ export const RefundButton = ({
             <DotsVertical className="w-3.5" />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="z-[999]">
+        <DropdownMenuContent align="end" className="z-[99]">
           <div>
             <DropdownMenuItem
               className="w-full"
@@ -163,7 +163,7 @@ export const RefundButton = ({
                 setModalState(true);
               }}
             >
-              Make a refund
+              Refund payment
             </DropdownMenuItem>
           </div>
         </DropdownMenuContent>
