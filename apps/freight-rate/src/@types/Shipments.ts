@@ -1,3 +1,4 @@
+import { ShipmentTransaction } from '@/server/db/schema';
 import { CreateTaiShipmentBody, ShipmentStop } from './TAI';
 
 export interface ShipmentsResponse {
@@ -139,34 +140,6 @@ export interface ShipmentExtraCharge {
   createdFromBackOfficeShipmentCreation: boolean;
   createdBeforeMainPayment: boolean;
   createdBasedOnFailedPayment: boolean;
-}
-export interface ShipmentTransaction {
-  id: number;
-  companyId: string;
-  shipmentId: number;
-  transactionId: string;
-  transactionDate: string;
-  PaymentMethodId: string;
-  method: string;
-  lastFour: string;
-  cardType: string;
-  expMonth: number;
-  expYear: number;
-  totalAmount: number;
-  totalRefunded: number | null;
-  isCreatedFromTaiAfterSync: boolean;
-  isPaymentFromTai: boolean;
-  createdAt: string;
-  status: string | null;
-  dwollaFoundingSourceId?: string;
-  stripeCustomerId: string;
-  dwollaBankUrl: string;
-  dwollaBankType: string;
-  dwollaBankAccNum: string;
-  dwollaBankName: string;
-  bankAccountType: string;
-  bankAccountLast4: string;
-  bankAccountName: string;
 }
 
 export interface TaiInvoice {

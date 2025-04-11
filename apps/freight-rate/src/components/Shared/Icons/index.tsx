@@ -82,3 +82,4 @@ export * from './LockUnlock_04';
 export * from './Mail';
 export * from './CheckCircle';
 export * from './MapPinX';
+export * from './DotsVertical';

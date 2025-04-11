@@ -6,7 +6,7 @@ import {
   ShipmentPaymentDetails,
   ShipmentPriceLineItem,
 } from '@/@types/Shipments';
-import { Fragment } from 'react';
+import { Fragment, useMemo } from 'react';
 import { shipmentStatuses } from '@/components/Dashboard/Shipments/ShipmentsStatus';
 import { RefundAlert } from './Refund';
 import { AdditionalCharges } from './AdditionalCharges';
@@ -21,12 +21,14 @@ import {
 } from '@/components/Shared/Accordion';
 import { Amount } from '@/components/Shared/Amount';
 import { StripeTransactionStatuses } from '@/constants/stripe';
+import { OverpaidAmount } from '@/features/Dashboard/ShipmentDetailsFeature/ShipmentPayments/OverpaidAmount';
 
 interface ShipmentPaymentsProps {
   isShipmentLoading: boolean;
   shipmentDetails: ShipmentDetails | undefined;
   paymentDetails: ShipmentPaymentDetails | undefined;
   isPaymentDetailsLoading: boolean;
+  mutateShipmentPayments?: () => void;
 }
 
 const canceledStatuses = [shipmentStatuses.pendingCancellation, shipmentStatuses.canceled];
@@ -36,41 +38,56 @@ export const ShipmentPayments = ({
   shipmentDetails,
   paymentDetails,
   isPaymentDetailsLoading,
+  mutateShipmentPayments,
 }: ShipmentPaymentsProps) => {
-  const paidAmount = paymentDetails?.transactions.reduce((acc, item) => {
-    if (item.dwollaFoundingSourceId && item.status !== DWOLLA_PROCESSED_STATUS) {
-      return acc;
+  const paidAmount = useMemo(() => {
+    if (!paymentDetails) {
+      return 0;
     }
-    if (item.bankAccountType && item.status === StripeTransactionStatuses.Pending) {
-      return acc;
-    }
-    if (item.status === StripeTransactionStatuses.Failed) {
-      return acc;
-    }
-    if (item.totalAmount === item.totalRefunded) {
-      return acc;
-    }
-    if (!item.totalAmount && item.totalRefunded) {
-      return acc - item.totalRefunded;
-    }
-    return acc + item.totalAmount;
-  }, 0);
-  const pendingAmount = paymentDetails?.transactions.reduce((acc, item) => {
-    if (item.dwollaFoundingSourceId && item.status === DWOLLA_PENDING_STATUS) {
+    return paymentDetails.transactions.reduce((acc, item) => {
+      if (item.dwollaFoundingSourceId && item.status !== DWOLLA_PROCESSED_STATUS) {
+        return acc;
+      }
+      if (item.bankAccountType && item.status === StripeTransactionStatuses.Pending) {
+        return acc;
+      }
+      if (item.status === StripeTransactionStatuses.Failed) {
+        return acc;
+      }
+      if (item.totalAmount === item.totalRefunded) {
+        return acc;
+      }
+      if (!item.totalAmount && item.totalRefunded) {
+        return acc - item.totalRefunded;
+      }
       return acc + item.totalAmount;
+    }, 0);
+  }, [paymentDetails]);
+
+  const pendingAmount = useMemo(() => {
+    if (!paymentDetails) {
+      return 0;
     }
-    if (item.bankAccountType && item.status === StripeTransactionStatuses.Pending) {
-      return acc + item.totalAmount;
-    }
-    if (item.status === StripeTransactionStatuses.Failed) {
+    paymentDetails?.transactions.reduce((acc, item) => {
+      if (item.dwollaFoundingSourceId && item.status === DWOLLA_PENDING_STATUS) {
+        return acc + item.totalAmount;
+      }
+      if (item.bankAccountType && item.status === StripeTransactionStatuses.Pending) {
+        return acc + item.totalAmount;
+      }
+      if (item.status === StripeTransactionStatuses.Failed) {
+        return acc;
+      }
       return acc;
-    }
-    return acc;
-  }, 0);
+    }, 0);
+  }, [paymentDetails]);
+
+  if (!paymentDetails?.transactions.length) {
+    return null;
+  }
 
   return (
     <>
-      {' '}
       <Accordion type="multiple" defaultValue={['payments', '']}>
         <AccordionItem
           value={`payments`}
@@ -159,11 +176,15 @@ export const ShipmentPayments = ({
                     </>
                   )}
               </div>
+              <OverpaidAmount paidAmount={paidAmount} totalAmount={shipmentDetails?.totalSell} />
               {!!shipmentDetails && paymentDetails && !isPaymentDetailsLoading && (
                 <>
                   <Transactions
                     transactions={paymentDetails.transactions}
                     shipmentStatus={shipmentDetails.status}
+                    paidAmount={paidAmount}
+                    totalAmount={shipmentDetails.totalSell}
+                    mutateShipmentPayments={mutateShipmentPayments}
                   />
                   {canceledStatuses.includes(shipmentDetails.status) && (
                     <RefundAlert
@@ -175,6 +196,7 @@ export const ShipmentPayments = ({
                   )}
                 </>
               )}
+
               {!!paymentDetails?.extraCharges.length &&
                 shipmentDetails &&
                 !canceledStatuses.includes(shipmentDetails.status) &&

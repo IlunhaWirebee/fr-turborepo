@@ -46,7 +46,8 @@ export const ShipmentDetails = ({ shipmentId }) => {
 const ShipmentDetailsBody = ({ shipmentId }) => {
   const { getAllShipmentDetails, getShipmentPaymentsDetails } = useShipmentDetails();
   const { isLoading, shipmentDetails } = getAllShipmentDetails(shipmentId);
-  const { isPaymentDetailsLoading, paymentDetails } = getShipmentPaymentsDetails(shipmentId);
+  const { isPaymentDetailsLoading, paymentDetails, mutateShipmentPayments } =
+    getShipmentPaymentsDetails(shipmentId);
 
   const [cancelShipmentModal, setCancelShipmentModal] = useState(false);
 
@@ -68,6 +69,7 @@ const ShipmentDetailsBody = ({ shipmentId }) => {
         shipmentDetails={shipmentDetails}
         paymentDetails={paymentDetails}
         isPaymentDetailsLoading={isPaymentDetailsLoading}
+        mutateShipmentPayments={mutateShipmentPayments}
       />
       <ShipmentDocuments
         isLoading={isLoading}
