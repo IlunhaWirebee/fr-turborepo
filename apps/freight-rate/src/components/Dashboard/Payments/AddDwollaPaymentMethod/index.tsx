@@ -102,7 +102,7 @@ export const AddDwollaPaymentMethod = ({
               }}
             >
               {({ isSubmitting, errors, setFieldValue }) => (
-                <Form className="">
+                <Form>
                   <div className="mb-4 w-full">
                     <Input name="routingNumber" label="Routing number*" placeholder="Enter" />
                     <Input name="accountNumber" label="Account number*" placeholder="Enter" />

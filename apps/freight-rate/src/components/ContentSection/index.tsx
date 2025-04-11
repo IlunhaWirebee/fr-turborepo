@@ -24,7 +24,7 @@ const InfoCard = ({ title, heading, description }: InfoCardProps) => {
     <div className="sm:p-16 p-8 bg-gray-50 rounded-2xl justify-between items-start inline-flex">
       <div className="grow shrink basis-0 flex-col justify-start items-start gap-10 inline-flex">
         <div className="self-stretch flex-col justify-start items-start gap-3 flex">
-          <Subheading className="">{title}</Subheading>
+          <Subheading>{title}</Subheading>
           <HeadingH3 className="sm:text-3xl sm:leading-[38px] text-2xl text-left">
             {heading}
           </HeadingH3>

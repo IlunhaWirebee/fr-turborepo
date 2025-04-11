@@ -38,7 +38,7 @@ export function FreightClassCalculatorFeature() {
             reverse
             imageClassName="object-contain xl:min-w-[572px] lg:max-w-[572px] rounded-none"
           >
-            <div className="">
+            <div>
               <HeadingH2 className="mb-8 sm:text-3xl leading-[38px]">
                 Freight classification is crucial
               </HeadingH2>

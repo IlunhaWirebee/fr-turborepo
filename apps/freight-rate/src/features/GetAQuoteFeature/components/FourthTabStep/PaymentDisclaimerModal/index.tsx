@@ -66,7 +66,7 @@ export const PaymentDisclaimerModal = ({
               Your acceptance of this payment signifies your agreement to these terms.
             </div>
             <div className="w-full h-px bg-gray-300 my-4"></div>
-            <div className="">
+            <div>
               <FormCheckbox
                 name="isUserAgreed"
                 label={disclaimerCheckboxLabel}

@@ -89,7 +89,7 @@ export const VerifyDwollaMicroDepositModal = ({
                 }}
               >
                 {({ isSubmitting, errors }) => (
-                  <Form className="">
+                  <Form>
                     <div className="mb-4 w-full">
                       <Input
                         name="microDeposit1"
