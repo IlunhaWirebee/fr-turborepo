@@ -723,6 +723,10 @@ export const disclaimerAgreements = mysqlTable(
     checkboxLabelShown: text('checkboxLabelShown'),
     userAgent: text('userAgent'),
     ipAddress: varchar('ipAddress', { length: 256 }),
+    createdAt: timestamp('created_at')
+      .default(sql`CURRENT_TIMESTAMP`)
+      .notNull(),
+    updatedAt: timestamp('updatedAt').onUpdateNow(),
   },
   (disclaimerAgreements) => ({
     companyIdIndex: index('companyId_idx').on(disclaimerAgreements.companyId),
