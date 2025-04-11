@@ -237,12 +237,16 @@ export const PlacesAutocomplete = ({
                 firstItemText !== values[name].trim()
               ) {
                 selectPrediction(hiddenPredictions[0]);
+                return;
               }
 
+              clearSearchField();
+              setOpen(false);
               return;
             }
 
             clearSearchField();
+            setOpen(false);
           }}
           setOpen={setOpen}
           onClear={() => {
