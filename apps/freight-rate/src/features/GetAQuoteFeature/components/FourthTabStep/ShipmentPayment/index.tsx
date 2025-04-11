@@ -232,11 +232,11 @@ export const ShipmentPayment = () => {
                 modalState={disclaimerModalState}
                 onCloseModal={() => setPaymentDisclaimerModalState(false)}
                 onAccept={async (disclaimerId) => {
-                  setParentFormikValue('disclaimerId', disclaimerId).then(() => {
-                    acceptDisclaimerRef.current = true;
-                    submitForm();
-                    setPaymentDisclaimerModalState(false);
-                  });
+                  await setParentFormikValue('disclaimerId', disclaimerId);
+                  await new Promise((resolve) => setTimeout(resolve, 100));
+                  acceptDisclaimerRef.current = true;
+                  submitForm();
+                  setPaymentDisclaimerModalState(false);
                 }}
               />
             </>
