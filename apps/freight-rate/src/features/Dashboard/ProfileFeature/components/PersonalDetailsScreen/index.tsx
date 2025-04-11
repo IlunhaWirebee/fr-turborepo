@@ -138,7 +138,6 @@ export const PersonalDetailsScreen = () => {
               <div className="flex justify-end">
                 <Button
                   type="submit"
-                  className=""
                   variant={'tertiary'}
                   disabled={isSubmitting || isLoading}
                   isLoading={isSubmitting}

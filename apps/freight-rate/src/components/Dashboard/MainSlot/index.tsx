@@ -23,7 +23,7 @@ const PagesStructureSlot = ({ children }: { children: ReactNode }) => {
       <div className="flex flex-col h-full flex-1 relative bg-gray-50">
         <Header whiteBg />
         <AlertLine />
-        <div className="">{children}</div>
+        <div>{children}</div>
       </div>
       <Footer />
     </>

@@ -88,7 +88,7 @@ const QuoteForm = () => {
         >
           {() => {
             return (
-              <div className="">
+              <div>
                 <Form>
                   <LineItemSingleForm
                     hideFirstLineInputs

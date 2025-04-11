@@ -102,7 +102,7 @@ export const ShipmentPayments = ({
             </div>
           </AccordionTrigger>
           <AccordionContent className="pt-0 w-full" childrenClassName="pb-0">
-            <div className="">
+            <div>
               <div className="grid md:grid-cols-1">
                 {isShipmentLoading ||
                   (isPaymentDetailsLoading && (

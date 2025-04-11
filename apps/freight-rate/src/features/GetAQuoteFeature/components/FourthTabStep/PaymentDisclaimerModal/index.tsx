@@ -65,14 +65,18 @@ export const PaymentDisclaimerModal = ({
               <div className="py-1"></div>
               Your acceptance of this payment signifies your agreement to these terms.
             </div>
-            <div className="mt-5">
+            <div className="w-full h-px bg-gray-300 my-4"></div>
+            <div>
               <FormCheckbox
                 name="isUserAgreed"
                 label={disclaimerCheckboxLabel}
+                className="border-gray-700"
                 parentClassName="items-start"
                 checkedIconClass="text-freight-rate-primary-600 w-3 h-3"
                 variant={'secondary'}
-                labelClassName={'text-gray-700 text-sm cursor-pointer relative -top-px'}
+                labelClassName={
+                  'text-gray-600 font-normal text-sm cursor-pointer relative -top-0.5'
+                }
                 id="disclaimerCheckbox"
               />
             </div>
@@ -94,7 +98,7 @@ export const PaymentDisclaimerModal = ({
                 disabled={isSubmitting || !values.isUserAgreed}
                 isLoading={isSubmitting}
               >
-                Accept
+                Next
               </Button>
             </div>
           </Form>
