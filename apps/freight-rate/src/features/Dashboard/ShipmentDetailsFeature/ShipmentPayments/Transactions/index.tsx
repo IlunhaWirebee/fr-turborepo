@@ -157,7 +157,9 @@ const StripeTransactionStatus = ({ transaction }: { transaction: ShipmentTransac
           <div className="text-xs flex items-center gap-1 bg-blue-light-50 h-[22px] pl-1.5 pr-2 rounded-[16px]">
             <Check className="w-3 h-3 text-blue-light-700" />
             <span className="text-blue-light-700 font-medium">
-              {shipmentPaymentStatuses.refunded}
+              {transaction.status === StripeTransactionStatuses.PendingRefund
+                ? shipmentPaymentStatuses.pending_refund
+                : shipmentPaymentStatuses.refunded}
             </span>
           </div>
         </div>

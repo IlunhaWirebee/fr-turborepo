@@ -2,6 +2,12 @@ import { shipmentStatuses } from '@/components/Dashboard/Shipments/ShipmentsStat
 import { Alert } from '@/components/Shared/Alert';
 import { Amount } from '@/components/Shared/Amount';
 import { Button } from '@/components/Shared/Button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/Shared/DropdownMenu';
 import { DotsVertical } from '@/components/Shared/Icons';
 import { Input } from '@/components/Shared/Input';
 import { Modal } from '@/components/Shared/Modal';
@@ -137,18 +143,32 @@ export const RefundButton = ({
 
   return (
     <>
-      <Button
-        variant="ghost"
-        size="icon"
-        disabled={!!transaction.totalRefunded || !!transaction.refundedTransactionInternalId}
-        className="py-1 px-0.5 w-6 h-auto ml-3 border-none rounded-md hover:bg-gray-100"
-        onClick={() => {
-          setModalState(true);
-        }}
-        type="button"
-      >
-        <DotsVertical className="w-3.5" />
-      </Button>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon"
+            disabled={!!transaction.totalRefunded || !!transaction.refundedTransactionInternalId}
+            className="py-1 px-0.5 w-6 h-auto ml-3 border-none rounded-md hover:bg-gray-100"
+            type="button"
+          >
+            <DotsVertical className="w-3.5" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="z-[999]">
+          <div>
+            <DropdownMenuItem
+              className="w-full"
+              onClick={() => {
+                setModalState(true);
+              }}
+            >
+              Make a refund
+            </DropdownMenuItem>
+          </div>
+        </DropdownMenuContent>
+      </DropdownMenu>
+
       <MakeRefundModal
         transaction={transaction}
         overpaidAmount={overpaidAmount}
