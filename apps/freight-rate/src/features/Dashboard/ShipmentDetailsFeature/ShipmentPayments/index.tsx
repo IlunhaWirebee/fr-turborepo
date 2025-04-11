@@ -82,10 +82,6 @@ export const ShipmentPayments = ({
     }, 0);
   }, [paymentDetails]);
 
-  if (!paymentDetails?.transactions.length) {
-    return null;
-  }
-
   return (
     <>
       <Accordion type="multiple" defaultValue={['payments', '']}>
@@ -177,7 +173,7 @@ export const ShipmentPayments = ({
                   )}
               </div>
               <OverpaidAmount paidAmount={paidAmount} totalAmount={shipmentDetails?.totalSell} />
-              {!!shipmentDetails && paymentDetails && !isPaymentDetailsLoading && (
+              {!!shipmentDetails && paymentDetails && !isPaymentDetailsLoading ? (
                 <>
                   <Transactions
                     transactions={paymentDetails.transactions}
@@ -195,6 +191,8 @@ export const ShipmentPayments = ({
                     />
                   )}
                 </>
+              ) : (
+                ''
               )}
 
               {!!paymentDetails?.extraCharges.length &&
