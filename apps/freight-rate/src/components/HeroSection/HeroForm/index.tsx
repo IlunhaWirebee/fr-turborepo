@@ -1,5 +1,5 @@
 import { Form, Formik, FormikErrors, FormikValues } from 'formik';
-import { PlacesAutocomplete } from '@/components/PlacesAutocompleteStatic';
+import { PlacesAutocomplete } from '@/components/PlacesAutocomplete';
 import { useRouter } from 'next/router';
 import { useGetLocationData } from '@/hooks/useGetLocationData';
 import { useState } from 'react';
@@ -124,6 +124,7 @@ const HeroForm = () => {
                   }}
                   label={'Pickup Location'}
                   name={'origin'}
+                  withoutGoogleApi
                   inputErrorClassName="lg:absolute lg:-bottom-20px"
                   labelClassName={'text-gray-800 font-semibold'}
                   inputClassName={'text-[17px] h-[44px] placeholder:text-[17px]'}
@@ -139,6 +140,7 @@ const HeroForm = () => {
                   }}
                   label={'Drop-off Location'}
                   name={'destination'}
+                  withoutGoogleApi
                   inputClassName={'text-[17px] h-[44px]'}
                   inputErrorClassName="lg:absolute lg:-bottom-20px"
                   labelClassName={'text-gray-800 font-semibold  placeholder:text-[17px]'}

@@ -24,6 +24,7 @@ function Root({
   clearIconClassName,
   disabled,
   isInputValueLoading,
+  isSearchResultsLoading,
   ...props
 }: {
   name?: string;
@@ -38,6 +39,7 @@ function Root({
   clearIconClassName?: string;
   disabled?: boolean;
   isInputValueLoading?: boolean;
+  isSearchResultsLoading?: boolean;
   getInputEvent?: (e: any) => void;
   searchValue?: string;
   onClear?: () => void;

@@ -5,7 +5,7 @@ import { eq } from 'drizzle-orm';
 
 type DisclaimerAgreementRequest = Omit<
   DisclaimerAgreement,
-  'id' | 'shipmentId' | 'paymentAttemptId'
+  'id' | 'shipmentId' | 'paymentAttemptId' | 'createdAt' | 'updatedAt'
 > & {
   shipmentId?: number;
   paymentAttemptId?: string;
