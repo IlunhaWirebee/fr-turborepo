@@ -172,7 +172,7 @@ export const updateShipmentTransactionById = async ({
       .where(eq(shipmentTransactions.id, internalTransactionId));
   } catch (error: any) {
     logger.error(
-      `<updateShipmentTransactionStatusByTransactionId> transaction ID ${internalTransactionId}, status - ${status} error`,
+      `<updateShipmentTransactionById> internal transaction ID ${internalTransactionId}, status - ${status} error`,
       error,
     );
   }
