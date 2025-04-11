@@ -4,7 +4,7 @@ import { QuotesBlockHeader, QuotesBlockMain, QuotesBlockSlot } from '../../../Qu
 import { Button } from '@/components/Shared/Button';
 import { ArrowNarrowRight } from '@/components/Shared/Icons';
 import { Formik, useFormikContext, FormikValues } from 'formik';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { PaymentsListEmptyState } from '@/components/Dashboard/Payments/PaymentsListEmptyState';
 import { PaymentsListSkeleton } from '@/components/Dashboard/Payments/PaymentsListSkeleton';
 import { AddPaymentMethodModal } from '@/components/Dashboard/Payments/AddPaymentMethodModal';
@@ -26,19 +26,13 @@ export const ShipmentPayment = () => {
   const { getAllCustomerPaymentMethods } = usePayments();
   const { createPaymentIntent } = useShipmentPayments();
   const { createShipment } = useShipments();
-  const {
-    isLoading,
-    stripePaymentMethods,
-    dwollaFundingSources,
-    stripeCustomerId,
-    defaultPaymentMethod,
-    dwollaWeeklyTransactionsSum,
-  } = getAllCustomerPaymentMethods();
+  const { isLoading, stripePaymentMethods, stripeCustomerId, defaultPaymentMethod } =
+    getAllCustomerPaymentMethods();
 
   const [addModalState, setAddModalState] = useState(false);
   const [shipmentModalLoading, setShipmentModalLoading] = useState(false);
   const [disclaimerModalState, setPaymentDisclaimerModalState] = useState(false);
-  const [disclaimerAcceptState, setAcceptDisclaimerState] = useState(false);
+  const acceptDisclaimerRef = useRef(false);
   const [shipmentModalLoadingType, setShipmentModalLoadingType] =
     useState<ShipmentCreationLoadingType>(ShipmentCreationLoadingType.PaymentIntentCreation);
 
@@ -49,7 +43,7 @@ export const ShipmentPayment = () => {
         return;
       }
 
-      if (!disclaimerAcceptState) {
+      if (!acceptDisclaimerRef.current) {
         setPaymentDisclaimerModalState(true);
         return;
       }
@@ -131,7 +125,7 @@ export const ShipmentPayment = () => {
       setShipmentModalLoading,
       setShipmentModalLoadingType,
       setPaymentDisclaimerModalState,
-      disclaimerAcceptState,
+      acceptDisclaimerRef,
     ],
   );
 
@@ -238,11 +232,11 @@ export const ShipmentPayment = () => {
                 modalState={disclaimerModalState}
                 onCloseModal={() => setPaymentDisclaimerModalState(false)}
                 onAccept={async (disclaimerId) => {
-                  setAcceptDisclaimerState(true);
-                  setPaymentDisclaimerModalState(false);
-                  setParentFormikValue('disclaimerId', disclaimerId);
-                  await new Promise((resolve) => setTimeout(resolve, 0));
-                  submitForm();
+                  setParentFormikValue('disclaimerId', disclaimerId).then(() => {
+                    acceptDisclaimerRef.current = true;
+                    submitForm();
+                    setPaymentDisclaimerModalState(false);
+                  });
                 }}
               />
             </>
