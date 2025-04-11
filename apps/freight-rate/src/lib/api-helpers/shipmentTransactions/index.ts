@@ -145,7 +145,7 @@ export const getRefundedTransactionByTransactionId = async (
     });
   } catch (error: any) {
     logger.error(
-      `<getPendingRefundTransactionsByTransactionId> transactionId - ${transactionId} error`,
+      `<getRefundedTransactionByTransactionId> transactionId - ${transactionId} error`,
       error,
     );
     return;
