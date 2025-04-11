@@ -3,7 +3,6 @@ import { forwardRef, HTMLInputTypeAttribute, InputHTMLAttributes, useState } fro
 
 import { AlertCircle, Eye } from '../Icons';
 import { cn } from '@/lib/utils';
-// import { CurrencyInput } from 'react-currency-mask';
 import InputMask from 'react-input-mask';
 
 import { X } from 'lucide-react';
