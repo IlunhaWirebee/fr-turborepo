@@ -172,7 +172,6 @@ async function createTaiShipmentInFR({
       updateShipmentReferenceNumbers({
         shipmentId: shipmentBody.shipmentId,
         shipmentReferenceNumbers: [
-          ...shipmentBody.shipmentReferenceNumbers,
           {
             referenceType: CUSTOM_REFERENCE_NUMBER_3,
             value: previousCustomerShipmentsCount.toString(),
