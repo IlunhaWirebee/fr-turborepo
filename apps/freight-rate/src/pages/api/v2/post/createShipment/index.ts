@@ -133,7 +133,7 @@ const initShipmentCreation = async (
         },
       ];
     }
-    console.log('🚀 ~ shipmentBody:', shipmentBody);
+
     const shipmentResponse: TaiCreateShipmentResponse = await createTaiShipment(shipmentBody);
 
     logger.info('Shipment successfully created in tai', {

@@ -986,7 +986,7 @@ export async function getCompanyPreviousShipmentsCount(companyId: string): Promi
  * @param {number} mileage - The mileage to set.
  * @returns {Promise<void>}
  **/
-export async function updateMilageByShipmentId({
+export async function updateMileageByShipmentId({
   shipmentId,
   mileage,
 }: {
@@ -999,7 +999,7 @@ export async function updateMilageByShipmentId({
       .set({ mileage: mileage })
       .where(eq(shipments.shipmentId, shipmentId));
   } catch (error) {
-    logger.error(`<updateMilageByShipmentId> shipment ID ${shipmentId} error`, error);
+    logger.error(`<updateMileageByShipmentId> shipment ID ${shipmentId} error`, error);
   }
 }
 

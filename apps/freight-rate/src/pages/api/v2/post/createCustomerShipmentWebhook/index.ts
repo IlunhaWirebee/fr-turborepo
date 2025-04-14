@@ -21,7 +21,7 @@ import {
   getCompanyPreviousShipmentsCount,
   getShipmentByShipmentId,
   initExtraChargeLogic,
-  updateMilageByShipmentId,
+  updateMileageByShipmentId,
 } from '@/lib/api-helpers/shipments';
 import { User } from '@/server/db/schema';
 import { NextApiRequest, NextApiResponse } from 'next';
@@ -142,7 +142,7 @@ async function createTaiShipmentInFR({
     const shipmentExist = await getShipmentByShipmentId(shipmentBody.shipmentId);
 
     if (!!shipmentExist) {
-      await updateMilageByShipmentId({
+      await updateMileageByShipmentId({
         shipmentId: shipmentBody.shipmentId,
         mileage: shipmentBody.mileage,
       });
