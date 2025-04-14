@@ -20,7 +20,6 @@ import { db } from '@/server/db';
 import {
   itemCatalog,
   quoteItems,
-  shipments,
   shipmentsDocuments,
   shipmentTransactions,
 } from '@/server/db/schema';
@@ -29,7 +28,12 @@ import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
 import Stripe from 'stripe';
 import { cancelTransfer, getDwollaApiAccessToken } from '@/lib/dwollaApiHelpers';
-import { sendDwollaTransactionEmail } from '@/lib/api-helpers/shipments';
+import {
+  createInternalShipment,
+  CUSTOM_REFERENCE_NUMBER_3,
+  getCompanyPreviousShipmentsCount,
+  sendDwollaTransactionEmail,
+} from '@/lib/api-helpers/shipments';
 import { StripePaymentTypes } from '@/@types/Payments';
 import { updateDisclaimerAgreementById } from '@/lib/api-helpers/disclaimerAgreements';
 
@@ -98,6 +102,178 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
     }
 
     return res.status(500).json({ error: 'An error occurred', success: false });
+  }
+};
+const initShipmentCreation = async (
+  createShipmentBody: any,
+  quoteId: number,
+  carrierRate: CreateShipmentCarrierRate,
+  paymentIntent: Stripe.PaymentIntent | null,
+  userData: Auth0_TokenUserData,
+  companyId: string,
+  staffId: string,
+  auth0UserId: string,
+  getQuoteRateRequest: any,
+  getQuoteRateResponse: any,
+  dwollaTransactionId?: string,
+  stripePaymentType?: StripePaymentTypes,
+  disclaimerId?: number,
+) => {
+  const { createTaiShipment } = taiApiHelpers();
+  const shipmentRequestTime = new Date().toISOString();
+  try {
+    const previousCustomerShipmentsCount = await getCompanyPreviousShipmentsCount(companyId);
+
+    const shipmentBody = { ...createShipmentBody };
+    if (previousCustomerShipmentsCount > 0) {
+      shipmentBody.shipmentReferenceNumbers = [
+        {
+          value: previousCustomerShipmentsCount,
+          referenceType: CUSTOM_REFERENCE_NUMBER_3,
+        },
+      ];
+    }
+    console.log('🚀 ~ shipmentBody:', shipmentBody);
+    const shipmentResponse: TaiCreateShipmentResponse = await createTaiShipment(shipmentBody);
+
+    logger.info('Shipment successfully created in tai', {
+      shipmentId: shipmentResponse.shipmentID,
+    });
+
+    if (paymentIntent && disclaimerId) {
+      updateDisclaimerAgreementById(
+        {
+          shipmentId: shipmentResponse.shipmentID,
+          paymentAttemptId: paymentIntent.latest_charge as string,
+        },
+        disclaimerId,
+      );
+    }
+    if (paymentIntent && stripePaymentType === StripePaymentTypes.CARD) {
+      captureStipePIandSaveCharge(paymentIntent, companyId, shipmentResponse.shipmentID, userData);
+    }
+    if (paymentIntent && stripePaymentType === StripePaymentTypes.US_BANK_ACCOUNT) {
+      saveStripeCharge(paymentIntent, companyId, shipmentResponse.shipmentID, userData);
+    }
+    if (dwollaTransactionId) {
+      await db
+        .update(shipmentTransactions)
+        .set({ shipmentId: shipmentResponse.shipmentID })
+        .where(eq(shipmentTransactions.transactionId, dwollaTransactionId));
+      sendDwollaTransactionEmail(shipmentResponse.shipmentID, dwollaTransactionId, userData);
+    }
+
+    const pickUp = shipmentBody.stops.find((stop) => stop.stopType === FIRST_PICKUP);
+    const dropOff = shipmentBody.stops.find((stop) => stop.stopType === LAST_DROP);
+    const formattedPickUpCity =
+      pickUp &&
+      pickUp?.city.toLowerCase().charAt(0).toUpperCase() + pickUp?.city.toLowerCase().slice(1);
+    const pickupLocation = pickUp && `${formattedPickUpCity}, ${pickUp.state} ${pickUp.zipCode}`;
+    const formattedDropOffCity =
+      dropOff &&
+      dropOff?.city.toLowerCase().charAt(0).toUpperCase() + dropOff?.city.toLowerCase().slice(1);
+    const dropOffLocation =
+      dropOff && `${formattedDropOffCity}, ${dropOff.state} ${dropOff.zipCode}`;
+    const shipmentType = shipmentBody.shipmentType === 'ltl' ? 'LTL' : 'Truckload';
+    const shipmentsBody = {
+      shipmentId: shipmentResponse.shipmentID,
+      companyId,
+      staffId,
+      auth0UserId,
+      deliveryDate: dropOff?.estimatedCloseDateTime,
+      pickupLocation,
+      dropOffLocation,
+      stackable: shipmentBody.stackable,
+      carrierSCAC: shipmentResponse.priceDetail.carrierSCAC,
+      carrierName: shipmentResponse.priceDetail.carrierName,
+      priceTotal: carrierRate.priceTotal,
+      priceLineHaul: carrierRate.priceLineHaul,
+      priceFuelSurcharge: carrierRate.priceFuelSurcharge,
+      accessorialsSum: carrierRate.accessorialsSum,
+      totalSell: shipmentResponse.priceDetail.priceTotal,
+      paidAmount: shipmentBody.amount,
+      status: shipmentResponse.shipmentStatus,
+      taiStatus: shipmentResponse.shipmentStatus,
+      shipmentType,
+      weightUnits: shipmentBody.weightUnits,
+      dimensionUnits: shipmentBody.dimensionUnits,
+      createdByRole: FQF_ROLE,
+      shipmentCountWithinCustomer: previousCustomerShipmentsCount,
+    };
+
+    const { insertId } = await createInternalShipment({
+      ...shipmentsBody,
+      initialTaiShipmentJson: shipmentBody,
+      paymentStatus:
+        dwollaTransactionId || stripePaymentType === StripePaymentTypes.US_BANK_ACCOUNT
+          ? shipmentPaymentStatuses.pending
+          : shipmentPaymentStatuses.paid,
+    });
+
+    const itemsCatalog = shipmentBody.commodities.map((commodity) => {
+      return {
+        companyId,
+        staffId,
+        auth0UserId,
+        itemDescription: commodity.description,
+        nmfc: commodity.nmfc,
+        weight: commodity.weightTotal / commodity.handlingQuantity,
+        quantity: commodity.handlingQuantity,
+        shipmentTableId: insertId,
+        packaging:
+          commodity.packagingType.toString() === PALLET_TYPE_NAME
+            ? PALLET_TYPE_VALUE
+            : packagingListForInLb.find((item) => item.label === commodity.packagingType)?.value,
+        length: commodity.length,
+        width: commodity.width,
+        height: commodity.height,
+        freightClass: commodity.freightClass,
+        hazardousMaterials: commodity.hazardousMaterial,
+        UNNumber: commodity.unNumber,
+        packingGroup: commodity.packingGroup,
+      };
+    });
+    const shipmentsDocumentsBody = {
+      shipmentId: shipmentResponse.shipmentID,
+      attachmentUrl: shipmentResponse.billOfLadingURL,
+      attachmentType: BILL_OF_LANDING,
+    };
+
+    if (carrierRate.priceTotal !== shipmentResponse.priceDetail.priceTotal) {
+      await sendWarningEmailToAdmins(
+        shipmentResponse,
+        carrierRate,
+        shipmentRequestTime,
+        getQuoteRateRequest,
+        getQuoteRateResponse,
+        shipmentBody,
+      );
+    }
+
+    await Promise.all([
+      db.insert(shipmentsDocuments).values(shipmentsDocumentsBody),
+      db.insert(itemCatalog).values(itemsCatalog),
+      updateShipmentStops(shipmentResponse.shipmentID, shipmentBody.stops),
+      db
+        .update(quoteItems)
+        .set({ shipmentId: shipmentResponse.shipmentID })
+        .where(eq(quoteItems.id, quoteId)),
+    ]);
+    logger.info('Shipment successfully created in freight rate', {
+      shipmentId: shipmentResponse.shipmentID,
+    });
+  } catch (e: any) {
+    logger.error('Shipment creation error', e);
+
+    if (paymentIntent) {
+      await cancelStripePaymentIntent(paymentIntent.id);
+      return;
+    }
+    if (dwollaTransactionId) {
+      const dwollaAccessToken = await getDwollaApiAccessToken();
+      await cancelTransfer(dwollaTransactionId, dwollaAccessToken);
+      return;
+    }
   }
 };
 
@@ -173,162 +349,3 @@ async function saveStripeCharge(
   await updatePaymentIntentDescription(paymentIntent.id, `Shipment ID: ${shipmentId}`);
   await saveStripeTransaction(paymentIntent, companyId, shipmentId, userData);
 }
-
-const initShipmentCreation = async (
-  shipmentBody: any,
-  quoteId: number,
-  carrierRate: CreateShipmentCarrierRate,
-  paymentIntent: Stripe.PaymentIntent | null,
-  userData: Auth0_TokenUserData,
-  companyId: string,
-  staffId: string,
-  auth0UserId: string,
-  getQuoteRateRequest: any,
-  getQuoteRateResponse: any,
-  dwollaTransactionId?: string,
-  stripePaymentType?: StripePaymentTypes,
-  disclaimerId?: number,
-) => {
-  const { createTaiShipment } = taiApiHelpers();
-  const shipmentRequestTime = new Date().toISOString();
-  try {
-    const shipmentResponse: TaiCreateShipmentResponse = await createTaiShipment(shipmentBody);
-
-    logger.info('Shipment successfully created in tai', {
-      shipmentId: shipmentResponse.shipmentID,
-    });
-
-    if (paymentIntent && disclaimerId) {
-      updateDisclaimerAgreementById(
-        {
-          shipmentId: shipmentResponse.shipmentID,
-          paymentAttemptId: paymentIntent.latest_charge as string,
-        },
-        disclaimerId,
-      );
-    }
-    if (paymentIntent && stripePaymentType === StripePaymentTypes.CARD) {
-      captureStipePIandSaveCharge(paymentIntent, companyId, shipmentResponse.shipmentID, userData);
-    }
-    if (paymentIntent && stripePaymentType === StripePaymentTypes.US_BANK_ACCOUNT) {
-      saveStripeCharge(paymentIntent, companyId, shipmentResponse.shipmentID, userData);
-    }
-    if (dwollaTransactionId) {
-      await db
-        .update(shipmentTransactions)
-        .set({ shipmentId: shipmentResponse.shipmentID })
-        .where(eq(shipmentTransactions.transactionId, dwollaTransactionId));
-      sendDwollaTransactionEmail(shipmentResponse.shipmentID, dwollaTransactionId, userData);
-    }
-
-    const pickUp = shipmentBody.stops.find((stop) => stop.stopType === FIRST_PICKUP);
-    const dropOff = shipmentBody.stops.find((stop) => stop.stopType === LAST_DROP);
-    const formattedPickUpCity =
-      pickUp &&
-      pickUp?.city.toLowerCase().charAt(0).toUpperCase() + pickUp?.city.toLowerCase().slice(1);
-    const pickupLocation = pickUp && `${formattedPickUpCity}, ${pickUp.state} ${pickUp.zipCode}`;
-    const formattedDropOffCity =
-      dropOff &&
-      dropOff?.city.toLowerCase().charAt(0).toUpperCase() + dropOff?.city.toLowerCase().slice(1);
-    const dropOffLocation =
-      dropOff && `${formattedDropOffCity}, ${dropOff.state} ${dropOff.zipCode}`;
-    const shipmentType = shipmentBody.shipmentType === 'ltl' ? 'LTL' : 'Truckload';
-    const shipmentsBody = {
-      shipmentId: shipmentResponse.shipmentID,
-      companyId,
-      staffId,
-      auth0UserId,
-      deliveryDate: dropOff?.estimatedCloseDateTime,
-      pickupLocation,
-      dropOffLocation,
-      stackable: shipmentBody.stackable,
-      carrierSCAC: shipmentResponse.priceDetail.carrierSCAC,
-      carrierName: shipmentResponse.priceDetail.carrierName,
-      priceTotal: carrierRate.priceTotal,
-      priceLineHaul: carrierRate.priceLineHaul,
-      priceFuelSurcharge: carrierRate.priceFuelSurcharge,
-      accessorialsSum: carrierRate.accessorialsSum,
-      totalSell: shipmentResponse.priceDetail.priceTotal,
-      paidAmount: shipmentBody.amount,
-      status: shipmentResponse.shipmentStatus,
-      taiStatus: shipmentResponse.shipmentStatus,
-      shipmentType,
-      weightUnits: shipmentBody.weightUnits,
-      dimensionUnits: shipmentBody.dimensionUnits,
-      createdByRole: FQF_ROLE,
-    };
-
-    const { insertId } = await db.insert(shipments).values({
-      ...shipmentsBody,
-      initialTaiShipmentJson: shipmentBody,
-      paymentStatus:
-        dwollaTransactionId || stripePaymentType === StripePaymentTypes.US_BANK_ACCOUNT
-          ? shipmentPaymentStatuses.pending
-          : shipmentPaymentStatuses.paid,
-    });
-    const itemsCatalog = shipmentBody.commodities.map((commodity) => {
-      return {
-        companyId,
-        staffId,
-        auth0UserId,
-        itemDescription: commodity.description,
-        nmfc: commodity.nmfc,
-        weight: commodity.weightTotal / commodity.handlingQuantity,
-        quantity: commodity.handlingQuantity,
-        shipmentTableId: insertId,
-        packaging:
-          commodity.packagingType.toString() === PALLET_TYPE_NAME
-            ? PALLET_TYPE_VALUE
-            : packagingListForInLb.find((item) => item.label === commodity.packagingType)?.value,
-        length: commodity.length,
-        width: commodity.width,
-        height: commodity.height,
-        freightClass: commodity.freightClass,
-        hazardousMaterials: commodity.hazardousMaterial,
-        UNNumber: commodity.unNumber,
-        packingGroup: commodity.packingGroup,
-      };
-    });
-    const shipmentsDocumentsBody = {
-      shipmentId: shipmentResponse.shipmentID,
-      attachmentUrl: shipmentResponse.billOfLadingURL,
-      attachmentType: BILL_OF_LANDING,
-    };
-
-    if (carrierRate.priceTotal !== shipmentResponse.priceDetail.priceTotal) {
-      await sendWarningEmailToAdmins(
-        shipmentResponse,
-        carrierRate,
-        shipmentRequestTime,
-        getQuoteRateRequest,
-        getQuoteRateResponse,
-        shipmentBody,
-      );
-    }
-
-    await Promise.all([
-      db.insert(shipmentsDocuments).values(shipmentsDocumentsBody),
-      db.insert(itemCatalog).values(itemsCatalog),
-      updateShipmentStops(shipmentResponse.shipmentID, shipmentBody.stops),
-      db
-        .update(quoteItems)
-        .set({ shipmentId: shipmentResponse.shipmentID })
-        .where(eq(quoteItems.id, quoteId)),
-    ]);
-    logger.info('Shipment successfully created in freight rate', {
-      shipmentId: shipmentResponse.shipmentID,
-    });
-  } catch (e: any) {
-    logger.error('Shipment creation error', e);
-
-    if (paymentIntent) {
-      await cancelStripePaymentIntent(paymentIntent.id);
-      return;
-    }
-    if (dwollaTransactionId) {
-      const dwollaAccessToken = await getDwollaApiAccessToken();
-      await cancelTransfer(dwollaTransactionId, dwollaAccessToken);
-      return;
-    }
-  }
-};

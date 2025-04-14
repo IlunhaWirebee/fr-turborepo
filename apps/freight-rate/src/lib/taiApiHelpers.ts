@@ -5,6 +5,7 @@ import {
   CreateTaiStaffAccountResponse,
   GetTaiCompanyResponse,
   GetTaiCookiesResponseType,
+  ShipmentReferenceNumbers,
   ShippingQuote,
   ShippingRequest,
   TaiShipmentResponse,
@@ -221,6 +222,39 @@ export const taiApiHelpers = () => {
     );
 
     return response.data;
+  };
+  const updateShipmentReferenceNumbers = async ({
+    shipmentId,
+    shipmentReferenceNumbers,
+  }: {
+    shipmentReferenceNumbers: ShipmentReferenceNumbers[];
+    shipmentId: number;
+  }): Promise<ShipmentReferenceNumbers[]> => {
+    try {
+      const response = await axios.put(
+        `${
+          process.env.NEXT_AUTH_TAI_API_URL
+        }/PublicApi/Shipping/v2/ShipmentReferenceNumbers?${buildQueryParams({
+          shipmentId,
+        })}`,
+        shipmentReferenceNumbers,
+        {
+          headers: {
+            'x-api-key': process.env.NEXT_PRIVATE_AUTH_TAI_API_KEY,
+          },
+        },
+      );
+
+      return response.data;
+    } catch (error) {
+      logger.error(
+        `<updateShipmentReferenceNumbers> ${shipmentId}; body - ${JSON.stringify(
+          shipmentReferenceNumbers,
+        )}; error`,
+        error,
+      );
+      return [];
+    }
   };
 
   const updateTaiStaffAccount = async (body): Promise<CreateTaiStaffAccountResponse> => {
@@ -473,5 +507,6 @@ export const taiApiHelpers = () => {
     getCarrierIdentifiersToHide,
     updateTaiCompany,
     removeTaiInvoicePayment,
+    updateShipmentReferenceNumbers,
   };
 };
