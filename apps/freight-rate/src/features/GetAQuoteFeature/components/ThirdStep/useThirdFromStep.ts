@@ -13,6 +13,7 @@ const RESIDENTIAL = 'Residential';
 const COMMERCIAL = 'Commercial';
 const BUSINESS_WITH_DOCK_OR_FORKLIFT = 'Business with Dock or Forklift';
 const BUSINESS_WITHOUT_DOCK_AND_FORKLIFT = 'Business without Dock and Forklift';
+const TRADE_SHOW = 'Trade Show';
 
 export interface LocationModalState {
   state: boolean;
@@ -287,12 +288,16 @@ export const useThirdFromStep = ({
         const isDockAccessPickUp = result.pickUp.dockAccess;
         const isCommercialPickUp = result.pickUp.commercial;
         const isForkliftPickUp = result.pickUp.forklift;
+        const isAppointmentPickUp = result.pickUp.appointment;
+        const isTradeShowPickUp = result.pickUp.tradeShow;
 
         const isResidentialDelivery = result.dropOff.residential;
         const isLimitedAccessDelivery = result.dropOff.limitedAccessDelivery;
         const isDockAccessDelivery = result.dropOff.dockAccess;
         const isCommercialDelivery = result.dropOff.commercial;
         const isForkliftDelivery = result.dropOff.forklift;
+        const isAppointmentDelivery = result.dropOff.appointment;
+        const isTradeShowDelivery = result.dropOff.tradeShow;
 
         let pickUpLocationTypeName = originTypeName;
         let pickUpLocationNewAccessorials: any = [];
@@ -364,6 +369,11 @@ export const useThirdFromStep = ({
           pickUpLocationNewAccessorials.push('ACHP');
         }
 
+        if (isAppointmentPickUp && !originAccessorials.includes('APTP')) {
+          pickUpAccessorials = [...pickUpAccessorials, 'APTP'];
+          pickUpLocationNewAccessorials.push('APTP');
+        }
+
         if (isCommercialPickUp && originMainAccessorial == 'REP') {
           if (!pickUpAccessorials.includes('LFTP')) {
             pickUpLocationNewAccessorials.push('LFTP');
@@ -405,6 +415,13 @@ export const useThirdFromStep = ({
             BUSINESS_WITHOUT_DOCK_AND_FORKLIFT,
             BUSINESS_WITH_DOCK_OR_FORKLIFT,
           );
+        }
+
+        if (isTradeShowPickUp && !originAccessorials.includes('TRDP')) {
+          pickUpLocationTypeName = TRADE_SHOW;
+          pickUpAccessorials = [...pickUpAccessorials, 'TRDP'];
+          pickUpLocationNewAccessorials.push('TRDP');
+          // TODO clean somehow all previous location type assessorials
         }
 
         // destination
