@@ -278,6 +278,11 @@ export const runInvoicesAndPaymentsSync = async (
 
   if (!shipment.invoices?.length) {
     logger.info(`<runInvoicesAndPaymentsSync> ${shipmentId} - not found any shipment invoices`);
+    await syncTaiDeletedPaymentsWithFR({
+      transactions,
+      invoicePayments: [],
+      shipmentId: shipment.shipmentId,
+    });
     return;
   }
 
@@ -475,6 +480,7 @@ const syncTaiDeletedPaymentsWithFR = async ({
   );
 
   if (!frPayments.length) {
+    logger.info(`<syncTaiDeletedPaymentsWithFR> ${shipmentId} - no payments to sync`);
     return;
   }
 
