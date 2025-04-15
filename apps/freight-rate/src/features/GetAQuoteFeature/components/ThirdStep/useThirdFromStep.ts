@@ -343,6 +343,17 @@ export const useThirdFromStep = ({
           }${returnedByShiplifyAccessorials}`;
         }
 
+        function removeLocationTypeAccessorial(array: string[], type?: string) {
+          const baseAccessorialTypesArray =
+            type === 'origin' ? originAccessorialsTypes : destinationAccessorialsTypes;
+
+          const accessorialsToRemove = baseAccessorialTypesArray
+            .filter((i) => i.code !== '')
+            .map((item) => item.code);
+
+          return array.filter((item) => !accessorialsToRemove.includes(item));
+        }
+
         // origin
         if (isResidentialPickUp && !originAccessorials.includes('REP')) {
           pickUpLocationNewAccessorials.push('REP');
@@ -417,11 +428,17 @@ export const useThirdFromStep = ({
           );
         }
 
-        if (isTradeShowPickUp && !originAccessorials.includes('TRDP')) {
+        if (isTradeShowPickUp && !originAccessorials.includes('EBP')) {
+          originMismatchingText = generateMismatchingText(
+            'origin',
+            pickUpLocationTypeName,
+            TRADE_SHOW,
+          );
           pickUpLocationTypeName = TRADE_SHOW;
-          pickUpAccessorials = [...pickUpAccessorials, 'TRDP'];
-          pickUpLocationNewAccessorials.push('TRDP');
-          // TODO clean somehow all previous location type assessorials
+          pickUpAccessorials = removeLocationTypeAccessorial(pickUpAccessorials, 'origin');
+          pickUpAccessorials = [...pickUpAccessorials, 'EBP'];
+          pickUpLocationNewAccessorials.push('EBP');
+          originAccessorialsType = '57';
         }
 
         // destination
@@ -443,6 +460,11 @@ export const useThirdFromStep = ({
         ) {
           dropOffLocationNewAccessorials.push('LFTD');
           dropOffAccessorials.push('LFTD');
+        }
+
+        if (isAppointmentDelivery && !destinationAccessorials.includes('APTD')) {
+          dropOffAccessorials = [...dropOffAccessorials, 'APTD'];
+          dropOffLocationNewAccessorials.push('APTD');
         }
 
         if (isLimitedAccessDelivery && !destinationAccessorials.includes('ACHD')) {
@@ -495,6 +517,19 @@ export const useThirdFromStep = ({
             BUSINESS_WITHOUT_DOCK_AND_FORKLIFT,
             BUSINESS_WITH_DOCK_OR_FORKLIFT,
           );
+        }
+
+        if (isTradeShowDelivery && !destinationAccessorials.includes('EBD')) {
+          destinationMismatchingText = generateMismatchingText(
+            'destination',
+            dropOffLocationTypeName,
+            TRADE_SHOW,
+          );
+          dropOffLocationTypeName = TRADE_SHOW;
+          dropOffAccessorials = removeLocationTypeAccessorial(dropOffAccessorials);
+          dropOffAccessorials = [...dropOffAccessorials, 'EBD'];
+          dropOffLocationNewAccessorials.push('EBD');
+          destinationAccessorialsType = '33';
         }
 
         if (pickUpLocationNewAccessorials.length || dropOffLocationNewAccessorials.length) {
