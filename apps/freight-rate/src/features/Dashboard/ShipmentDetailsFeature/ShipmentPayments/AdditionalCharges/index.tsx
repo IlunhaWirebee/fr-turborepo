@@ -31,11 +31,11 @@ export const AdditionalCharges = ({
     allChargesAmount,
     disclaimerId,
     setDisclaimerId,
-  } = useAdditionalCharge(shipmentDetails.extraCharges);
+  } = useAdditionalCharge(paymentDetails.extraCharges);
   const [disclaimerModalState, setPaymentDisclaimerModalState] = useState(false);
   const [isTransactionProcessing, setIsTransactionProcessing] = useState(false);
 
-  const pendingCharge = shipmentDetails.extraCharges.find((item: any) => item.status === 'Pending');
+  const pendingCharge = paymentDetails.extraCharges.find((item: any) => item.status === 'Pending');
   const pendingAmountToPay = pendingCharge?.additionalCharge || 0;
 
   const isAfterInvoice = shipmentDetails.shipmentsDocuments.find(

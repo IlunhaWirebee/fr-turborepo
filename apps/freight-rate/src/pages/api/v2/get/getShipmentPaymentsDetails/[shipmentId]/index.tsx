@@ -21,7 +21,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
 
     const { shipmentId } = req.query;
 
-    await runInvoicesAndPaymentsSync(parseInt(shipmentId as string), true);
+    await runInvoicesAndPaymentsSync(parseInt(shipmentId as string));
 
     const updatedShipment = await db.query.shipments.findFirst({
       with: {
