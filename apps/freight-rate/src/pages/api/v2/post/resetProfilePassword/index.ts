@@ -1,5 +1,4 @@
 import { serverErrorsConstants } from '@/constants/server';
-import { apiHelpers } from '@/lib/apiHelpers';
 import { authHelpers } from '@/lib/authHelpers';
 import axios, { AxiosError } from 'axios';
 import { NextApiRequest, NextApiResponse } from 'next';
@@ -11,8 +10,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   }
 
   try {
-    const { authMiddleware } = apiHelpers();
-    const { getAuth0Token, resetPassword } = authHelpers();
+    const { getAuth0Token, resetPassword, authMiddleware } = authHelpers();
     const { currentPassword, newPassword } = req.body;
 
     const userDataFromToken: any = await authMiddleware(req, res);

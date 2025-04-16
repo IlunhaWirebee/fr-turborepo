@@ -8,7 +8,6 @@ import { shipmentPaymentStatuses } from '@/components/Dashboard/Shipments/Shipme
 import { packagingListForInLb } from '@/components/LineItems/Constants';
 import { FIRST_PICKUP, LAST_DROP } from '@/constants/dashboard';
 import { saveStripeTransaction, updateShipmentStops } from '@/lib/apiDrizzleHelpers';
-import { apiHelpers } from '@/lib/apiHelpers';
 import {
   cancelStripePaymentIntent,
   captureStripePaymentIntent,
@@ -17,21 +16,15 @@ import {
 import { sendEmailHelpers } from '@/lib/sendEmail/sendEmailHelpers';
 import { taiApiHelpers } from '@/lib/taiApiHelpers';
 import { db } from '@/server/db';
-import {
-  itemCatalog,
-  quoteItems,
-  shipments,
-  shipmentsDocuments,
-  shipmentTransactions,
-} from '@/server/db/schema';
+import { itemCatalog, quoteItems, shipments, shipmentsDocuments } from '@/server/db/schema';
 import { eq } from 'drizzle-orm';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
 import Stripe from 'stripe';
 import { cancelTransfer, getDwollaApiAccessToken } from '@/lib/dwollaApiHelpers';
-import { sendDwollaTransactionEmail } from '@/lib/api-helpers/shipments';
 import { StripePaymentTypes } from '@/@types/Payments';
 import { updateDisclaimerAgreementById } from '@/lib/api-helpers/disclaimerAgreements';
+import { authHelpers } from '@/lib/authHelpers';
 
 const PALLET_TYPE_NAME = 'Pallet';
 const PALLET_TYPE_VALUE = '120';
@@ -59,7 +52,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       return res.status(400).json({ error: 'Invalid request', success: false });
     }
 
-    const { authMiddleware } = apiHelpers();
+    const { authMiddleware } = authHelpers();
 
     const userData: Auth0_TokenUserData = await authMiddleware(req, res);
 
@@ -212,13 +205,6 @@ const initShipmentCreation = async (
     }
     if (paymentIntent && stripePaymentType === StripePaymentTypes.US_BANK_ACCOUNT) {
       saveStripeCharge(paymentIntent, companyId, shipmentResponse.shipmentID, userData);
-    }
-    if (dwollaTransactionId) {
-      await db
-        .update(shipmentTransactions)
-        .set({ shipmentId: shipmentResponse.shipmentID })
-        .where(eq(shipmentTransactions.transactionId, dwollaTransactionId));
-      sendDwollaTransactionEmail(shipmentResponse.shipmentID, dwollaTransactionId, userData);
     }
 
     const pickUp = shipmentBody.stops.find((stop) => stop.stopType === FIRST_PICKUP);

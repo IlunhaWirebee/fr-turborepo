@@ -1,7 +1,7 @@
 import { DwollaBankAccount, IVerifiedRoutingNum } from '@/@types/Dwolla';
 import { Auth0_TokenUserData } from '@/@types/main';
 import { INITIATED_MD } from '@/constants/dwolla';
-import { apiHelpers } from '@/lib/apiHelpers';
+import { authHelpers } from '@/lib/authHelpers';
 import {
   createDwollaFundingSource,
   createDwollaUnverifiedCustomers,
@@ -27,7 +27,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
 
   try {
     const { bankData }: { bankData: DwollaBankAccount } = req.body;
-    const { authMiddleware } = apiHelpers();
+    const { authMiddleware } = authHelpers();
 
     logger.info('Create founding source', bankData);
 

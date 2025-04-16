@@ -1,5 +1,5 @@
 import { Auth0_TokenUserData } from '@/@types/main';
-import { apiHelpers } from '@/lib/apiHelpers';
+import { authHelpers } from '@/lib/authHelpers';
 import { getDwollaApiAccessToken, removeDwollaFS } from '@/lib/dwollaApiHelpers';
 import { db } from '@/server/db';
 import { dwollaFundingSource } from '@/server/db/schema';
@@ -18,7 +18,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       return res.status(400).json({ error: 'Invalid request', success: false });
     }
 
-    const { authMiddleware } = apiHelpers();
+    const { authMiddleware } = authHelpers();
 
     const userData: Auth0_TokenUserData = await authMiddleware(req, res);
 

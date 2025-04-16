@@ -1,5 +1,4 @@
 import { Auth0_TokenUserData, Auth0_UserProfileType } from '@/@types/main';
-import { apiHelpers } from '@/lib/apiHelpers';
 import { authHelpers } from '@/lib/authHelpers';
 import { generatePassword } from '@/lib/helpers';
 import { NextApiRequest, NextApiResponse } from 'next';
@@ -19,7 +18,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   try {
     const { email, firstName, lastName, role } = req.body;
 
-    const { authMiddleware } = apiHelpers();
+    const { authMiddleware } = authHelpers();
     const { getAuth0Token, getAuth0UserByUserId, createUserInAuth0 } = authHelpers();
 
     const userData: Auth0_TokenUserData = await authMiddleware(req, res);

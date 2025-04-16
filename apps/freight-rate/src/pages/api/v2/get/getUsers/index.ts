@@ -1,5 +1,4 @@
 import { Auth0_TokenUserData } from '@/@types/main';
-import { apiHelpers } from '@/lib/apiHelpers';
 import { authHelpers } from '@/lib/authHelpers';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
@@ -10,7 +9,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   }
 
   try {
-    const { authMiddleware } = apiHelpers();
+    const { authMiddleware } = authHelpers();
     const { getAuth0Token, getAuth0UsersByCompanyId } = authHelpers();
 
     const [userData, tokenResponse]: [Auth0_TokenUserData, { data: { access_token: string } }] =

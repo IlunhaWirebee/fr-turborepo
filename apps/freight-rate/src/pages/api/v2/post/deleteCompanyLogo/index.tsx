@@ -1,7 +1,7 @@
-import { apiHelpers } from '@/lib/apiHelpers';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { deleteImageFromS3 } from '@/lib/awsHelpers';
 import { logger } from '@/lib/services/logsApiProvider';
+import { authHelpers } from '@/lib/authHelpers';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   if (req.method !== 'POST') {
@@ -15,7 +15,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       return res.status(400).json({ error: 'Invalid request', success: false });
     }
 
-    const { authMiddleware } = apiHelpers();
+    const { authMiddleware } = authHelpers();
 
     await authMiddleware(req, res);
 

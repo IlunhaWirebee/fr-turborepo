@@ -1,4 +1,3 @@
-import { apiHelpers } from '@/lib/apiHelpers';
 import {
   getShipmentPaymentStatusFromTransactions,
   runInvoicesAndPaymentsSync,
@@ -9,13 +8,14 @@ import { eq } from 'drizzle-orm';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
 import { DWOLLA_CANCELLED_STATUS, DWOLLA_FAILED_STATUS } from '@/constants/dwolla';
+import { authHelpers } from '@/lib/authHelpers';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   if (req.method !== 'GET') {
     return res.status(405).json({ error: 'Method not allowed', success: false });
   }
   try {
-    const { authMiddleware } = apiHelpers();
+    const { authMiddleware } = authHelpers();
 
     await authMiddleware(req, res);
 

@@ -1,5 +1,4 @@
 import { Auth0_TokenUserData } from '@/@types/main';
-import { apiHelpers } from '@/lib/apiHelpers';
 import { taiApiHelpers } from '@/lib/taiApiHelpers';
 import { db } from '@/server/db';
 import { shipments } from '@/server/db/schema';
@@ -7,6 +6,7 @@ import { eq } from 'drizzle-orm';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
 import { format } from 'date-fns';
+import { authHelpers } from '@/lib/authHelpers';
 
 const FR_API_USER = 'Freight Rate';
 const LINEHAUL_TRANSIT_LEG_STATUS = 'Linehaul Transit Leg Status changed';
@@ -25,7 +25,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   }
 
   try {
-    const { authMiddleware } = apiHelpers();
+    const { authMiddleware } = authHelpers();
 
     const userData: Auth0_TokenUserData = await authMiddleware(req, res);
     const companyId = userData.customerId;

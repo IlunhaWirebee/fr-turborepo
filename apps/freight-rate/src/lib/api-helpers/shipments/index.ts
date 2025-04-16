@@ -20,8 +20,6 @@ import { ExtraChargeEmailBody } from '@/@types/EmailTemplates';
 import axios from 'axios';
 import { FIRST_PICKUP, LAST_DROP } from '@/constants/dashboard';
 
-import { Auth0_TokenUserData } from '@/@types/main';
-
 import { StripePaymentIntentStatuses } from '@/@types/Payments';
 import {
   cancelStripePaymentIntent,
@@ -56,7 +54,6 @@ import { logger } from '@/lib/services/logsApiProvider';
 import { sendEmailHelpers } from '@/lib/sendEmail/sendEmailHelpers';
 import { taiApiHelpers } from '@/lib/taiApiHelpers';
 import { syncTransactionsWithTaiInvoices, updateInvoiceData } from '@/lib/apiPaymentHelpers';
-import { apiHelpers } from '@/lib/apiHelpers';
 
 export const shipmentStatusesToChange = [shipmentStatuses.booked];
 export const afterInvoiceStatuses = [
@@ -746,26 +743,6 @@ export const getShipmentsListWithCorrectPaymentStatuses = (
   });
 };
 
-/**
- * Send an email notification for a Dwolla transaction.
- * @param {number} shipmentId - The ID of the shipment.
- * @param {string} dwollaTransactionId - The ID of the Dwolla transaction.
- * @param {Auth0_TokenUserData} userData - The user data from Auth0.
- * @returns {Promise<void>}
- */
-export const sendDwollaTransactionEmail = async (
-  shipmentId: number,
-  dwollaTransactionId: string,
-  userData: Auth0_TokenUserData,
-) => {
-  const { sendDwollaPaymentEmail } = apiHelpers();
-  const transactions = await db
-    .select()
-    .from(shipmentTransactions)
-    .where(eq(shipmentTransactions.transactionId, dwollaTransactionId));
-  const transaction = transactions[0];
-  sendDwollaPaymentEmail(userData, transaction, shipmentId);
-};
 interface DetailedShipmentForInvoiceSync extends Shipment {
   transactions: ShipmentTransaction[];
   invoices: {

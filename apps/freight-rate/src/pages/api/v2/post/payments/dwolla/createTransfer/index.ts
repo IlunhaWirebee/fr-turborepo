@@ -1,5 +1,5 @@
 import { Auth0_TokenUserData } from '@/@types/main';
-import { apiHelpers } from '@/lib/apiHelpers';
+import { authHelpers } from '@/lib/authHelpers';
 import {
   createDwollaTransfer,
   extractTransferId,
@@ -24,7 +24,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       extraChargeId,
     }: { fundingSourceId: string; amount: number; shipmentId: number; extraChargeId?: number } =
       req.body;
-    const { authMiddleware } = apiHelpers();
+    const { authMiddleware } = authHelpers();
 
     logger.info('Create dwolla transfer', req.body);
 

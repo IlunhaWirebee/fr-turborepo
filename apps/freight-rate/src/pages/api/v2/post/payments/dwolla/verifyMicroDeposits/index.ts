@@ -1,6 +1,6 @@
 import { Auth0_TokenUserData } from '@/@types/main';
 import { INVALID_STATE_CODE, TOO_MANY_ATTEMPTS_MESSAGE, VERIFIED_MD } from '@/constants/dwolla';
-import { apiHelpers } from '@/lib/apiHelpers';
+import { authHelpers } from '@/lib/authHelpers';
 import {
   getDwollaApiAccessToken,
   getFundingSourceById,
@@ -20,7 +20,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   const { fundingSourceId, microDeposit1, microDeposit2 } = req.body;
 
   try {
-    const { authMiddleware } = apiHelpers();
+    const { authMiddleware } = authHelpers();
 
     logger.info('Verify dwolla micro deposit', req.body);
 

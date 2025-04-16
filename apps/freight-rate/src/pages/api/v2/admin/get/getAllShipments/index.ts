@@ -1,5 +1,4 @@
 import { Auth0_TokenUserData } from '@/@types/main';
-import { apiHelpers } from '@/lib/apiHelpers';
 import { logger } from '@/lib/services/logsApiProvider';
 import {
   getShipmentsListWithCorrectPaymentStatuses,
@@ -9,6 +8,7 @@ import { db } from '@/server/db';
 import { shipments, user } from '@/server/db/schema';
 import { and, desc, inArray, like, or, sql } from 'drizzle-orm';
 import { NextApiRequest, NextApiResponse } from 'next';
+import { authHelpers } from '@/lib/authHelpers';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   if (req.method !== 'GET') {
@@ -21,7 +21,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
     const _perPage = perPage ? Number(perPage) : 10;
     const _page = page ? Number(page) : 1;
 
-    const { authMiddleware } = apiHelpers();
+    const { authMiddleware } = authHelpers();
 
     const userData: Auth0_TokenUserData = await authMiddleware(req, res);
 
