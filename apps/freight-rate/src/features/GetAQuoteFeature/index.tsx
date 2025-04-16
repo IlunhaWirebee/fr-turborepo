@@ -24,9 +24,8 @@ import { FourthTabStep } from './components/FourthTabStep';
 import { getAQuoteLoginModalState } from '@/states';
 import { LoginForm } from '../LoginFeature';
 import { HeadingH1 } from '@/components/Typography/HeadingH1';
-import { axiosTimeoutError } from './components/Constants';
-import { Button } from '@/components/Shared/Button';
 import { useGetDwollaUnNotifiedCustomer } from '@/hooks/usePayments';
+import { QuotePreloader } from '@/features/GetAQuoteFeature/components/QuotePreloader';
 
 interface QuotesResponseError {
   state: boolean;
@@ -242,13 +241,15 @@ export default function GetAQuoteFeature({ query }) {
           </Container>
         </div>
         <LoginModal />
+        {isLoading ? (
+          <QuotePreloader
+            modalState={isLoading}
+            quotesResponseError={quotesResponseError}
+            setQuotesResponseError={setQuotesResponseError}
+            setLoading={setLoading}
+          />
+        ) : null}
 
-        <QuotePreloader
-          modalState={isLoading}
-          quotesResponseError={quotesResponseError}
-          setQuotesResponseError={setQuotesResponseError}
-          setLoading={setLoading}
-        />
         <script
           id="inline-script"
           type="text/javascript"
@@ -288,57 +289,5 @@ const LoginModal = () => {
         </div>
       </Modal>
     </div>
-  );
-};
-
-export const QuotePreloader = ({
-  quotesResponseError,
-  setQuotesResponseError,
-  setLoading,
-  modalState,
-}) => {
-  return (
-    <Modal
-      modalState={modalState}
-      className="sm:w-[400px] w-[320px]"
-      isLoading={!quotesResponseError.state}
-      onCloseByClickOnBackdrop={false}
-      showCloseIcon={false}
-      onCloseModal={() => {
-        setLoading(false);
-        setQuotesResponseError({ state: false, type: '' });
-      }}
-      loadingBody={
-        <>
-          <div className="text-lg font-semibold mb-1 text-gray-900">Search is in Progress...</div>
-          <div className="text-sm text-gray-600 text-center">
-            Please wait while we are searching for best carriers for your shipment. Thank you for
-            your patience.
-          </div>
-        </>
-      }
-      isError={quotesResponseError.state}
-      errorBody={
-        quotesResponseError.type === axiosTimeoutError && (
-          <>
-            <div className="text-lg font-semibold mb-1 text-gray-900">Request Timed Out</div>
-            <div className="text-sm text-gray-600 text-center mb-4">
-              Your request could not be processed within the allotted time of 60 seconds. Please try
-              again.
-            </div>
-            <Button
-              variant={'tertiary'}
-              className="w-full"
-              onClick={() => {
-                setLoading(false);
-                setQuotesResponseError({ state: false, type: '' });
-              }}
-            >
-              Try again
-            </Button>
-          </>
-        )
-      }
-    ></Modal>
   );
 };
