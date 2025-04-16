@@ -10,11 +10,6 @@ import {
   SHIPPER_REFERENCE_NUMBER,
   allowedShipmentsDocuments,
 } from '@/constants/dashboard';
-import {
-  insertItemCatalogData,
-  updateShipmentDocuments,
-  updateShipmentStops,
-} from '@/lib/apiDrizzleHelpers';
 import { getShipmentByShipmentId, initExtraChargeLogic } from '@/lib/api-helpers/shipments';
 import { db } from '@/server/db';
 import { shipments, User } from '@/server/db/schema';
@@ -23,6 +18,9 @@ import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
 import { createHubspotDeal } from '@/lib/hubspotApiHelpers';
 import { getFirstUserByCompanyId } from '@/lib/apiUsersHelpers';
+import { updateShipmentDocuments } from '@/lib/api-helpers/shipmentDocuments';
+import { updateShipmentStops } from '@/lib/api-helpers/shipmentStops';
+import { insertItemCatalogData } from '@/lib/api-helpers/itemCatalog';
 
 const BACK_OFFICE_ROLE = 'backOffice';
 

@@ -751,3 +751,7 @@ export type FreightRateShiplifyLocation = InferSelectModel<typeof shiplifyLocati
 export type Invoice = InferSelectModel<typeof invoices>;
 
 export type DisclaimerAgreement = InferSelectModel<typeof disclaimerAgreements>;
+
+export type ShipmentStops = InferSelectModel<typeof shipmentStops>;
+
+export type ItemCatalog = InferSelectModel<typeof itemCatalog>;

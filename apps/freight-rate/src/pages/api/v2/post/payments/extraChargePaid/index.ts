@@ -13,10 +13,10 @@ import { eq } from 'drizzle-orm';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
 import { ExtraChargePaidBody } from '@/@types/ExtraCharge';
-import { saveStripeTransaction } from '@/lib/apiDrizzleHelpers';
 import {
   getAllShipmentTransactionsNotAddedToInvoiceByShipmentId,
   getShipmentPendingTransactionsByShipmentId,
+  saveStripeTransaction,
 } from '@/lib/api-helpers/shipmentTransactions';
 import { getActiveExtraChargesByShipmentId } from '@/lib/api-helpers/extraCharges';
 import { updateDisclaimerAgreementById } from '@/lib/api-helpers/disclaimerAgreements';
@@ -36,7 +36,6 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       paymentIntent,
       taiShipmentStatus,
       isFirstShipmentPayment,
-      dwollaTransactionId,
       shipmentCustomerId,
       disclaimerId,
     }: ExtraChargePaidBody = req.body;

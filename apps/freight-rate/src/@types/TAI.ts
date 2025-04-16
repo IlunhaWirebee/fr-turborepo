@@ -406,7 +406,7 @@ export interface TaiShipmentResponse {
     referenceType: string;
     value: string;
   }[];
-  stops: ShipmentStop[];
+  stops: TaiShipmentStop[];
   commodities: ShipmentCommodities[];
   accessorialCodes: {
     code: string;
@@ -442,9 +442,8 @@ export interface CreateTaiShipmentBody {
   serviceLevel: string;
   importExport: string;
   shipmentReferenceNumbers: string[];
-  stops: ShipmentStop[];
+  stops: TaiShipmentStop[];
   commodities: ShipmentCommodities[];
-
   accessorialCodes: {
     code: string;
     name: string;
@@ -476,7 +475,7 @@ interface ShipmentCommodities {
   harmonizedCode: string;
   hazardClasses: string[];
 }
-export interface ShipmentStop {
+export interface TaiShipmentStop {
   shipmentStopId: number;
   companyName: string;
   streetAddress: string;

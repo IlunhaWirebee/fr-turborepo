@@ -1,22 +1,22 @@
 import { Auth0_TokenUserData } from '@/@types/main';
-import { sendEmailHelpers } from './sendEmail/sendEmailHelpers';
 import Stripe from 'stripe';
 import { format } from 'date-fns';
-import { logger } from './services/logsApiProvider';
-import { capitalizeFirstLetter } from './helpers';
+
 import { StripePaymentTypes } from '@/@types/Payments';
+import { sendEmailHelpers } from '@/lib/sendEmail/sendEmailHelpers';
+import { capitalizeFirstLetter } from '@/lib/helpers';
+import { logger } from '@/lib/services/logsApiProvider';
 
-export const apiHelpers = () => {
-  const sendStripePaymentEmail = async (
-    userData: Auth0_TokenUserData,
-    chargeData: Stripe.Charge,
-    customerInfo: Stripe.Customer,
-    shipmentId: number,
-    paymentMethod: StripePaymentTypes,
-  ) => {
-    const { sendPaymentEmailToAdmins } = sendEmailHelpers();
+export const sendStripePaymentEmail = async (
+  userData: Auth0_TokenUserData,
+  chargeData: Stripe.Charge,
+  customerInfo: Stripe.Customer,
+  shipmentId: number,
+  paymentMethod: StripePaymentTypes,
+) => {
+  const { sendPaymentEmailToAdmins } = sendEmailHelpers();
 
-    const description = `
+  const description = `
     --- General ---
     <br>
     Merchant: Soteria Logistics LLC
@@ -71,14 +71,9 @@ export const apiHelpers = () => {
    ${customerInfo?.phone ? `Phone: ${customerInfo?.phone} <br>` : ''}
     E-Mail: ${customerInfo?.email}`;
 
-    try {
-      await sendPaymentEmailToAdmins(description);
-    } catch (error: any) {
-      logger.error('Send payment email to admins error', error);
-    }
-  };
-
-  return {
-    sendStripePaymentEmail,
-  };
+  try {
+    await sendPaymentEmailToAdmins(description);
+  } catch (error: any) {
+    logger.error('Send payment email to admins error', error);
+  }
 };

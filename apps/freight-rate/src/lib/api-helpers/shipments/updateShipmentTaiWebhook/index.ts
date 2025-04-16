@@ -35,12 +35,10 @@ import {
 } from '@/constants/dashboard';
 import { getActiveExtraChargesByShipmentId } from '@/lib/api-helpers/extraCharges';
 import { getActiveShipmentTransactionsByShipmentId } from '@/lib/api-helpers/shipmentTransactions';
-import {
-  updateItemCatalogData,
-  updateShipmentDocuments,
-  updateShipmentStops,
-} from '@/lib/apiDrizzleHelpers';
 import { updateShipmentHubspotDeal } from '@/lib/hubspotApiHelpers';
+import { updateShipmentDocuments } from '@/lib/api-helpers/shipmentDocuments';
+import { updateShipmentStops } from '@/lib/api-helpers/shipmentStops';
+import { updateItemCatalogData } from '@/lib/api-helpers/itemCatalog';
 
 /**
  * If shipment amount is decreased, and there are any active extra charges - decrease them
