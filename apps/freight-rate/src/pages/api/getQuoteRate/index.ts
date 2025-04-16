@@ -1,4 +1,4 @@
-import { taiApiHelpers } from '@/lib/taiApiHelpers';
+import { getFilteredRateQuotes } from '@/lib/api-helpers/getRateQuote';
 import { logger } from '@/lib/services/logsApiProvider';
 import { NextApiRequest, NextApiResponse } from 'next';
 
@@ -6,24 +6,22 @@ export default async (request: NextApiRequest, response: NextApiResponse<any>) =
   if (request.method !== 'POST') {
     return response.status(405).json({ error: 'Method not allowed', success: false });
   }
-  const body = request.body;
-  const { getQuoteRateFromTai, getCarrierIdentifiersToHide } = taiApiHelpers();
+  const { body } = request;
 
   try {
-    const quotes = await getQuoteRateFromTai({
-      ...body,
-      AuthenticationKey: process.env.NEXT_PRIVATE_AUTH_TAI_API_KEY,
-    });
-
-    const carrierIdentifiersToHide = getCarrierIdentifiersToHide();
-
-    const filteredQuotes = quotes.filter(
-      (quote) => quote.carrierSCAC && !carrierIdentifiersToHide.includes(quote.carrierSCAC),
-    );
-
-    return response.status(200).json({ status: true, quotes: filteredQuotes });
+    logger.info('<getQuoteRate>', body);
+    const quotes = await getFilteredRateQuotes(body);
+    return response.status(200).json({ status: true, quotes });
   } catch (error: any) {
-    logger.error('Error', error);
-    return response.status(500).json({ error: 'An error occurred', success: false });
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 3_000));
+      logger.warn('<getQuoteRate> - retrying', { error, body });
+      logger.info('<getQuoteRate> - second attempt', body);
+      const quotes = await getFilteredRateQuotes(body);
+      return response.status(200).json({ status: true, quotes });
+    } catch (secondError: any) {
+      logger.error('<getQuoteRate> - error', { error: secondError, body });
+      return response.status(500).json({ error: 'An error occurred', success: false });
+    }
   }
 };
