@@ -41,7 +41,7 @@ export const ResetPasswordFeature = () => {
                 <Formik
                   onSubmit={async (values, { setFieldError, setSubmitting }) => {
                     setSubmitting(true);
-                    const response = await sendResetPasswordEmail(values.email);
+                    const response = await sendResetPasswordEmail(values.email.toLocaleLowerCase());
                     if (!response.success && response?.error) {
                       setFieldError('email', response.error);
                       return;
