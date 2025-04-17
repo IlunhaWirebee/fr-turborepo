@@ -1,4 +1,3 @@
-import { shipmentPaymentStatuses } from '@/components/Dashboard/Shipments/ShipmentsStatus';
 import { excludedStatuses } from '@/constants/dwolla';
 import { StripeTransactionStatuses } from '@/constants/stripe';
 import { logger } from '@/lib/services/logsApiProvider';
@@ -249,7 +248,7 @@ export const createRefundTransaction = async ({
   shipmentTransaction,
   totalRefunded,
   refundedTransactionId,
-  status = shipmentPaymentStatuses.refunded,
+  status = StripeTransactionStatuses.Refunded,
 }) => {
   try {
     const { insertId } = await db.insert(shipmentTransactions).values({
@@ -274,7 +273,7 @@ export const createRefundTransaction = async ({
     await db
       .update(shipmentTransactions)
       .set({
-        refundedTransactionInternalId: insertId,
+        refundedTransactionInternalId: parseInt(insertId),
       })
       .where(eq(shipmentTransactions.id, shipmentTransaction.id));
   } catch (error: any) {

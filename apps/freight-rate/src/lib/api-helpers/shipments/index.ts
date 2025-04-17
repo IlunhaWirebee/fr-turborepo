@@ -640,6 +640,7 @@ const createFRTransactions = async (
       totalAmount: payment.lineItems.reduce((acc: number, item: any) => {
         return acc + item.amountApplied;
       }, 0),
+      status: 'paid',
       method: payment.paymentType,
       isPaymentFromTai: true,
       transactionDate: new Date(payment.checkDate).toISOString(),
