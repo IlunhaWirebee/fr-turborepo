@@ -70,6 +70,7 @@ const AllUsers = () => {
           search={(search as string) || ''}
           pathname="/admin-portal/customers"
           searchParams={{ lastPage, page, perPage, search }}
+          placeholder="Search by email, company id"
         />
       </div>
       {isLoading && <TableSkeleton list={Array.from(Array(10).keys())} />}
