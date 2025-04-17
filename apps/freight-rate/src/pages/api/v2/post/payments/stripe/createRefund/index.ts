@@ -1,7 +1,7 @@
 import { apiHelpers } from '@/lib/apiHelpers';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
-import { createStripePartialRefund } from '@/lib/api-helpers/stripe';
+import { createStripeDetailedRefund } from '@/lib/api-helpers/stripe';
 import { createRefundTransaction } from '@/lib/api-helpers/shipmentTransactions';
 import { StripeTransactionStatuses } from '@/constants/stripe';
 
@@ -26,7 +26,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       return res.status(400).json({ error: 'Invalid request', success: false });
     }
 
-    const refund = await createStripePartialRefund(transaction.transactionId, amount, reason);
+    const refund = await createStripeDetailedRefund(transaction.transactionId, amount, reason);
 
     await createRefundTransaction({
       shipmentTransaction: transaction,
