@@ -128,7 +128,7 @@ const DeliveryDate = ({ stops }) => {
             )
           : 'N/A'}{' '}
         -{' '}
-        {destination.estimatedCloseDateTime
+        {destination?.estimatedCloseDateTime
           ? format(
               new Date(removeGTMFromTaiDateIfItExist(destination?.estimatedCloseDateTime)),
               'MMM d, yyyy, h:mm a',
