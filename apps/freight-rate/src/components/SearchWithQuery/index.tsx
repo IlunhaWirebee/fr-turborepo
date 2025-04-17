@@ -7,10 +7,12 @@ export const SearchWithQuery = ({
   search,
   searchParams,
   pathname,
+  placeholder,
 }: {
   search: string;
   searchParams: any;
   pathname: string;
+  placeholder?: string;
 }) => {
   const router = useRouter();
   const [input, setInput] = useState<string>();
@@ -45,5 +47,7 @@ export const SearchWithQuery = ({
     };
   }, [input]);
 
-  return <SearchForm value={search} search={(value) => setInput(value)} />;
+  return (
+    <SearchForm value={search} search={(value) => setInput(value)} placeholder={placeholder} />
+  );
 };
