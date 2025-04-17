@@ -11,6 +11,7 @@ export default async (request: NextApiRequest, response: NextApiResponse<any>) =
   try {
     logger.info('<getQuoteRate>', body);
     const quotes = await getFilteredRateQuotes(body);
+    logger.info('<getQuoteRate> finished successfully');
     return response.status(200).json({ status: true, quotes });
   } catch (error: any) {
     try {
@@ -18,6 +19,7 @@ export default async (request: NextApiRequest, response: NextApiResponse<any>) =
       logger.warn('<getQuoteRate> - retrying', { error, body });
       logger.info('<getQuoteRate> - second attempt', body);
       const quotes = await getFilteredRateQuotes(body);
+      logger.info('<getQuoteRate> finished successfully');
       return response.status(200).json({ status: true, quotes });
     } catch (secondError: any) {
       logger.error('<getQuoteRate> - error', { error: secondError, body });
