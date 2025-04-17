@@ -11,12 +11,9 @@ export default async (request: NextApiRequest, response: NextApiResponse<any>) =
   try {
     logger.info('<getQuoteRate>', body);
     const quotes = await getFilteredRateQuotes(body);
-    await new Promise((resolve) => setTimeout(resolve, 70_000));
-    throw new Error('Simulated error for testing retry logic');
     return response.status(200).json({ status: true, quotes });
   } catch (error: any) {
     try {
-      await new Promise((resolve) => setTimeout(resolve, 60_000));
       await new Promise((resolve) => setTimeout(resolve, 3_000));
       logger.warn('<getQuoteRate> - retrying', { error, body });
       logger.info('<getQuoteRate> - second attempt', body);
