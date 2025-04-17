@@ -24,8 +24,7 @@ export const shipmentPages: SidebarPages[] = [
 ];
 
 export const adminPortalPages: SidebarPages[] = [
-  { name: 'Customers', route: '/admin-portal/customers', icon: User_02 },
-  { name: 'Payments', route: '/admin-portal/all-payments', icon: CreditCard },
-  //{ name: 'Quotes', route: '/admin-portal/all-quotes', icon: File_06 },
   { name: 'Shipments', route: '/admin-portal/all-shipments', icon: MarkerPin_04 },
+  { name: 'Payments', route: '/admin-portal/all-payments', icon: CreditCard },
+  { name: 'Customers', route: '/admin-portal/customers', icon: User_02 },
 ];
