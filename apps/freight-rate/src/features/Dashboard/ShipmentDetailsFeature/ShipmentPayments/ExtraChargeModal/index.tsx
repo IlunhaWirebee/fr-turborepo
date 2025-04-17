@@ -3,7 +3,7 @@ import { useExtraChargePayment, usePayments } from '@/hooks/usePayments';
 import { getStripePaymentMethodType, onKeyDownInsideForm } from '@/lib/helpers';
 import { Form, Formik } from 'formik';
 import { CreditCard } from '@/components/Shared/Icons';
-import { useMemo } from 'react';
+import { memo, useMemo } from 'react';
 import * as Yup from 'yup';
 import { HeadingH4 } from '@/components/Typography/HeadingH4';
 import { Button } from '@/components/Shared/Button';
@@ -315,48 +315,56 @@ const SelectExistingPaymentMethod = ({
   );
 };
 
-const SelectPaymentMethodBody = ({
-  isLoading,
-  paymentMethods,
-  extraChargeId,
-  setModalTab,
-  defaultPaymentMethod,
-}) => {
-  const { user } = useRecoilValue(userState);
-  return (
-    <>
-      {isLoading && (
-        <PaymentsListSkeleton
-          items={Array.from(Array(3).keys())}
-          user={null}
-          className="sm:grid-cols-1"
-        />
-      )}
-      {!isLoading && !paymentMethods?.length && extraChargeId && (
-        <PaymentsListEmptyState
-          setAddModalState={() => setModalTab(addNewPaymentMethod)}
-          user={user}
-          showBorder={false}
-        />
-      )}
+const SelectPaymentMethodBody = memo(
+  ({
+    isLoading,
+    paymentMethods,
+    extraChargeId,
+    setModalTab,
+    defaultPaymentMethod,
+  }: {
+    isLoading: boolean;
+    paymentMethods: any[];
+    extraChargeId: string | string[] | undefined;
+    setModalTab: (tab: string) => void;
+    defaultPaymentMethod: string | undefined;
+  }) => {
+    const { user } = useRecoilValue(userState);
+    return (
+      <>
+        {isLoading && (
+          <PaymentsListSkeleton
+            items={Array.from(Array(3).keys())}
+            user={null}
+            className="sm:grid-cols-1"
+          />
+        )}
+        {!isLoading && !paymentMethods?.length && extraChargeId && (
+          <PaymentsListEmptyState
+            setAddModalState={() => setModalTab(addNewPaymentMethod)}
+            user={user}
+            showBorder={false}
+          />
+        )}
 
-      {!isLoading && (
-        <SelectPaymentMethod
-          paymentMethods={paymentMethods || []}
-          defaultPaymentMethod={defaultPaymentMethod || ''}
-        />
-      )}
-      {user?.isAdminUser === 'true' && !isLoading && !!paymentMethods.length && (
-        <div className="flex">
-          <Button
-            variant="link-secondary"
-            onClick={() => setModalTab(addNewPaymentMethod)}
-            className="mt-4 h-auto w-auto p-0"
-          >
-            Add new payment method
-          </Button>
-        </div>
-      )}
-    </>
-  );
-};
+        {!isLoading && (
+          <SelectPaymentMethod
+            paymentMethods={paymentMethods || []}
+            defaultPaymentMethod={defaultPaymentMethod || ''}
+          />
+        )}
+        {user?.isAdminUser === 'true' && !isLoading && !!paymentMethods.length && (
+          <div className="flex">
+            <Button
+              variant="link-secondary"
+              onClick={() => setModalTab(addNewPaymentMethod)}
+              className="mt-4 h-auto w-auto p-0"
+            >
+              Add new payment method
+            </Button>
+          </div>
+        )}
+      </>
+    );
+  },
+);
