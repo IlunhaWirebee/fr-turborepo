@@ -16,7 +16,7 @@ import { PALLET_TYPE_NAME, PALLET_TYPE_VALUE } from '@/lib/api-helpers/shipments
  */
 export const insertItemCatalogData = async (
   shipmentBody: TaiShipmentResponse,
-  insertId: string,
+  insertId: number,
   isShipmentItem: boolean = true,
   auth0UserId?: string,
 ): Promise<void> => {

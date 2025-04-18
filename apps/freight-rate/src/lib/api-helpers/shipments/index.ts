@@ -7,6 +7,7 @@ import { db } from '@/server/db';
 import {
   invoices,
   Shipment,
+  ShipmentInsert,
   shipments,
   shipmentsPriceLineItems,
   ShipmentTransaction,
@@ -941,3 +942,40 @@ export function compareTaiAndFRTransactionsByTransactionId(
     taiTransactionId === frOriginalTransactionId
   );
 }
+/**
+ *  @description This function updates the shipment mileage in the database.
+ *  @param {number} shipmentId - The ID of the shipment.
+ *  @param {number} mileage - The mileage to be associated with the shipment.
+ *  @returns {Promise<void>} - A promise that resolves when the operation is complete.
+ * @returns
+ */
+export const updateShipmentMileage = async ({
+  shipmentId,
+  mileage,
+}: {
+  shipmentId: number;
+  mileage: number;
+}) => {
+  try {
+    await db.update(shipments).set({ mileage }).where(eq(shipments.shipmentId, shipmentId));
+  } catch (error) {
+    logger.error(`<updateShipmentStops> ${shipmentId}; stops - ${mileage}`, error);
+  }
+};
+
+/**
+ * Create an internal shipment in the database.
+ * @param {object} params - The parameters for creating the shipment.
+ * @param {ShipmentInsert} params.body - The shipment data to insert.
+ * @returns {Promise<void>} - A promise that resolves when the operation is complete.
+ */
+export const createInternalShipment = async (body: ShipmentInsert): Promise<number | undefined> => {
+  try {
+    const { insertId } = await db.insert(shipments).values({
+      ...body,
+    });
+    return parseInt(insertId);
+  } catch (error) {
+    logger.error(`<createInternalShipment> ${JSON.stringify(body)} error`, error);
+  }
+};

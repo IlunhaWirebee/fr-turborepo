@@ -1,6 +1,6 @@
 import { TaiInvoice } from '@/@types/Shipments';
 import { TaiShipmentResponse } from '@/@types/TAI';
-import { InferSelectModel, relations, sql } from 'drizzle-orm';
+import { InferInsertModel, InferSelectModel, relations, sql } from 'drizzle-orm';
 import {
   bigint,
   index,
@@ -739,6 +739,7 @@ export const disclaimerAgreements = mysqlTable(
 export type User = InferSelectModel<typeof user>;
 
 export type Shipment = InferSelectModel<typeof shipments>;
+export type ShipmentInsert = InferInsertModel<typeof shipments>;
 
 export type ExtraCharge = InferSelectModel<typeof extraCharges>;
 

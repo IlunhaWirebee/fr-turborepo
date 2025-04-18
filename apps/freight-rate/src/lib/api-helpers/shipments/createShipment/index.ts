@@ -10,7 +10,7 @@ import {
 import { sendEmailHelpers } from '@/lib/sendEmail/sendEmailHelpers';
 import { taiApiHelpers } from '@/lib/taiApiHelpers';
 import { db } from '@/server/db';
-import { quoteItems, shipments } from '@/server/db/schema';
+import { quoteItems } from '@/server/db/schema';
 import { eq } from 'drizzle-orm';
 import { logger } from '@/lib/services/logsApiProvider';
 import Stripe from 'stripe';
@@ -20,6 +20,7 @@ import { updateShipmentStops } from '@/lib/api-helpers/shipmentStops';
 import { saveStripeTransaction } from '@/lib/api-helpers/shipmentTransactions';
 import { insertShipmentDocuments } from '@/lib/api-helpers/shipmentDocuments';
 import { insertItemCatalogData } from '@/lib/api-helpers/itemCatalog';
+import { createInternalShipment } from '@/lib/api-helpers/shipments';
 
 export const PALLET_TYPE_NAME = 'Pallet';
 export const PALLET_TYPE_VALUE = '120';
@@ -175,7 +176,7 @@ export const initShipmentCreation = async (
       createdByRole: FQF_ROLE,
     };
 
-    const { insertId } = await db.insert(shipments).values({
+    const insertId = await createInternalShipment({
       ...shipmentsBody,
       initialTaiShipmentJson: shipmentBody,
       paymentStatus:

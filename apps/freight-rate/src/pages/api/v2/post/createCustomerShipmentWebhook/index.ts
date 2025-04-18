@@ -10,10 +10,13 @@ import {
   SHIPPER_REFERENCE_NUMBER,
   allowedShipmentsDocuments,
 } from '@/constants/dashboard';
-import { getShipmentByShipmentId, initExtraChargeLogic } from '@/lib/api-helpers/shipments';
-import { db } from '@/server/db';
-import { shipments, User } from '@/server/db/schema';
-import { eq } from 'drizzle-orm';
+import {
+  createInternalShipment,
+  getShipmentByShipmentId,
+  initExtraChargeLogic,
+  updateShipmentMileage,
+} from '@/lib/api-helpers/shipments';
+import { User } from '@/server/db/schema';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
 import { createHubspotDeal } from '@/lib/hubspotApiHelpers';
@@ -133,10 +136,10 @@ async function createTaiShipmentInFR({
     const shipmentExist = await getShipmentByShipmentId(shipmentBody.shipmentId);
 
     if (!!shipmentExist) {
-      await db
-        .update(shipments)
-        .set({ mileage: shipmentBody.mileage })
-        .where(eq(shipments.shipmentId, shipmentBody.shipmentId));
+      await updateShipmentMileage({
+        shipmentId: shipmentBody.shipmentId,
+        mileage: shipmentBody.mileage,
+      });
 
       await updateShipmentStops(shipmentBody.shipmentId, shipmentBody.stops);
       if (!shipmentExist.hubspotDealId) {
@@ -145,9 +148,10 @@ async function createTaiShipmentInFR({
       return;
     }
 
-    const { insertId } = await db
-      .insert(shipments)
-      .values({ ...body, initialTaiShipmentJson: shipmentBody });
+    const insertId = await createInternalShipment({
+      ...body,
+      initialTaiShipmentJson: shipmentBody,
+    });
 
     const filteredShipmentsDocuments = shipmentBody?.attachments
       ? shipmentBody.attachments.filter((attachment) =>
