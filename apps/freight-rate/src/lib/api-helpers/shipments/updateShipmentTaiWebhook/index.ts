@@ -23,7 +23,7 @@ import {
 } from '@/server/db/schema';
 import { eq } from 'drizzle-orm';
 import { logger } from '@/lib/services/logsApiProvider';
-import { DWOLLA_PENDING_STATUS } from '@/constants/dwolla';
+import { PAYMENT_PENDING_STATUS } from '@/constants/dwolla';
 import { getFirstUserByCompanyId } from '@/lib/apiUsersHelpers';
 import {
   allowedShipmentsDocuments,
@@ -200,7 +200,7 @@ export const getShipmentPaymentStatus = (
 
   const isPending =
     shipmentTransactions.length &&
-    shipmentTransactions.some((transaction) => transaction?.status === DWOLLA_PENDING_STATUS);
+    shipmentTransactions.some((transaction) => transaction?.status === PAYMENT_PENDING_STATUS);
   const unpaid = shipmentTransactions.length === 0;
 
   if (isRefunded) {

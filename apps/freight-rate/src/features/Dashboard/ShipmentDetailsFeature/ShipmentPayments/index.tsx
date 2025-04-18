@@ -12,7 +12,7 @@ import { RefundAlert } from './Refund';
 import { AdditionalCharges } from './AdditionalCharges';
 import { Transactions } from './Transactions';
 import { UnpaidAdditionalCharges } from './UnpaidAdditionalCharges';
-import { DWOLLA_PENDING_STATUS, DWOLLA_PROCESSED_STATUS } from '@/constants/dwolla';
+import { DWOLLA_PROCESSED_STATUS } from '@/constants/dwolla';
 import {
   Accordion,
   AccordionContent,
@@ -69,9 +69,6 @@ export const ShipmentPayments = ({
       return 0;
     }
     paymentDetails?.transactions.reduce((acc, item) => {
-      if (item.dwollaFoundingSourceId && item.status === DWOLLA_PENDING_STATUS) {
-        return acc + item.totalAmount;
-      }
       if (item.bankAccountType && item.status === StripeTransactionStatuses.Pending) {
         return acc + item.totalAmount;
       }

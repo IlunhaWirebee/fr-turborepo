@@ -34,7 +34,6 @@ export const useShipments = () => {
     paymentIntent,
     setShipmentLoadingState,
     setShipmentLoadingType,
-    dwollaTransactionId,
     stripePaymentType,
   }: {
     formData: any;
@@ -42,7 +41,6 @@ export const useShipments = () => {
     paymentIntent: any;
     setShipmentLoadingState: (val: boolean) => void;
     setShipmentLoadingType: (val: ShipmentCreationLoadingType) => void;
-    dwollaTransactionId?: string;
     stripePaymentType?: string;
   }) => {
     function getPackagingType(packagingNumber, units) {
@@ -201,7 +199,6 @@ export const useShipments = () => {
           stripePaymentType,
           getQuoteRateRequest: formData.getQuoteRateRequest,
           getQuoteRateResponse: formData.getQuoteRateResponse,
-          dwollaTransactionId,
           disclaimerId: formData.disclaimerId,
         },
         {

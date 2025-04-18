@@ -19,9 +19,3 @@ export interface CreatePaymentIntentBody {
   stripeCustomerId: string;
   shipmentId?: number;
 }
-export interface CreateDwollaTransferBody {
-  fundingSourceId: string;
-  amount: number;
-  shipmentId: string;
-  extraChargeId: string;
-}
