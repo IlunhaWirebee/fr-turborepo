@@ -575,7 +575,6 @@ export interface CreateShipmentBody {
   paymentIntent: Stripe.PaymentIntent;
   getQuoteRateRequest: any;
   getQuoteRateResponse: any;
-  dwollaTransactionId?: string;
   stripePaymentType?: StripePaymentTypes;
   disclaimerId?: number;
 }
