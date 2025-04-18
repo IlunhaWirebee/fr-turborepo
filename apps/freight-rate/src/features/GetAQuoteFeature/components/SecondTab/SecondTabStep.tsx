@@ -601,7 +601,7 @@ const ExpiredQuotesAlert = ({
         variant={'error'}
         title="Your rates have expired"
         headingClassName="mb-1"
-        text="Your rates have expired. Please re-run rates."
+        text="Please re-run rates."
         className="mb-3 w-full p-4"
       >
         <Button variant={'tertiary'} className="mt-4" onClick={reRunRates}>

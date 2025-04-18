@@ -5,9 +5,11 @@ import { useEffect } from 'react';
 export const SearchForm = ({
   search,
   value = '',
+  placeholder = 'Search',
 }: {
   search?: (search: string) => void;
   value?: string;
+  placeholder?: string;
 }) => (
   <Formik onSubmit={() => {}} initialValues={{ search: value }}>
     {({ values, setFieldValue }) => {
@@ -30,7 +32,7 @@ export const SearchForm = ({
             inputClassName="bg-white"
             clearIconClassName="top-2"
             name="search"
-            placeholder="Search"
+            placeholder={placeholder}
             onClear={() => search?.('')}
             onKeyUp={() => {
               search?.(values.search ?? '');
