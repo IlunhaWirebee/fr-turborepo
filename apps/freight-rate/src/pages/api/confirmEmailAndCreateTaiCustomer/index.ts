@@ -7,7 +7,7 @@ import { serverErrorsConstants } from '@/constants/server';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
 import { confirmEmailHelpers } from '@/lib/confirmEmailHelpers';
-import { createUserRecordInPS, getUserByEmail } from '@/lib/api-helpers/users';
+import { createUserRecord, getUserByEmail } from '@/lib/api-helpers/users';
 
 export default async (request: NextApiRequest, response: NextApiResponse<any>) => {
   if (request.method !== 'POST') {
@@ -155,7 +155,7 @@ export default async (request: NextApiRequest, response: NextApiResponse<any>) =
     };
 
     await Promise.all([
-      createUserRecordInPS(userData, password, email),
+      createUserRecord(userData, password, email),
       setDefaultOptionsToCustomer(taiCustomerId),
       clearLifetimeToken(linkLifetimeTokenResponse.id as number, signUpEmailToken),
       saveQuoteItemIfItExist(savedQuoteItem, taiCustomerId, taiStaffId, userData, access_token),

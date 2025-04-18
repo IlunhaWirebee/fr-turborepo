@@ -2,13 +2,13 @@ import { encryptString, formatStringToBoolean, fromBase64 } from '@/lib/helpers'
 
 import { db } from '@/server/db';
 import { eq } from 'drizzle-orm';
-import { user, User } from '@/server/db/schema';
+import { user, User, UserInsert } from '@/server/db/schema';
 import { Auth0_UserProfileType } from '@/@types/main';
 import { logger } from '@/lib/services/logsApiProvider';
 import { ZohoEnrichedFrom } from '@/@types/zoho';
 
 /**
- * Creates a user record in PlanetScale.
+ * Creates a user record in database.
  * @param userData The user data.
  * @param password The user password.
  * @param login The user login.
@@ -17,11 +17,11 @@ import { ZohoEnrichedFrom } from '@/@types/zoho';
  * @throws An error if the user record cannot be created.
  * @example
  * ```ts
- * await createUserRecordInPS(userData, password, login, zohoIds);
+ * await createUserRecord(userData, password, login, zohoIds);
  * ```
  *
  **/
-export async function createUserRecordInPS(
+export async function createUserRecord(
   userData: Auth0_UserProfileType,
   password: string,
   login: string,
@@ -70,14 +70,13 @@ export async function createUserRecordInPS(
 /**
  * Creates an unverified user.
  * @param userData The user data.
- * @param password The user password.
  * @returns A promise that resolves when the user is created.
  * @example
  * ```ts
- * await createUnverifiedUser(userData, password);
+ * await createUnverifiedUser(userData);
  *  ```
  **/
-export async function createUnverifiedUser(userData: Partial<User>): Promise<void> {
+export async function createUnverifiedUser(userData: UserInsert): Promise<void> {
   if (!userData.email) {
     return;
   }

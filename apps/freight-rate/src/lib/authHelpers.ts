@@ -309,6 +309,20 @@ export const authHelpers = () => {
     return response.data;
   };
 
+  const resetPasswordByEmail = async (email: string) => {
+    await axios.post(
+      `https://${process.env.NEXT_PUBLIC_AUTH_DOMAIN}/dbconnections/change_password`,
+      {
+        client_id: `${process.env.NEXT_PUBLIC_AUTH_API_CLIENT_ID}`,
+        email,
+        connection: 'main',
+      },
+      {
+        headers: { 'content-type': 'application/json' },
+      },
+    );
+  };
+
   return {
     getAuth0Token,
     getAuth0UsersByEmail,
@@ -326,5 +340,6 @@ export const authHelpers = () => {
     getUsersByContactId,
     getAuth0UsersByHubspotContactId,
     authMiddleware,
+    resetPasswordByEmail,
   };
 };

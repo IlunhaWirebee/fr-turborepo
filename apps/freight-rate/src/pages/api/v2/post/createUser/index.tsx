@@ -8,7 +8,7 @@ import { signUpStaffEmailToken } from '@/server/db/schema';
 import crypto from 'crypto';
 import { apiDrizzleHelpers } from '@/lib/apiDrizzleHelpers';
 import { logger } from '@/lib/services/logsApiProvider';
-import { createUserRecordInPS } from '@/lib/api-helpers/users';
+import { createUserRecord } from '@/lib/api-helpers/users';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   if (req.method !== 'POST') {
@@ -53,7 +53,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
 
     const user = await createUserInAuth0(body, access_token);
 
-    await createUserRecordInPS(user, generatedPassword, email);
+    await createUserRecord(user, generatedPassword, email);
     await sendStaffEmailVerification({
       email,
       password: generatedPassword,

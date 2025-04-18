@@ -1,7 +1,8 @@
 import { getLocationHelpers } from '@/lib/getLocationHelpers';
 import { logger } from '@/lib/services/logsApiProvider';
+import { NextApiRequest, NextApiResponse } from 'next';
 
-export default async (request, response) => {
+export default async (request: NextApiRequest, response: NextApiResponse<any>) => {
   if (request.method !== 'POST') {
     return response.status(405).json({ error: 'Method not allowed', success: false });
   }
