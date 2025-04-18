@@ -52,11 +52,11 @@ export const taiApiHelpers = () => {
   ): Promise<CreateCustomerAndStuffResponse> => {
     const { invoicingEmail, companyName, userName, phone, officeNumber } = body;
     const response = await axios.post(
-      `${process.env.NEXT_AUTH_TAICLOUD_API_URL}`,
+      `${process.env.NEXT_AUTH_TAICLOUD_LAMBDA_API_URL}`,
       { companyName, userName, invoicingEmail, phone, officeNumber },
       {
         headers: {
-          'x-api-key': `${process.env.NEXT_AUTH_TAICLOUD_API_KEY}`,
+          'x-api-key': `${process.env.NEXT_AUTH_TAICLOUD_LAMBDA_API_KEY}`,
         },
         timeout: 60000,
       },
