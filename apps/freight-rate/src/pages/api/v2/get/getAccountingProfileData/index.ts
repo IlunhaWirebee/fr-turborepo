@@ -27,7 +27,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       accountingProfileData: taiAccountingProfileData.data,
     });
   } catch (error: any) {
-    logger.error('Error', error);
+    logger.error('<taiAccountingProfileData> Error', error);
     if (error.message === 'unauthorized') {
       return res.status(401).json({ error: 'Unauthorized', success: false });
     }
