@@ -32,7 +32,12 @@ import { HeadingH4 } from '@/components/Typography/HeadingH4';
 import { Modal } from '@/components/Shared/Modal';
 import { Fragment } from 'react';
 
-export function ThirdTabStep({ setCurrentTabStep, setQuotes, setQuotesLoading }) {
+export function ThirdTabStep({
+  setCurrentTabStep,
+  setQuotes,
+  setQuotesLoading,
+  setQuotesResponseError,
+}) {
   const { values } = useFormikContext<{ values: FormikValues }>();
   const pickupDate = values['pickUpDate'];
 
@@ -47,6 +52,7 @@ export function ThirdTabStep({ setCurrentTabStep, setQuotes, setQuotesLoading })
             setCurrentTabStep={setCurrentTabStep}
             setQuotes={setQuotes}
             setQuotesLoading={setQuotesLoading}
+            setQuotesResponseError={setQuotesResponseError}
           />
         </QuotesGridContent>
         <div className="relative h-full lg:row-auto row-start-1">
@@ -57,7 +63,13 @@ export function ThirdTabStep({ setCurrentTabStep, setQuotes, setQuotesLoading })
   );
 }
 
-const ShipmentsDetails = ({ pickupDate, setCurrentTabStep, setQuotes, setQuotesLoading }) => {
+const ShipmentsDetails = ({
+  pickupDate,
+  setCurrentTabStep,
+  setQuotes,
+  setQuotesLoading,
+  setQuotesResponseError,
+}) => {
   const { setFieldValue, values }: any = useFormikContext();
   const parentFormikValues: any = values;
 
@@ -72,6 +84,7 @@ const ShipmentsDetails = ({ pickupDate, setCurrentTabStep, setQuotes, setQuotesL
   } = useThirdFromStep({
     setQuotes,
     setQuotesLoading,
+    setQuotesResponseError,
     setCurrentTabStep,
     setParentFormikValue,
     parentFormikValues,
