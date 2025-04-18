@@ -6,6 +6,9 @@ export const useFilterQuotes = ({ values, quotes, guaranteedQuotes }) => {
   }
 
   const quotesList = useMemo(() => {
+    if (!quotes || !quotes.length) {
+      return [];
+    }
     if (values['filter-by-guaranteed']) {
       if (values['sort-by'] === 'best-price') {
         const bestPriceSortedQuotes = guaranteedQuotes.sort((a, b) => a.priceTotal - b.priceTotal);

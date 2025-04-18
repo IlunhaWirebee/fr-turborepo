@@ -40,6 +40,7 @@ export const useThirdFromStep = ({
   parentFormikValues,
   setParentFormikValue,
   setCurrentTabStep,
+  setQuotesResponseError,
 }) => {
   const router = useRouter();
   const [locationValidationModalState, setLocationValidationModalState] =
@@ -104,13 +105,18 @@ export const useThirdFromStep = ({
       router,
     )
       .then((res) => {
+        if (res?.error) {
+          setQuotesResponseError({ state: true, type: res?.error });
+
+          return;
+        }
         setQuotes(res?.quotes);
         setQuotesLoading(false);
         setLocationValidationModalState({ state: false, data: null });
       })
       .catch((err) => {
         console.error(err);
-        setQuotesLoading(false);
+        setQuotesResponseError({ state: true, type: err });
       });
   }, [
     locationValidationModalState,

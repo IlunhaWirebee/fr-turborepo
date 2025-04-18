@@ -27,9 +27,9 @@ import { HeadingH1 } from '@/components/Typography/HeadingH1';
 import { useGetDwollaUnNotifiedCustomer } from '@/hooks/usePayments';
 import { QuotePreloader } from '@/features/GetAQuoteFeature/components/QuotePreloader';
 
-interface QuotesResponseError {
+export interface QuotesResponseError {
   state: boolean;
-  type: 'ECONNABORTED' | 'SERVER_ERROR' | '';
+  type: 'ECONNABORTED' | 'SERVER_ERROR' | string;
 }
 
 export default function GetAQuoteFeature({ query }) {
@@ -212,6 +212,7 @@ export default function GetAQuoteFeature({ query }) {
                             setQuotes={setQuotes}
                             setQuotesLoading={setLoading}
                             user={user}
+                            setQuotesResponseError={setQuotesResponseError}
                           />
                         </Tab>
                         <Tab
@@ -223,6 +224,7 @@ export default function GetAQuoteFeature({ query }) {
                             setCurrentTabStep={setCurrentTabStep}
                             setQuotes={setQuotes}
                             setQuotesLoading={setLoading}
+                            setQuotesResponseError={setQuotesResponseError}
                           />
                         </Tab>
                         <Tab
