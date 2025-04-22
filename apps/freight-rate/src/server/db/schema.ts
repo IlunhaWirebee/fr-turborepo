@@ -1,6 +1,6 @@
 import { TaiInvoice } from '@/@types/Shipments';
 import { TaiShipmentResponse } from '@/@types/TAI';
-import { InferSelectModel, relations, sql } from 'drizzle-orm';
+import { InferInsertModel, InferSelectModel, relations, sql } from 'drizzle-orm';
 import {
   bigint,
   index,
@@ -738,17 +738,56 @@ export const disclaimerAgreements = mysqlTable(
 );
 
 export type User = InferSelectModel<typeof user>;
+export type UserInsert = InferInsertModel<typeof user>;
 
 export type Shipment = InferSelectModel<typeof shipments>;
+export type ShipmentInsert = InferInsertModel<typeof shipments>;
 
 export type ExtraCharge = InferSelectModel<typeof extraCharges>;
+export type ExtraChargeInsert = InferInsertModel<typeof extraCharges>;
 
 export type ShipmentTransaction = InferSelectModel<typeof shipmentTransactions>;
+export type ShipmentTransactionInsert = InferInsertModel<typeof shipmentTransactions>;
 
 export type DwollaCustomer = InferSelectModel<typeof dwollaCustomers>;
 
 export type FreightRateShiplifyLocation = InferSelectModel<typeof shiplifyLocations>;
+export type FreightRateShiplifyLocationInsert = InferInsertModel<typeof shiplifyLocations>;
 
 export type Invoice = InferSelectModel<typeof invoices>;
+export type InvoiceInsert = InferInsertModel<typeof invoices>;
 
 export type DisclaimerAgreement = InferSelectModel<typeof disclaimerAgreements>;
+export type DisclaimerAgreementInsert = InferInsertModel<typeof disclaimerAgreements>;
+
+export type ShipmentStops = InferSelectModel<typeof shipmentStops>;
+export type ShipmentStopsInsert = InferInsertModel<typeof shipmentStops>;
+
+export type ItemCatalog = InferSelectModel<typeof itemCatalog>;
+export type ItemCatalogInsert = InferInsertModel<typeof itemCatalog>;
+
+export type QuoteItems = InferSelectModel<typeof quoteItems>;
+export type QuoteItemsInsert = InferInsertModel<typeof quoteItems>;
+
+export type RateQuotes = InferSelectModel<typeof rateQuotes>;
+export type RateQuotesInsert = InferInsertModel<typeof rateQuotes>;
+
+export type ShipmentsDocuments = InferSelectModel<typeof shipmentsDocuments>;
+export type ShipmentsDocumentsInsert = InferInsertModel<typeof shipmentsDocuments>;
+
+export type ShipmentsPriceLineItems = InferSelectModel<typeof shipmentsPriceLineItems>;
+export type ShipmentsPriceLineItemsInsert = InferInsertModel<typeof shipmentsPriceLineItems>;
+
+export type SignUpEmailToken = InferSelectModel<typeof signUpEmailToken>;
+export type SignUpStaffEmailToken = InferSelectModel<typeof signUpStaffEmailToken>;
+
+export type AddressBook = InferSelectModel<typeof addressBook>;
+export type AddressBookInsert = InferInsertModel<typeof addressBook>;
+
+export type DefaultCompanyUnits = InferSelectModel<typeof defaultCompanyUnits>;
+export type DefaultCompanyUnitsInsert = InferInsertModel<typeof defaultCompanyUnits>;
+
+export type ShipmentCancellationRequests = InferSelectModel<typeof shipmentCancellationRequests>;
+export type ShipmentCancellationRequestsInsert = InferInsertModel<
+  typeof shipmentCancellationRequests
+>;

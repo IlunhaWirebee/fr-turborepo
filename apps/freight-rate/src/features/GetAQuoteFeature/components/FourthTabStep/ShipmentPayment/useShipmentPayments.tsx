@@ -14,13 +14,6 @@ export const useShipmentPayments = () => {
       withManualCapture,
     });
   };
-  const createDwollaTransfer = async (paymentMethodId: string, total: number) => {
-    const { transactionId } = await ApiService.post('/api/v2/post/payments/dwolla/createTransfer', {
-      fundingSourceId: paymentMethodId,
-      amount: total,
-      shipmentId: null,
-    });
-    return transactionId;
-  };
-  return { createPaymentIntent, createDwollaTransfer };
+
+  return { createPaymentIntent };
 };

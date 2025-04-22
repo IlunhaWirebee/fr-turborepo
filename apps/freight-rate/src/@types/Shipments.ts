@@ -1,5 +1,5 @@
 import { ShipmentTransaction } from '@/server/db/schema';
-import { CreateTaiShipmentBody, ShipmentStop } from './TAI';
+import { CreateTaiShipmentBody, TaiShipmentStop } from './TAI';
 
 export interface ShipmentsResponse {
   id: number;
@@ -100,7 +100,7 @@ export interface ShipmentDetails {
     attachmentType: string;
     attachmentUrl: string;
   }[];
-  shipmentStops: ShipmentStop[];
+  shipmentStops: TaiShipmentStop[];
   transactions: ShipmentTransaction[];
   paymentStatus: string;
   extraCharges: ShipmentExtraCharge[] | [];

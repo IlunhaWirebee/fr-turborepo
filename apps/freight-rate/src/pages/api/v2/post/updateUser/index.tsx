@@ -1,5 +1,4 @@
 import { Auth0_TokenUserData, Auth0_UserProfileType } from '@/@types/main';
-import { apiHelpers } from '@/lib/apiHelpers';
 import { authHelpers } from '@/lib/authHelpers';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { taiApiHelpers } from '@/lib/taiApiHelpers';
@@ -17,9 +16,9 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   try {
     const { email, firstName, lastName, role, auth0UserId, staffId } = req.body;
 
-    const { authMiddleware } = apiHelpers();
     const { updateTaiStaffAccount } = taiApiHelpers();
-    const { getAuth0Token, updateAuth0UserData, getAuth0UserByUserId } = authHelpers();
+    const { getAuth0Token, updateAuth0UserData, getAuth0UserByUserId, authMiddleware } =
+      authHelpers();
     const { taiPrivateApiMiddleware } = taiApiHelpers();
 
     const userData: Auth0_TokenUserData = await authMiddleware(req, res);

@@ -1,6 +1,6 @@
 import { Auth0_TokenUserData } from '@/@types/main';
 import { createZohoAccountsOnLogin } from '@/lib/api-helpers/login';
-import { apiHelpers } from '@/lib/apiHelpers';
+import { authHelpers } from '@/lib/authHelpers';
 import { logger } from '@/lib/services/logsApiProvider';
 import { NextApiRequest, NextApiResponse } from 'next';
 
@@ -10,7 +10,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   }
 
   try {
-    const { authMiddleware } = apiHelpers();
+    const { authMiddleware } = authHelpers();
     const userData: Auth0_TokenUserData = await authMiddleware(req, res);
 
     await createZohoAccountsOnLogin({ auth0UserId: userData.sub });

@@ -1,8 +1,8 @@
 import { Auth0_TokenUserData } from '@/@types/main';
-import { apiHelpers } from '@/lib/apiHelpers';
 import { createStripeSetupIntent } from '@/lib/api-helpers/stripe';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
+import { authHelpers } from '@/lib/authHelpers';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   if (req.method !== 'GET') {
@@ -12,7 +12,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   const { stripeCustomerId } = req.query;
 
   try {
-    const { authMiddleware } = apiHelpers();
+    const { authMiddleware } = authHelpers();
 
     const userData: Auth0_TokenUserData = await authMiddleware(req, res);
     const isAdminUser = userData.isAdminUser;

@@ -1,12 +1,12 @@
 import { Auth0_TokenUserData } from '@/@types/main';
 import { STRIPE } from '@/constants/dwolla';
-import { apiHelpers } from '@/lib/apiHelpers';
 import { getStripeCustomerInfo, getStripeCustomerPaymentMethods } from '@/lib/api-helpers/stripe';
 import { db } from '@/server/db';
 import { stripeCustomers, user } from '@/server/db/schema';
 import { and, eq } from 'drizzle-orm';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
+import { authHelpers } from '@/lib/authHelpers';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   if (req.method !== 'GET') {
@@ -21,7 +21,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   const { customerId } = req.query;
 
   try {
-    const { authMiddleware } = apiHelpers();
+    const { authMiddleware } = authHelpers();
 
     const userData: Auth0_TokenUserData = await authMiddleware(req, res);
     const companyId = userData.isGodUser && customerId ? customerId : userData.customerId;

@@ -5,7 +5,6 @@ import {
   shipmentPaymentStatuses,
   shipmentStatuses,
 } from '@/components/Dashboard/Shipments/ShipmentsStatus';
-import { apiHelpers } from '@/lib/apiHelpers';
 import { initTransactionsInTaiInvoice } from '@/lib/apiPaymentHelpers';
 import { taiApiHelpers } from '@/lib/taiApiHelpers';
 import { db } from '@/server/db';
@@ -13,15 +12,15 @@ import { ExtraCharge, extraCharges, shipments, ShipmentTransaction } from '@/ser
 import { eq } from 'drizzle-orm';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
-import { sendDwollaTransactionEmail } from '@/lib/api-helpers/shipments';
 import { ExtraChargePaidBody } from '@/@types/ExtraCharge';
-import { saveStripeTransaction } from '@/lib/apiDrizzleHelpers';
 import {
   getAllShipmentTransactionsNotAddedToInvoiceByShipmentId,
   getShipmentPendingTransactionsByShipmentId,
+  saveStripeTransaction,
 } from '@/lib/api-helpers/shipmentTransactions';
 import { getActiveExtraChargesByShipmentId } from '@/lib/api-helpers/extraCharges';
 import { updateDisclaimerAgreementById } from '@/lib/api-helpers/disclaimerAgreements';
+import { authHelpers } from '@/lib/authHelpers';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   if (req.method !== 'POST') {
@@ -37,7 +36,6 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       paymentIntent,
       taiShipmentStatus,
       isFirstShipmentPayment,
-      dwollaTransactionId,
       shipmentCustomerId,
       disclaimerId,
     }: ExtraChargePaidBody = req.body;
@@ -48,17 +46,13 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       return res.status(400).json({ error: 'Invalid request', success: false });
     }
 
-    const { authMiddleware } = apiHelpers();
+    const { authMiddleware } = authHelpers();
     const { updateShipmentStatusToReady, getTaiShipmentInvoices, getTaiShipment } = taiApiHelpers();
 
     const userData: Auth0_TokenUserData = await authMiddleware(req, res);
 
     const companyId =
       userData.isGodUser && shipmentCustomerId ? shipmentCustomerId : userData.customerId;
-
-    if (dwollaTransactionId) {
-      sendDwollaTransactionEmail(shipmentId, dwollaTransactionId, userData);
-    }
 
     const allowUpdateShipmentStatusToReady =
       taiShipmentStatus === shipmentStatuses.committed ||

@@ -1,8 +1,8 @@
-import axios from 'axios';
 import { authHelpers } from '@/lib/authHelpers';
 import { logger } from '@/lib/services/logsApiProvider';
+import { NextApiRequest, NextApiResponse } from 'next';
 
-export default async (req, res) => {
+export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed', success: false });
   }
@@ -10,7 +10,7 @@ export default async (req, res) => {
   const { email } = req.body;
 
   try {
-    const { getAuth0UsersByEmail, getAuth0Token } = authHelpers();
+    const { getAuth0UsersByEmail, getAuth0Token, resetPasswordByEmail } = authHelpers();
     // get auth0 token
     const tokenResponse = await getAuth0Token();
     const { access_token } = tokenResponse.data;
@@ -24,27 +24,11 @@ export default async (req, res) => {
 
     // reset user password
 
-    var options = {
-      method: 'POST',
-      url: `https://${process.env.NEXT_PUBLIC_AUTH_DOMAIN}/dbconnections/change_password`,
-      headers: { 'content-type': 'application/json' },
-      data: {
-        client_id: `${process.env.NEXT_PUBLIC_AUTH_API_CLIENT_ID}`,
-        email,
-        connection: 'main',
-      },
-    };
-
-    axios
-      .request(options)
-      .then(function (response) {})
-      .catch(function (error) {
-        logger.error('change_password error', error);
-      });
+    await resetPasswordByEmail(email);
 
     return res.status(200).json({ success: true });
   } catch (error: any) {
-    logger.error('Error', error);
+    logger.error(`<resetPassword> ${email} Error`, error);
     return res.status(500).json({ error: 'An error occurred', success: false });
   }
 };

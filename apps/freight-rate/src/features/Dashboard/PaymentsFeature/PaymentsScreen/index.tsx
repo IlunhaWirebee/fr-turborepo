@@ -1,5 +1,5 @@
 import { Button } from '@/components/Shared/Button';
-import { DwollaPaymentData, StripePaymentData } from '@/components/Shared/PaymentData';
+import { StripePaymentData } from '@/components/Shared/PaymentData';
 import {
   Tooltip,
   TooltipProvider,
@@ -11,9 +11,8 @@ import { PaymentsListEmptyState } from '@/components/Dashboard/Payments/Payments
 import { PaymentsListSkeleton } from '@/components/Dashboard/Payments/PaymentsListSkeleton';
 import { RemovePaymentMethod } from '../RemovePaymentMethod';
 import { useMakePaymentMethodAsPrimary } from '@/hooks/usePayments';
-import { DWOLLA, STRIPE } from '@/constants/dwolla';
-import { DwollaPaymentItemProps, StripePaymentItemProps } from '@/@types/Payments';
-import { InfoCircle } from '@/components/Shared/Icons';
+import { STRIPE } from '@/constants/dwolla';
+import { StripePaymentItemProps } from '@/@types/Payments';
 import { Fragment } from 'react';
 import { DwollaNoAvailableModal } from '@/components/Dashboard/Payments/DwollaNoAvailableModal';
 
@@ -25,8 +24,6 @@ export const PaymentsScreen = ({
   paymentMethods,
   isLoading,
   defaultPaymentMethod,
-  setVerifyMicroDepositModalState,
-  setSelectedFoundingSource,
 }) => {
   const { isMakingPaymentMethodAsDefaultLoading, makePaymentMethodAsPrimary } =
     useMakePaymentMethodAsPrimary();
@@ -69,19 +66,6 @@ export const PaymentsScreen = ({
                       isMakingPaymentMethodAsDefaultLoading={isMakingPaymentMethodAsDefaultLoading}
                       makePaymentMethodAsPrimary={makePaymentMethodAsPrimary}
                     />
-                  )}
-                  {paymentMethod.paymentProcessor === DWOLLA && (
-                    <>
-                      <DwollaPaymentItem
-                        paymentMethod={paymentMethod}
-                        setDeleteModalState={setDeleteModalState}
-                        setInitialValues={setInitialValues}
-                        isPrimary={isPrimary}
-                        user={user}
-                        setVerifyMicroDepositModalState={setVerifyMicroDepositModalState}
-                        setSelectedFoundingSource={setSelectedFoundingSource}
-                      />
-                    </>
                   )}
                 </Fragment>
               );
@@ -161,117 +145,6 @@ const StripePaymentItem = ({
           </TooltipProvider>
         </div>
       )}
-    </div>
-  );
-};
-const DwollaPaymentItem = ({
-  paymentMethod,
-  setDeleteModalState,
-  setInitialValues,
-  isPrimary,
-  user,
-  setSelectedFoundingSource,
-  setVerifyMicroDepositModalState,
-}: DwollaPaymentItemProps) => {
-  const VERIFIED_MICRO_DEPOSIT_STATUS = 'verified';
-  const { makePaymentMethodAsPrimary } = useMakePaymentMethodAsPrimary();
-  return (
-    <div className="relative">
-      <div
-        className={cn(
-          'w-full border rounded-xl border-gray-200 bg-white p-4 flex sm:items-center justify-between sm:flex-row flex-col gap-3 sm:gap-0',
-          isPrimary ? 'border-freight-rate-primary-600 p-[15px] border-2' : 'border-gray-200',
-        )}
-        key={paymentMethod.pmId}
-      >
-        <div key={paymentMethod.id}>
-          <DwollaPaymentData
-            paymentData={{
-              accountNumber: paymentMethod.accountNumber,
-              bankLogoUrl: paymentMethod.bankLogoUrl,
-              bankName: paymentMethod.bankName,
-              type: paymentMethod.type,
-            }}
-            className="p-0 items-start"
-          />
-        </div>
-        {user?.isAdminUser === 'true' && (
-          <div className="flex gap-3">
-            <RemovePaymentMethod
-              paymentMethod={paymentMethod}
-              setDeleteModalState={setDeleteModalState}
-              setInitialValues={setInitialValues}
-            />
-            {paymentMethod.microDepositStatus !== VERIFIED_MICRO_DEPOSIT_STATUS ? (
-              <div>
-                <Button
-                  variant="link-secondary"
-                  className="p-0 group/pm h-auto"
-                  onClick={async () => {
-                    setSelectedFoundingSource(paymentMethod);
-                    setVerifyMicroDepositModalState(true);
-                  }}
-                >
-                  <div className="text-golden-700 group-hover/pm:text-golder-800">Verify</div>{' '}
-                  <TooltipProvider delayDuration={0}>
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <div>
-                          <InfoCircle className="w-6 h-6 pr-1.5 text-golden-700" />
-                        </div>
-                      </TooltipTrigger>
-                      <TooltipContent
-                        side="right"
-                        className={cn('bg-gray-900 text-white max-w-80')}
-                      >
-                        <div className=" bg-gray-900 text-white text-xs">
-                          <div className="font-semibold">
-                            Wait until you get two transactions. Then return to this page and enter
-                            amounts to verify your payment method
-                          </div>
-                        </div>
-                      </TooltipContent>
-                    </Tooltip>
-                  </TooltipProvider>
-                </Button>
-              </div>
-            ) : (
-              <TooltipProvider delayDuration={0}>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button
-                      variant="link-secondary"
-                      className="p-0 group/pm h-auto"
-                      onClick={async () => {
-                        if (isPrimary) {
-                          return;
-                        }
-                        await makePaymentMethodAsPrimary(paymentMethod.pmId);
-                      }}
-                    >
-                      {isPrimary ? (
-                        <div className="text-gray-300">Primary method</div>
-                      ) : (
-                        <div className="text-golden-700 group-hover/pm:text-golder-800">
-                          Make primary
-                        </div>
-                      )}
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent
-                    side="left"
-                    className={cn('bg-gray-900 text-white', isPrimary && 'hidden')}
-                  >
-                    <div className=" bg-gray-900 text-white text-xs">
-                      <div className="font-semibold">Make payment method as primary</div>
-                    </div>
-                  </TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
-            )}
-          </div>
-        )}
-      </div>
     </div>
   );
 };

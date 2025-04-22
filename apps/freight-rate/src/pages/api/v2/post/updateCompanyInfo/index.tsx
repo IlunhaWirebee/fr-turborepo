@@ -1,8 +1,8 @@
-import { apiHelpers } from '@/lib/apiHelpers';
 import { taiApiHelpers } from '@/lib/taiApiHelpers';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { Auth0_TokenUserData } from '@/@types/main';
 import { logger } from '@/lib/services/logsApiProvider';
+import { authHelpers } from '@/lib/authHelpers';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   if (req.method !== 'POST') {
@@ -12,7 +12,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   try {
     const { invoiceAddress, name, phone, mobile, fax, webAddress } = req.body;
 
-    const { authMiddleware } = apiHelpers();
+    const { authMiddleware } = authHelpers();
     const { updateTaiCompany } = taiApiHelpers();
 
     const userData: Auth0_TokenUserData = await authMiddleware(req, res);

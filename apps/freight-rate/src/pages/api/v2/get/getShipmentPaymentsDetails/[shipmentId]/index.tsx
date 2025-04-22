@@ -1,4 +1,3 @@
-import { apiHelpers } from '@/lib/apiHelpers';
 import {
   getShipmentPaymentStatusFromTransactions,
   runInvoicesAndPaymentsSync,
@@ -8,14 +7,15 @@ import { shipments } from '@/server/db/schema';
 import { eq } from 'drizzle-orm';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
-import { DWOLLA_CANCELLED_STATUS, DWOLLA_FAILED_STATUS } from '@/constants/dwolla';
+import { PAYMENT_CANCELLED_STATUS, PAYMENT_FAILED_STATUS } from '@/constants/dwolla';
+import { authHelpers } from '@/lib/authHelpers';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   if (req.method !== 'GET') {
     return res.status(405).json({ error: 'Method not allowed', success: false });
   }
   try {
-    const { authMiddleware } = apiHelpers();
+    const { authMiddleware } = authHelpers();
 
     await authMiddleware(req, res);
 
@@ -40,8 +40,8 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
 
     const paidAmount = updatedShipment.transactions.reduce((acc: number, transaction: any) => {
       if (
-        transaction.status === DWOLLA_CANCELLED_STATUS ||
-        transaction.status === DWOLLA_FAILED_STATUS
+        transaction.status === PAYMENT_CANCELLED_STATUS ||
+        transaction.status === PAYMENT_FAILED_STATUS
       ) {
         return acc;
       }
@@ -99,8 +99,8 @@ const getFirstPaidAmount = (transactions: Array<any>): number => {
     return Date.parse(pre.createdAt) > Date.parse(cur.createdAt) ? cur : pre;
   });
   if (
-    earliestTransaction.status === DWOLLA_CANCELLED_STATUS ||
-    earliestTransaction.status === DWOLLA_FAILED_STATUS
+    earliestTransaction.status === PAYMENT_CANCELLED_STATUS ||
+    earliestTransaction.status === PAYMENT_FAILED_STATUS
   ) {
     return 0;
   }

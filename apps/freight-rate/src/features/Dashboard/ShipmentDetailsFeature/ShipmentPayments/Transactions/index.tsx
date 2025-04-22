@@ -3,10 +3,9 @@ import { format } from 'date-fns';
 import { shipmentPaymentStatuses } from '@/components/Dashboard/Shipments/ShipmentsStatus';
 import { Landmark, TimerIcon, X } from 'lucide-react';
 import {
-  DWOLLA_CANCELLED_STATUS,
-  DWOLLA_FAILED_STATUS,
-  DWOLLA_PENDING_STATUS,
   DWOLLA_PROCESSED_STATUS,
+  PAYMENT_CANCELLED_STATUS,
+  PAYMENT_FAILED_STATUS,
 } from '@/constants/dwolla';
 import { Fragment, useMemo } from 'react';
 import { Amount } from '@/components/Shared/Amount';
@@ -50,7 +49,7 @@ export const Transactions = ({
                   />
                 )}
                 {transaction.dwollaFoundingSourceId && transaction.dwollaBankAccNum && (
-                  <DwollaTransaction transaction={transaction} shipmentStatus={shipmentStatus} />
+                  <DwollaTransaction transaction={transaction} />
                 )}
                 {transaction.isPaymentFromTai && (
                   <TaiTransaction transaction={transaction} shipmentStatus={shipmentStatus} />
@@ -211,13 +210,7 @@ const StripeTransactionStatus = ({ transaction }: { transaction: ShipmentTransac
     </div>
   );
 };
-const DwollaTransaction = ({
-  transaction,
-  shipmentStatus,
-}: {
-  transaction: ShipmentTransaction;
-  shipmentStatus: string;
-}) => {
+const DwollaTransaction = ({ transaction }: { transaction: ShipmentTransaction }) => {
   return (
     <>
       <div
@@ -329,26 +322,20 @@ const TaiTransaction = ({ transaction, shipmentStatus }) => {
 const DwollaPaymentStatus = ({ status }) => {
   return (
     <>
-      {status === DWOLLA_PENDING_STATUS && (
-        <div className="text-xs flex items-center gap-1 bg-orange-50 h-[22px] pl-1.5 pr-2 rounded-[16px]">
-          <TimerIcon className="w-3 h-3 text-orange-600" />
-          <span className="text-orange-600 font-medium capitalize">{DWOLLA_PENDING_STATUS}</span>
-        </div>
-      )}
       {status === DWOLLA_PROCESSED_STATUS && (
         <div className="text-xs flex items-center gap-1 bg-success-50 h-[22px] pl-1.5 pr-2 rounded-[16px]">
           <Check className="w-3 h-3 text-success-700" />
           <span className="text-success-700 font-medium">{shipmentPaymentStatuses.paid}</span>
         </div>
       )}
-      {status === DWOLLA_CANCELLED_STATUS && (
+      {status === PAYMENT_CANCELLED_STATUS && (
         <div className="text-xs flex items-center gap-1 bg-text-orange-50 h-[22px] pl-1.5 pr-2 rounded-[16px]">
-          <span className="text-orange-600 font-medium capitalize">{DWOLLA_CANCELLED_STATUS}</span>
+          <span className="text-orange-600 font-medium capitalize">{PAYMENT_CANCELLED_STATUS}</span>
         </div>
       )}
-      {status === DWOLLA_FAILED_STATUS && (
+      {status === PAYMENT_FAILED_STATUS && (
         <div className="text-xs flex items-center gap-1 bg-text-red-50 h-[22px] pl-1.5 pr-2 rounded-[16px]">
-          <span className="text-red-600 font-medium capitalize">{DWOLLA_FAILED_STATUS}</span>
+          <span className="text-red-600 font-medium capitalize">{PAYMENT_FAILED_STATUS}</span>
         </div>
       )}
     </>

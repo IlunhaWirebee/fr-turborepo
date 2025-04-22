@@ -9,7 +9,7 @@ import { taiApiHelpers } from '@/lib/taiApiHelpers';
 import { logger } from '@/lib/services/logsApiProvider';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { Auth0_UserProfileType } from '@/@types/main';
-import { createUserRecordInPS } from '@/lib/api-helpers/users';
+import { createUserRecord } from '@/lib/api-helpers/users';
 import { createZohoAccountsOnLogin } from '@/lib/api-helpers/login';
 
 export default async (request: NextApiRequest, response: NextApiResponse<any>) => {
@@ -98,7 +98,7 @@ export default async (request: NextApiRequest, response: NextApiResponse<any>) =
       },
     };
 
-    await createUserRecordInPS(newUserData, password, email);
+    await createUserRecord(newUserData, password, email);
 
     await createZohoAccountsOnLogin({
       auth0UserId: userResponse.user_id,

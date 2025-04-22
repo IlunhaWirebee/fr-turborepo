@@ -2,11 +2,11 @@ import {
   shipmentPaymentStatuses,
   shipmentStatuses,
 } from '@/components/Dashboard/Shipments/ShipmentsStatus';
-
 import { db } from '@/server/db';
 import {
   invoices,
   Shipment,
+  ShipmentInsert,
   shipments,
   shipmentsPriceLineItems,
   ShipmentTransaction,
@@ -19,8 +19,6 @@ import { ExtraChargeEmailBody } from '@/@types/EmailTemplates';
 
 import axios from 'axios';
 import { FIRST_PICKUP, LAST_DROP } from '@/constants/dashboard';
-
-import { Auth0_TokenUserData } from '@/@types/main';
 
 import { StripePaymentIntentStatuses } from '@/@types/Payments';
 import {
@@ -56,7 +54,6 @@ import { logger } from '@/lib/services/logsApiProvider';
 import { sendEmailHelpers } from '@/lib/sendEmail/sendEmailHelpers';
 import { taiApiHelpers } from '@/lib/taiApiHelpers';
 import { syncTransactionsWithTaiInvoices, updateInvoiceData } from '@/lib/apiPaymentHelpers';
-import { apiHelpers } from '@/lib/apiHelpers';
 
 export const shipmentStatusesToChange = [shipmentStatuses.booked];
 export const afterInvoiceStatuses = [
@@ -748,26 +745,6 @@ export const getShipmentsListWithCorrectPaymentStatuses = (
   });
 };
 
-/**
- * Send an email notification for a Dwolla transaction.
- * @param {number} shipmentId - The ID of the shipment.
- * @param {string} dwollaTransactionId - The ID of the Dwolla transaction.
- * @param {Auth0_TokenUserData} userData - The user data from Auth0.
- * @returns {Promise<void>}
- */
-export const sendDwollaTransactionEmail = async (
-  shipmentId: number,
-  dwollaTransactionId: string,
-  userData: Auth0_TokenUserData,
-) => {
-  const { sendDwollaPaymentEmail } = apiHelpers();
-  const transactions = await db
-    .select()
-    .from(shipmentTransactions)
-    .where(eq(shipmentTransactions.transactionId, dwollaTransactionId));
-  const transaction = transactions[0];
-  sendDwollaPaymentEmail(userData, transaction, shipmentId);
-};
 interface DetailedShipmentForInvoiceSync extends Shipment {
   transactions: ShipmentTransaction[];
   invoices: {
@@ -965,6 +942,43 @@ export function compareTaiAndFRTransactionsByTransactionId(
     taiTransactionId === frOriginalTransactionId
   );
 }
+/**
+ *  @description This function updates the shipment mileage in the database.
+ *  @param {number} shipmentId - The ID of the shipment.
+ *  @param {number} mileage - The mileage to be associated with the shipment.
+ *  @returns {Promise<void>} - A promise that resolves when the operation is complete.
+ * @returns
+ */
+export const updateShipmentMileage = async ({
+  shipmentId,
+  mileage,
+}: {
+  shipmentId: number;
+  mileage: number;
+}) => {
+  try {
+    await db.update(shipments).set({ mileage }).where(eq(shipments.shipmentId, shipmentId));
+  } catch (error) {
+    logger.error(`<updateShipmentStops> ${shipmentId}; stops - ${mileage}`, error);
+  }
+};
+
+/**
+ * Create an internal shipment in the database.
+ * @param {object} params - The parameters for creating the shipment.
+ * @param {ShipmentInsert} params.body - The shipment data to insert.
+ * @returns {Promise<void>} - A promise that resolves when the operation is complete.
+ */
+export const createInternalShipment = async (body: ShipmentInsert): Promise<number | undefined> => {
+  try {
+    const { insertId } = await db.insert(shipments).values({
+      ...body,
+    });
+    return parseInt(insertId);
+  } catch (error) {
+    logger.error(`<createInternalShipment> ${JSON.stringify(body)} error`, error);
+  }
+};
 
 /**
  * Get the count of previous shipments for a specific company.
@@ -1007,20 +1021,5 @@ export async function updateMileageByShipmentId({
       .where(eq(shipments.shipmentId, shipmentId));
   } catch (error) {
     logger.error(`<updateMileageByShipmentId> shipment ID ${shipmentId} error`, error);
-  }
-}
-
-/**
- * Create an internal shipment.
- * @param {Partial<Omit<Shipment, 'id'>>} body - The shipment data to create.
- * @returns {Promise<void>}
- **/
-export async function createInternalShipment(
-  body: Partial<Omit<Shipment, 'id'>>,
-): Promise<{ insertId } | undefined> {
-  try {
-    return await db.insert(shipments).values(body);
-  } catch (error) {
-    logger.error(`<createInternalShipment> error`, error);
   }
 }

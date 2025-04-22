@@ -10,11 +10,7 @@ import {
   SHIPPER_REFERENCE_NUMBER,
   allowedShipmentsDocuments,
 } from '@/constants/dashboard';
-import {
-  insertItemCatalogData,
-  updateShipmentDocuments,
-  updateShipmentStops,
-} from '@/lib/apiDrizzleHelpers';
+
 import {
   createInternalShipment,
   CUSTOM_REFERENCE_NUMBER_3,
@@ -28,6 +24,9 @@ import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
 import { createHubspotDeal } from '@/lib/hubspotApiHelpers';
 import { getFirstUserByCompanyId } from '@/lib/apiUsersHelpers';
+import { updateShipmentDocuments } from '@/lib/api-helpers/shipmentDocuments';
+import { updateShipmentStops } from '@/lib/api-helpers/shipmentStops';
+import { insertItemCatalogData } from '@/lib/api-helpers/itemCatalog';
 import { taiApiHelpers } from '@/lib/taiApiHelpers';
 
 const BACK_OFFICE_ROLE = 'backOffice';
@@ -156,7 +155,7 @@ async function createTaiShipmentInFR({
 
     const previousCustomerShipmentsCount = await getCompanyPreviousShipmentsCount(body.companyId);
 
-    const { insertId } = await createInternalShipment({
+    const insertId = await createInternalShipment({
       ...body,
       initialTaiShipmentJson: shipmentBody,
       shipmentCountWithinCustomer: previousCustomerShipmentsCount,

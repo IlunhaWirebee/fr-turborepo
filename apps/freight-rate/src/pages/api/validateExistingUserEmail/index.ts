@@ -1,7 +1,8 @@
 import { authHelpers } from '@/lib/authHelpers';
 import { logger } from '@/lib/services/logsApiProvider';
+import { NextApiRequest, NextApiResponse } from 'next';
 
-export default async (req, res) => {
+export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed', success: false });
   }
@@ -30,7 +31,7 @@ export default async (req, res) => {
     // User doesn't exist
     return res.status(200).json({ success: false });
   } catch (error: any) {
-    logger.error('Validate Existing User Email error', error);
+    logger.error(`Validate Existing User Email ${email} error`, error);
     return res.status(500).json({ error: 'An error occurred', success: false });
   }
 };

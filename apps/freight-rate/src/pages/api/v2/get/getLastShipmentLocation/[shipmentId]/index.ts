@@ -1,14 +1,14 @@
-import { apiHelpers } from '@/lib/apiHelpers';
 import { taiApiHelpers } from '@/lib/taiApiHelpers';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
+import { authHelpers } from '@/lib/authHelpers';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   if (req.method !== 'GET') {
     return res.status(405).json({ error: 'Method not allowed', success: false });
   }
   const { getTaiShipmentLocationHistory } = taiApiHelpers();
-  const { authMiddleware } = apiHelpers();
+  const { authMiddleware } = authHelpers();
 
   try {
     await authMiddleware(req, res);

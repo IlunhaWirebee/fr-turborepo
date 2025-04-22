@@ -1,9 +1,9 @@
-import { apiHelpers } from '@/lib/apiHelpers';
 import { db } from '@/server/db';
 import { quoteItems } from '@/server/db/schema';
 import { and, eq, isNull } from 'drizzle-orm';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
+import { authHelpers } from '@/lib/authHelpers';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   const quoteId = req.query.id;
@@ -13,7 +13,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   }
 
   try {
-    const { authMiddleware } = apiHelpers();
+    const { authMiddleware } = authHelpers();
 
     await authMiddleware(req, res);
 
