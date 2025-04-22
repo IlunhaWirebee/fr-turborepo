@@ -266,6 +266,10 @@ export const runInvoicesAndPaymentsSync = async (
   const { getTaiShipmentInvoices, getTaiInvoicePayments } = taiApiHelpers();
   const shipment = await getDetailedShipmentForInvoiceSync(Number(shipmentId));
 
+  if (!shipment || !shipment?.companyId) {
+    return;
+  }
+
   const companyId = shipment.companyId;
   const frInvoicesIds = shipment.invoices;
   const transactions = shipment.transactions;
@@ -273,10 +277,6 @@ export const runInvoicesAndPaymentsSync = async (
   logger.info(`<runInvoicesAndPaymentsSync> ${shipmentId} - detailed shipment:`, {
     shipment,
   });
-
-  if (!shipment || !companyId) {
-    return;
-  }
 
   if (!shipment.invoices?.length) {
     logger.info(`<runInvoicesAndPaymentsSync> ${shipmentId} - not found any shipment invoices`);
