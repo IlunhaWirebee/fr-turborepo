@@ -13,6 +13,7 @@ const RESIDENTIAL = 'Residential';
 const COMMERCIAL = 'Commercial';
 const BUSINESS_WITH_DOCK_OR_FORKLIFT = 'Business with Dock or Forklift';
 const BUSINESS_WITHOUT_DOCK_AND_FORKLIFT = 'Business without Dock and Forklift';
+const TRADE_SHOW = 'Trade Show';
 
 export interface LocationModalState {
   state: boolean;
@@ -293,12 +294,16 @@ export const useThirdFromStep = ({
         const isDockAccessPickUp = result.pickUp.dockAccess;
         const isCommercialPickUp = result.pickUp.commercial;
         const isForkliftPickUp = result.pickUp.forklift;
+        const isAppointmentPickUp = result.pickUp.appointment;
+        const isTradeShowPickUp = result.pickUp.tradeShow;
 
         const isResidentialDelivery = result.dropOff.residential;
         const isLimitedAccessDelivery = result.dropOff.limitedAccessDelivery;
         const isDockAccessDelivery = result.dropOff.dockAccess;
         const isCommercialDelivery = result.dropOff.commercial;
         const isForkliftDelivery = result.dropOff.forklift;
+        const isAppointmentDelivery = result.dropOff.appointment;
+        const isTradeShowDelivery = result.dropOff.tradeShow;
 
         let pickUpLocationTypeName = originTypeName;
         let pickUpLocationNewAccessorials: any = [];
@@ -344,6 +349,17 @@ export const useThirdFromStep = ({
           }${returnedByShiplifyAccessorials}`;
         }
 
+        function removeLocationTypeAccessorial(array: string[], type?: string) {
+          const baseAccessorialTypesArray =
+            type === 'origin' ? originAccessorialsTypes : destinationAccessorialsTypes;
+
+          const accessorialsToRemove = baseAccessorialTypesArray
+            .filter((i) => i.code !== '')
+            .map((item) => item.code);
+
+          return array.filter((item) => !accessorialsToRemove.includes(item));
+        }
+
         // origin
         if (isResidentialPickUp && !originAccessorials.includes('REP')) {
           pickUpLocationNewAccessorials.push('REP');
@@ -368,6 +384,11 @@ export const useThirdFromStep = ({
         if (isLimitedAccessPickUp && !originAccessorials.includes('ACHP')) {
           pickUpAccessorials = [...pickUpAccessorials, 'ACHP'];
           pickUpLocationNewAccessorials.push('ACHP');
+        }
+
+        if (isAppointmentPickUp && !originAccessorials.includes('APTP')) {
+          pickUpAccessorials = [...pickUpAccessorials, 'APTP'];
+          pickUpLocationNewAccessorials.push('APTP');
         }
 
         if (isCommercialPickUp && originMainAccessorial == 'REP') {
@@ -413,6 +434,19 @@ export const useThirdFromStep = ({
           );
         }
 
+        if (isTradeShowPickUp && !originAccessorials.includes('EBP')) {
+          originMismatchingText = generateMismatchingText(
+            'origin',
+            pickUpLocationTypeName,
+            TRADE_SHOW,
+          );
+          pickUpLocationTypeName = TRADE_SHOW;
+          pickUpAccessorials = removeLocationTypeAccessorial(pickUpAccessorials, 'origin');
+          pickUpAccessorials = [...pickUpAccessorials, 'EBP'];
+          pickUpLocationNewAccessorials.push('EBP');
+          originAccessorialsType = '57';
+        }
+
         // destination
         if (isResidentialDelivery && !destinationAccessorials.includes('RESD')) {
           dropOffLocationNewAccessorials.push('RESD');
@@ -432,6 +466,11 @@ export const useThirdFromStep = ({
         ) {
           dropOffLocationNewAccessorials.push('LFTD');
           dropOffAccessorials.push('LFTD');
+        }
+
+        if (isAppointmentDelivery && !destinationAccessorials.includes('APTD')) {
+          dropOffAccessorials = [...dropOffAccessorials, 'APTD'];
+          dropOffLocationNewAccessorials.push('APTD');
         }
 
         if (isLimitedAccessDelivery && !destinationAccessorials.includes('ACHD')) {
@@ -484,6 +523,19 @@ export const useThirdFromStep = ({
             BUSINESS_WITHOUT_DOCK_AND_FORKLIFT,
             BUSINESS_WITH_DOCK_OR_FORKLIFT,
           );
+        }
+
+        if (isTradeShowDelivery && !destinationAccessorials.includes('EBD')) {
+          destinationMismatchingText = generateMismatchingText(
+            'destination',
+            dropOffLocationTypeName,
+            TRADE_SHOW,
+          );
+          dropOffLocationTypeName = TRADE_SHOW;
+          dropOffAccessorials = removeLocationTypeAccessorial(dropOffAccessorials);
+          dropOffAccessorials = [...dropOffAccessorials, 'EBD'];
+          dropOffLocationNewAccessorials.push('EBD');
+          destinationAccessorialsType = '33';
         }
 
         if (pickUpLocationNewAccessorials.length || dropOffLocationNewAccessorials.length) {

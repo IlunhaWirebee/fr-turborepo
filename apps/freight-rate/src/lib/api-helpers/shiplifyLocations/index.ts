@@ -1,8 +1,10 @@
 import { PreparedShiplifyLocationResponse } from '@/@types/shiplify';
 import {
   hasLimitedAccessCode,
+  SHIPLIFY_AMAZON_FULFILLMENT_CENTER,
   SHIPLIFY_COMMERCIAL_LOCATION_VALUE,
   SHIPLIFY_CONFIDENCES,
+  SHIPLIFY_CONVENTION_CENTER,
   SHIPLIFY_NO,
   SHIPLIFY_RESIDENTIAL_LOCATION_VALUE,
   SHIPLIFY_YES,
@@ -177,6 +179,8 @@ export function prepareInternalShiplifyLocation(
   let body: any = {
     limitedAccessPickUp: false,
     limitedAccessDelivery: false,
+    appointment: false,
+    tradeShow: false,
     residential: false,
     commercial: false,
     dockAccess: 'empty',
@@ -243,6 +247,21 @@ export function prepareInternalShiplifyLocation(
     location.locationTypes.includes(SHIPLIFY_COMMERCIAL_LOCATION_VALUE)
   ) {
     body.commercial = true;
+  }
+  if (
+    location.locationTypes.length &&
+    SHIPLIFY_CONFIDENCES.includes(location.locationTypesConfidence) &&
+    location.locationTypes.includes(SHIPLIFY_AMAZON_FULFILLMENT_CENTER)
+  ) {
+    body.appointment = true;
+  }
+
+  if (
+    location.locationTypes.length &&
+    SHIPLIFY_CONFIDENCES.includes(location.locationTypesConfidence) &&
+    location.locationTypes.includes(SHIPLIFY_CONVENTION_CENTER)
+  ) {
+    body.tradeShow = true;
   }
 
   return body;

@@ -1,6 +1,8 @@
 export interface PreparedShiplifyLocationResponse {
   limitedAccessPickUp: boolean;
   limitedAccessDelivery: boolean;
+  appointment: boolean;
+  tradeShow: boolean;
   residential: boolean;
   commercial: boolean;
   dockAccess: boolean | string;
