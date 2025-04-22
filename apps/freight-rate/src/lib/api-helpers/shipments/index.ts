@@ -64,6 +64,7 @@ export const afterInvoiceStatuses = [
   shipmentStatuses.inTransit,
   shipmentStatuses.outForDelivery,
 ];
+export const CUSTOM_REFERENCE_NUMBER_3 = 'Custom Reference Number 3';
 
 /**
  * Get the payment status of a shipment based on its transactions.
@@ -963,4 +964,63 @@ export function compareTaiAndFRTransactionsByTransactionId(
     oldCleanedTransactionId === taiTransactionId ||
     taiTransactionId === frOriginalTransactionId
   );
+}
+
+/**
+ * Get the count of previous shipments for a specific company.
+ * @param {string} companyId - The ID of the company.
+ * @returns {Promise<number>} - The count of previous shipments.
+ */
+export async function getCompanyPreviousShipmentsCount(companyId: string): Promise<number> {
+  try {
+    const result = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(shipments)
+      .where(eq(shipments.companyId, companyId));
+
+    if (!result.length) {
+      return 0;
+    }
+    return result[0]?.count;
+  } catch (error) {
+    logger.error(`<getCompanyPreviousShipmentsCount> company ID ${companyId} error`, error);
+  }
+}
+
+/**
+ * Update the mileage of a shipment by shipmentId field.
+ * @param {number} shipmentId - The ID of the shipment.
+ * @param {number} mileage - The mileage to set.
+ * @returns {Promise<void>}
+ **/
+export async function updateMileageByShipmentId({
+  shipmentId,
+  mileage,
+}: {
+  shipmentId: number;
+  mileage: number;
+}) {
+  try {
+    await db
+      .update(shipments)
+      .set({ mileage: mileage })
+      .where(eq(shipments.shipmentId, shipmentId));
+  } catch (error) {
+    logger.error(`<updateMileageByShipmentId> shipment ID ${shipmentId} error`, error);
+  }
+}
+
+/**
+ * Create an internal shipment.
+ * @param {Partial<Omit<Shipment, 'id'>>} body - The shipment data to create.
+ * @returns {Promise<void>}
+ **/
+export async function createInternalShipment(
+  body: Partial<Omit<Shipment, 'id'>>,
+): Promise<{ insertId } | undefined> {
+  try {
+    return await db.insert(shipments).values(body);
+  } catch (error) {
+    logger.error(`<createInternalShipment> error`, error);
+  }
 }

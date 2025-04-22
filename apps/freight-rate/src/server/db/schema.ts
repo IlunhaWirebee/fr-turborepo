@@ -309,6 +309,7 @@ export const shipments = mysqlTable(
     initialTaiShipmentJson: json('initialTaiShipmentJson').$type<TaiShipmentResponse>(),
     createdByRole: varchar('createdByRole', { length: 256 }),
     hubspotDealId: varchar('hubspotDealId', { length: 256 }),
+    shipmentCountWithinCustomer: int('shipmentCountWithinCustomer'),
     createdAt: timestamp('created_at')
       .default(sql`CURRENT_TIMESTAMP`)
       .notNull(),
