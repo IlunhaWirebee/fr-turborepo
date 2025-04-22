@@ -12,6 +12,8 @@ export const SHIPLIFY_CONFIDENCES = ['A1', 'A2'];
 export const SHIPLIFY_LIMITED_ACCESS_CODES = ['LIM', 'LIMP', 'LIMD'];
 export const SHIPLIFY_RESIDENTIAL_LOCATION_VALUE = 'residential';
 export const SHIPLIFY_COMMERCIAL_LOCATION_VALUE = 'commercial';
+export const SHIPLIFY_AMAZON_FULFILLMENT_CENTER = 'amazon-fulfillment-center';
+export const SHIPLIFY_CONVENTION_CENTER = 'convention-center';
 
 export const SHIPLIFY_YES = 'yes';
 export const SHIPLIFY_NO = 'no';
@@ -108,6 +110,8 @@ export function prepareShiplifyLocationResponse(
   let body: any = {
     limitedAccessPickUp: false,
     limitedAccessDelivery: false,
+    appointment: false,
+    tradeShow: false,
     residential: false,
     commercial: false,
     dockAccess: 'empty',
@@ -174,6 +178,21 @@ export function prepareShiplifyLocationResponse(
     locationResponse.location_types.values.includes(SHIPLIFY_COMMERCIAL_LOCATION_VALUE)
   ) {
     body.commercial = true;
+  }
+  if (
+    locationResponse.location_types.values.length &&
+    SHIPLIFY_CONFIDENCES.includes(locationResponse.location_types.confidence) &&
+    locationResponse.location_types.values.includes(SHIPLIFY_AMAZON_FULFILLMENT_CENTER)
+  ) {
+    body.appointment = true;
+  }
+
+  if (
+    locationResponse.location_types.values.length &&
+    SHIPLIFY_CONFIDENCES.includes(locationResponse.location_types.confidence) &&
+    locationResponse.location_types.values.includes(SHIPLIFY_CONVENTION_CENTER)
+  ) {
+    body.tradeShow = true;
   }
 
   return body;

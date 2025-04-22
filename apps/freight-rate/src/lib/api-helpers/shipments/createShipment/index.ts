@@ -20,7 +20,11 @@ import { updateShipmentStops } from '@/lib/api-helpers/shipmentStops';
 import { saveStripeTransaction } from '@/lib/api-helpers/shipmentTransactions';
 import { insertShipmentDocuments } from '@/lib/api-helpers/shipmentDocuments';
 import { insertItemCatalogData } from '@/lib/api-helpers/itemCatalog';
-import { createInternalShipment } from '@/lib/api-helpers/shipments';
+import {
+  createInternalShipment,
+  CUSTOM_REFERENCE_NUMBER_3,
+  getCompanyPreviousShipmentsCount,
+} from '@/lib/api-helpers/shipments';
 
 export const PALLET_TYPE_NAME = 'Pallet';
 export const PALLET_TYPE_VALUE = '120';
@@ -101,7 +105,7 @@ async function saveStripeCharge(
 }
 
 export const initShipmentCreation = async (
-  shipmentBody: any,
+  createShipmentBody: any,
   quoteId: number,
   carrierRate: CreateShipmentCarrierRate,
   paymentIntent: Stripe.PaymentIntent | null,
@@ -117,7 +121,18 @@ export const initShipmentCreation = async (
   const { createTaiShipment } = taiApiHelpers();
   const shipmentRequestTime = new Date().toISOString();
   try {
-    const shipmentResponse: TaiCreateShipmentResponse = await createTaiShipment(shipmentBody);
+    const previousCustomerShipmentsCount = await getCompanyPreviousShipmentsCount(companyId);
+
+    const shipmentBody = { ...createShipmentBody };
+    if (previousCustomerShipmentsCount > 0) {
+      shipmentBody.shipmentReferenceNumbers = [
+        {
+          value: previousCustomerShipmentsCount,
+          referenceType: CUSTOM_REFERENCE_NUMBER_3,
+        },
+      ];
+    }
+    const shipmentResponse: TaiCreateShipmentResponse = await createTaiShipment(createShipmentBody);
 
     logger.info(
       `<initShipmentCreation> Shipment successfully created in tai ${shipmentResponse.shipmentID}`,
@@ -139,8 +154,8 @@ export const initShipmentCreation = async (
       saveStripeCharge(paymentIntent, companyId, shipmentResponse.shipmentID, userData);
     }
 
-    const pickUp = shipmentBody.stops.find((stop) => stop.stopType === FIRST_PICKUP);
-    const dropOff = shipmentBody.stops.find((stop) => stop.stopType === LAST_DROP);
+    const pickUp = createShipmentBody.stops.find((stop) => stop.stopType === FIRST_PICKUP);
+    const dropOff = createShipmentBody.stops.find((stop) => stop.stopType === LAST_DROP);
     const formattedPickUpCity =
       pickUp &&
       pickUp?.city.toLowerCase().charAt(0).toUpperCase() + pickUp?.city.toLowerCase().slice(1);
@@ -150,7 +165,7 @@ export const initShipmentCreation = async (
       dropOff?.city.toLowerCase().charAt(0).toUpperCase() + dropOff?.city.toLowerCase().slice(1);
     const dropOffLocation =
       dropOff && `${formattedDropOffCity}, ${dropOff.state} ${dropOff.zipCode}`;
-    const shipmentType = shipmentBody.shipmentType === 'ltl' ? 'LTL' : 'Truckload';
+    const shipmentType = createShipmentBody.shipmentType === 'ltl' ? 'LTL' : 'Truckload';
     const shipmentsBody = {
       shipmentId: shipmentResponse.shipmentID,
       companyId,
@@ -159,7 +174,7 @@ export const initShipmentCreation = async (
       deliveryDate: dropOff?.estimatedCloseDateTime,
       pickupLocation,
       dropOffLocation,
-      stackable: shipmentBody.stackable,
+      stackable: createShipmentBody.stackable,
       carrierSCAC: shipmentResponse.priceDetail.carrierSCAC,
       carrierName: shipmentResponse.priceDetail.carrierName,
       priceTotal: carrierRate.priceTotal,
@@ -167,18 +182,19 @@ export const initShipmentCreation = async (
       priceFuelSurcharge: carrierRate.priceFuelSurcharge,
       accessorialsSum: carrierRate.accessorialsSum,
       totalSell: shipmentResponse.priceDetail.priceTotal,
-      paidAmount: shipmentBody.amount,
+      paidAmount: createShipmentBody.amount,
       status: shipmentResponse.shipmentStatus,
       taiStatus: shipmentResponse.shipmentStatus,
       shipmentType,
-      weightUnits: shipmentBody.weightUnits,
-      dimensionUnits: shipmentBody.dimensionUnits,
+      weightUnits: createShipmentBody.weightUnits,
+      dimensionUnits: createShipmentBody.dimensionUnits,
       createdByRole: FQF_ROLE,
+      shipmentCountWithinCustomer: previousCustomerShipmentsCount,
     };
 
     const insertId = await createInternalShipment({
       ...shipmentsBody,
-      initialTaiShipmentJson: shipmentBody,
+      initialTaiShipmentJson: createShipmentBody,
       paymentStatus:
         stripePaymentType === StripePaymentTypes.US_BANK_ACCOUNT
           ? shipmentPaymentStatuses.pending
@@ -192,7 +208,7 @@ export const initShipmentCreation = async (
         shipmentRequestTime,
         getQuoteRateRequest,
         getQuoteRateResponse,
-        shipmentBody,
+        createShipmentBody,
       );
     }
 
@@ -204,8 +220,8 @@ export const initShipmentCreation = async (
 
     await Promise.all([
       insertShipmentDocuments([shipmentsDocumentsBody]),
-      insertItemCatalogData(shipmentBody, insertId, true, auth0UserId),
-      updateShipmentStops(shipmentResponse.shipmentID, shipmentBody.stops),
+      insertItemCatalogData(createShipmentBody, insertId, true, auth0UserId),
+      updateShipmentStops(shipmentResponse.shipmentID, createShipmentBody.stops),
       db
         .update(quoteItems)
         .set({ shipmentId: shipmentResponse.shipmentID })
@@ -215,7 +231,7 @@ export const initShipmentCreation = async (
       shipmentId: shipmentResponse.shipmentID,
     });
   } catch (e: any) {
-    logger.error(`<initShipmentCreation> ${JSON.stringify(shipmentBody)}`, e);
+    logger.error(`<initShipmentCreation> ${JSON.stringify(createShipmentBody)}`, e);
 
     if (paymentIntent) {
       await cancelStripePaymentIntent(paymentIntent.id);

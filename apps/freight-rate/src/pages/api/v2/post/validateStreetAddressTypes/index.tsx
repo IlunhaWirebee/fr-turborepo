@@ -74,22 +74,8 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
     if (internalPickUpAddressRes && internalDropOffAddressRes) {
       return res.status(200).json({
         success: true,
-        pickUp: {
-          limitedAccessPickUp: pickUpAddressRes.limitedAccessPickUp,
-          limitedAccessDelivery: pickUpAddressRes.limitedAccessDelivery,
-          residential: pickUpAddressRes.residential,
-          commercial: pickUpAddressRes.commercial,
-          dockAccess: pickUpAddressRes.dockAccess,
-          forklift: pickUpAddressRes.forklift,
-        },
-        dropOff: {
-          limitedAccessPickUp: dropOffAddressRes.limitedAccessPickUp,
-          limitedAccessDelivery: dropOffAddressRes.limitedAccessDelivery,
-          residential: dropOffAddressRes.residential,
-          commercial: dropOffAddressRes.commercial,
-          dockAccess: dropOffAddressRes.dockAccess,
-          forklift: dropOffAddressRes.forklift,
-        },
+        pickUp: pickUpAddressRes,
+        dropOff: dropOffAddressRes,
       });
     }
     if (internalPickUpAddressRes) {
@@ -106,14 +92,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
 
       return res.status(200).json({
         success: true,
-        pickUp: {
-          limitedAccessPickUp: pickUpAddressRes.limitedAccessPickUp,
-          limitedAccessDelivery: pickUpAddressRes.limitedAccessDelivery,
-          residential: pickUpAddressRes.residential,
-          commercial: pickUpAddressRes.commercial,
-          dockAccess: pickUpAddressRes.dockAccess,
-          forklift: pickUpAddressRes.forklift,
-        },
+        pickUp: pickUpAddressRes,
         dropOff: shiplifyDropOffAddress,
       });
     }
@@ -132,14 +111,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       return res.status(200).json({
         success: true,
         pickUp: shiplifyPickUpAddress,
-        dropOff: {
-          limitedAccessPickUp: dropOffAddressRes.limitedAccessPickUp,
-          limitedAccessDelivery: dropOffAddressRes.limitedAccessDelivery,
-          residential: dropOffAddressRes.residential,
-          commercial: dropOffAddressRes.commercial,
-          dockAccess: dropOffAddressRes.dockAccess,
-          forklift: dropOffAddressRes.forklift,
-        },
+        dropOff: dropOffAddressRes,
       });
     }
     return res.status(200).json({

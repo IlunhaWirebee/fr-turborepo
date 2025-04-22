@@ -10,11 +10,14 @@ import {
   SHIPPER_REFERENCE_NUMBER,
   allowedShipmentsDocuments,
 } from '@/constants/dashboard';
+
 import {
   createInternalShipment,
+  CUSTOM_REFERENCE_NUMBER_3,
+  getCompanyPreviousShipmentsCount,
   getShipmentByShipmentId,
   initExtraChargeLogic,
-  updateShipmentMileage,
+  updateMileageByShipmentId,
 } from '@/lib/api-helpers/shipments';
 import { User } from '@/server/db/schema';
 import { NextApiRequest, NextApiResponse } from 'next';
@@ -24,6 +27,7 @@ import { getFirstUserByCompanyId } from '@/lib/apiUsersHelpers';
 import { updateShipmentDocuments } from '@/lib/api-helpers/shipmentDocuments';
 import { updateShipmentStops } from '@/lib/api-helpers/shipmentStops';
 import { insertItemCatalogData } from '@/lib/api-helpers/itemCatalog';
+import { taiApiHelpers } from '@/lib/taiApiHelpers';
 
 const BACK_OFFICE_ROLE = 'backOffice';
 
@@ -71,6 +75,7 @@ async function createTaiShipmentInFR({
   user: User;
 }): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, 70_000));
+  const { updateShipmentReferenceNumbers } = taiApiHelpers();
 
   try {
     if (!shipmentBody.carrierList.length) {
@@ -136,7 +141,7 @@ async function createTaiShipmentInFR({
     const shipmentExist = await getShipmentByShipmentId(shipmentBody.shipmentId);
 
     if (!!shipmentExist) {
-      await updateShipmentMileage({
+      await updateMileageByShipmentId({
         shipmentId: shipmentBody.shipmentId,
         mileage: shipmentBody.mileage,
       });
@@ -148,9 +153,12 @@ async function createTaiShipmentInFR({
       return;
     }
 
+    const previousCustomerShipmentsCount = await getCompanyPreviousShipmentsCount(body.companyId);
+
     const insertId = await createInternalShipment({
       ...body,
       initialTaiShipmentJson: shipmentBody,
+      shipmentCountWithinCustomer: previousCustomerShipmentsCount,
     });
 
     const filteredShipmentsDocuments = shipmentBody?.attachments
@@ -160,6 +168,15 @@ async function createTaiShipmentInFR({
       : [];
 
     await Promise.allSettled([
+      updateShipmentReferenceNumbers({
+        shipmentId: shipmentBody.shipmentId,
+        shipmentReferenceNumbers: [
+          {
+            referenceType: CUSTOM_REFERENCE_NUMBER_3,
+            value: previousCustomerShipmentsCount.toString(),
+          },
+        ],
+      }),
       createHubspotDeal({ shipment: shipmentBody, user }),
       insertItemCatalogData(shipmentBody, insertId),
       updateShipmentDocuments(shipmentBody.shipmentId, filteredShipmentsDocuments),

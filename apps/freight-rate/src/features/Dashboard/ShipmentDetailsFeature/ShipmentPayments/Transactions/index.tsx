@@ -15,6 +15,7 @@ import { StripeTransactionStatuses } from '@/constants/stripe';
 import { cn } from '@/lib/utils';
 import { ShipmentTransaction } from '@/server/db/schema';
 import { roundToTwoDigitsAfterComma } from '@/lib/helpers';
+import { RefundButton } from '@/features/Dashboard/ShipmentDetailsFeature/ShipmentPayments/Refund';
 
 export const Transactions = ({
   transactions,
@@ -120,6 +121,15 @@ const StripeTransaction = ({
           {format(new Date(transaction.transactionDate), 'MM/dd/yyyy')}
         </div>
         <StripeTransactionAmount transaction={transaction} />
+        {!transaction.isPaymentFromTai ? (
+          <RefundButton
+            transaction={transaction}
+            overpaidAmount={overpaidAmount}
+            mutateShipmentPayments={mutateShipmentPayments}
+          />
+        ) : (
+          ''
+        )}
       </div>
     </div>
   );

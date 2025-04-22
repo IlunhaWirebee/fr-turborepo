@@ -2,7 +2,6 @@ import {
   shipmentPaymentStatuses,
   shipmentStatuses,
 } from '@/components/Dashboard/Shipments/ShipmentsStatus';
-
 import { db } from '@/server/db';
 import {
   invoices,
@@ -62,6 +61,7 @@ export const afterInvoiceStatuses = [
   shipmentStatuses.inTransit,
   shipmentStatuses.outForDelivery,
 ];
+export const CUSTOM_REFERENCE_NUMBER_3 = 'Custom Reference Number 3';
 
 /**
  * Get the payment status of a shipment based on its transactions.
@@ -252,12 +252,12 @@ const sendEmailToCustomer = async (
  * Run tai synchronization for a shipment.
 
  * @param {number} shipmentId - The shipment ID.
- * @param {boolean} isRunFromShipmentUpdate - The transactions of the shipment.
+ * @param {boolean} ignoreShipmentUpdate - The transactions of the shipment.
  * @returns {Promise<void>}
  */
 export const runInvoicesAndPaymentsSync = async (
   shipmentId: number,
-  isRunFromShipmentUpdate = false,
+  ignoreShipmentUpdate = false,
 ) => {
   const { getTaiShipmentInvoices, getTaiInvoicePayments } = taiApiHelpers();
   const shipment = await getDetailedShipmentForInvoiceSync(Number(shipmentId));
@@ -300,7 +300,7 @@ export const runInvoicesAndPaymentsSync = async (
     return acc + invoice.totalAmount;
   }, 0);
 
-  if (shipment.totalSell !== invoicesTotalAmount && !isRunFromShipmentUpdate) {
+  if (shipment.totalSell !== invoicesTotalAmount && !ignoreShipmentUpdate) {
     logger.info(
       `<runInvoicesAndPaymentsSync> ${shipmentId} - total amount is not equal to tai invoices`,
       {
@@ -979,3 +979,47 @@ export const createInternalShipment = async (body: ShipmentInsert): Promise<numb
     logger.error(`<createInternalShipment> ${JSON.stringify(body)} error`, error);
   }
 };
+
+/**
+ * Get the count of previous shipments for a specific company.
+ * @param {string} companyId - The ID of the company.
+ * @returns {Promise<number>} - The count of previous shipments.
+ */
+export async function getCompanyPreviousShipmentsCount(companyId: string): Promise<number> {
+  try {
+    const result = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(shipments)
+      .where(eq(shipments.companyId, companyId));
+
+    if (!result.length) {
+      return 0;
+    }
+    return result[0]?.count;
+  } catch (error) {
+    logger.error(`<getCompanyPreviousShipmentsCount> company ID ${companyId} error`, error);
+  }
+}
+
+/**
+ * Update the mileage of a shipment by shipmentId field.
+ * @param {number} shipmentId - The ID of the shipment.
+ * @param {number} mileage - The mileage to set.
+ * @returns {Promise<void>}
+ **/
+export async function updateMileageByShipmentId({
+  shipmentId,
+  mileage,
+}: {
+  shipmentId: number;
+  mileage: number;
+}) {
+  try {
+    await db
+      .update(shipments)
+      .set({ mileage: mileage })
+      .where(eq(shipments.shipmentId, shipmentId));
+  } catch (error) {
+    logger.error(`<updateMileageByShipmentId> shipment ID ${shipmentId} error`, error);
+  }
+}

@@ -21,7 +21,12 @@ export const useQuoteDetailsAccessorial = (values: any) => {
       return [...accessorials, 'Church Pickup'];
     }
 
-    return [...accessorials, ...(locationTypeAccessorialName ? [locationTypeAccessorialName] : [])];
+    const uniqueSet = new Set([
+      ...accessorials,
+      ...(locationTypeAccessorialName ? [locationTypeAccessorialName] : []),
+    ]);
+
+    return Array.from(uniqueSet);
   }
 
   const originAccessorials: string[] = getAccessorialNamesArray(

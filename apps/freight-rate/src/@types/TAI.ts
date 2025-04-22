@@ -402,10 +402,7 @@ export interface TaiShipmentResponse {
   dimensionUnits: string;
   serviceLevel: string;
   importExport: string | null;
-  shipmentReferenceNumbers: {
-    referenceType: string;
-    value: string;
-  }[];
+  shipmentReferenceNumbers: ShipmentReferenceNumbers[];
   stops: TaiShipmentStop[];
   commodities: ShipmentCommodities[];
   accessorialCodes: {
@@ -420,6 +417,11 @@ export interface TaiShipmentResponse {
   driverCellPhoneNumber: string | null;
   hazmatEmergencyContactNumber: string | null;
   invoiceId?: number;
+}
+
+export interface ShipmentReferenceNumbers {
+  referenceType: string;
+  value: string;
 }
 
 export interface CreateTaiShipmentBody {
