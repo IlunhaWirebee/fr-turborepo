@@ -1,11 +1,9 @@
 import { Auth0_TokenUserData } from '@/@types/main';
 import { getStripeCustomerInfo, getStripeCustomerPaymentMethods } from '@/lib/api-helpers/stripe';
-import { db } from '@/server/db';
-import { stripeCustomers } from '@/server/db/schema';
-import { and, eq } from 'drizzle-orm';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
 import { authHelpers } from '@/lib/authHelpers';
+import { getStripeCustomerByCompanyId } from '@/lib/api-helpers/stripe/stripeCustomers';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   if (req.method !== 'GET') {
@@ -18,16 +16,13 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
     const userData: Auth0_TokenUserData = await authMiddleware(req, res);
     const companyId = userData.customerId;
 
-    const stripeCustomersData = await db
-      .select()
-      .from(stripeCustomers)
-      .where(and(eq(stripeCustomers.companyId, companyId)));
+    const stripeCustomersData = await getStripeCustomerByCompanyId(companyId as string);
 
-    if (!stripeCustomersData.length) {
+    if (!stripeCustomersData) {
       return res.status(200).json({ success: true, paymentMethods: [], stripeCustomerId: null });
     }
 
-    const stripeCustomerId = stripeCustomersData[0].stripeCustomerId;
+    const stripeCustomerId = stripeCustomersData.stripeCustomerId;
 
     const [customerPaymentMethods, customerInfo]: Array<any> = await Promise.all([
       getStripeCustomerPaymentMethods(stripeCustomerId),

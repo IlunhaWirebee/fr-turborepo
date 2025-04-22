@@ -1,5 +1,4 @@
 import { Auth0_TokenUserData } from '@/@types/main';
-import { getImageFromS3 } from '@/lib/awsHelpers';
 import { taiApiHelpers } from '@/lib/taiApiHelpers';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
@@ -12,21 +11,17 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
 
   try {
     const { authMiddleware } = authHelpers();
-    const { taiPrivateApiMiddleware, getTaiCustomer } = taiApiHelpers();
+    const { taiPrivateApiMiddleware } = taiApiHelpers();
 
     const userData: Auth0_TokenUserData = await authMiddleware(req, res);
 
     const customerId = userData.customerId;
 
-    const s3ImageUrl = `static/avatar_${userData.customerId}.png`;
-
-    const [promise1, promise2] = await Promise.allSettled([
-      taiPrivateApiMiddleware('get', `/api/customer/edit/${customerId}`, {}),
-      getImageFromS3(s3ImageUrl),
-    ]);
-
-    const taiCompanyInfo = promise1.status === 'fulfilled' && promise1.value;
-    const avatar = promise2.status === 'fulfilled' && promise2.value;
+    const taiCompanyInfo = await taiPrivateApiMiddleware(
+      'get',
+      `/api/customer/edit/${customerId}`,
+      {},
+    );
 
     const { name, phone, mobile, fax, webAddress, invoiceAddress } = taiCompanyInfo.data;
 
@@ -40,7 +35,6 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
         webAddress,
         invoiceAddress,
         companyId: userData.customerId,
-        avatar: avatar || '',
       },
     });
   } catch (error: any) {

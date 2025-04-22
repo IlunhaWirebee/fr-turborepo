@@ -294,7 +294,6 @@ export const ActiveShipmentsTable = ({ shipmentList }) => {
           columnFilters={columnFilters}
           hideFilters={false}
           setColumnSort={setColumnSort}
-          columnSort={columnSort}
           sumOfAllFilteredItems={table.getPrePaginationRowModel().rows.length}
         />
       </div>

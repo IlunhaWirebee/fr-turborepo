@@ -1,7 +1,7 @@
 import { db } from '@/server/db';
-import { eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import { TaiShipmentResponse } from '@/@types/TAI';
-import { itemCatalog } from '@/server/db/schema';
+import { ItemCatalog, itemCatalog } from '@/server/db/schema';
 import { allPackageTypes } from '@/components/LineItems/Constants';
 import { logger } from '@/lib/services/logsApiProvider';
 import { PALLET_TYPE_NAME, PALLET_TYPE_VALUE } from '@/lib/api-helpers/shipments/createShipment';
@@ -98,6 +98,34 @@ export const updateItemCatalogData = async (
   } catch (error) {
     logger.error(
       `<updateItemCatalogData> ${insertId}; shipmentBody - ${JSON.stringify(shipmentBody)}`,
+      error,
+    );
+  }
+};
+
+/**
+ * Get item catalog data by company ID.
+ * @description This function retrieves item catalog data from the database based on the company ID.
+ * @param {string} companyId - The ID of the company.
+ * @returns {Promise<ItemCatalog[]>} - A promise that resolves to an array of item catalog data.
+ */
+export const getActiveItemCatalogDataByCompanyId = async (
+  companyId: string,
+): Promise<ItemCatalog[]> => {
+  try {
+    return await db
+      .select()
+      .from(itemCatalog)
+      .where(
+        and(
+          eq(itemCatalog.companyId, companyId),
+          isNull(itemCatalog.quoteLineItem),
+          isNull(itemCatalog.shipmentTableId),
+        ),
+      );
+  } catch (error) {
+    logger.error(
+      `<getActiveItemCatalogDataByCompanyId> ${companyId}; error - ${JSON.stringify(error)}`,
       error,
     );
   }

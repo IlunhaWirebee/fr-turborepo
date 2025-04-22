@@ -1,10 +1,9 @@
 import { Auth0_TokenUserData } from '@/@types/main';
-import { db } from '@/server/db';
-import { invoices, shipments } from '@/server/db/schema';
-import { eq } from 'drizzle-orm';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
 import { authHelpers } from '@/lib/authHelpers';
+import { getAllShipmentDetailsByShipmentId } from '@/lib/api-helpers/shipments';
+import { getInvoiceByInvoiceId } from '@/lib/api-helpers/invoices';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   if (req.method !== 'GET') {
@@ -23,38 +22,21 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
     }
 
     const [shipmentDetailsResponse, invoiceData] = await Promise.all([
-      db.query.shipments.findMany({
-        with: {
-          itemCatalog: true,
-          shipmentsDocuments: {
-            columns: {
-              attachmentType: true,
-              attachmentUrl: true,
-              createdAt: true,
-            },
-          },
-          shipmentStops: true,
-          transactions: true,
-        },
-        where: eq(shipments.shipmentId, Number(shipmentId)),
-      }),
-      db
-        .select()
-        .from(invoices)
-        .where(eq(invoices.invoiceId, parseInt(invoiceId as string))),
+      getAllShipmentDetailsByShipmentId(parseInt(shipmentId as string)),
+      getInvoiceByInvoiceId(parseInt(invoiceId as string)),
     ]);
 
-    if (shipmentDetailsResponse.length === 0) {
+    if (!shipmentDetailsResponse) {
       return res.status(404).json({ error: 'Shipment not found', success: false });
     }
-    if (shipmentDetailsResponse[0].companyId !== companyId) {
+    if (shipmentDetailsResponse.companyId !== companyId) {
       return res.status(404).json({ error: `'An error occurred`, success: false });
     }
 
     return res.status(200).json({
       success: true,
-      invoiceData: invoiceData[0],
-      shipmentDetails: shipmentDetailsResponse[0],
+      invoiceData: invoiceData,
+      shipmentDetails: shipmentDetailsResponse,
     });
   } catch (error: any) {
     logger.error('Get invoice error', error);

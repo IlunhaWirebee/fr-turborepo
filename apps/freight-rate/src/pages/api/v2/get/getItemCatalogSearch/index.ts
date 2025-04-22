@@ -5,6 +5,7 @@ import { and, eq, isNull, like } from 'drizzle-orm';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
 import { authHelpers } from '@/lib/authHelpers';
+import { getActiveItemCatalogDataByCompanyId } from '@/lib/api-helpers/itemCatalog';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   if (req.method !== 'GET') {
@@ -24,16 +25,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
     }
 
     if (description === 'initial') {
-      const itemCatalogData = await db
-        .select()
-        .from(itemCatalog)
-        .where(
-          and(
-            eq(itemCatalog.companyId, companyId),
-            isNull(itemCatalog.quoteLineItem),
-            isNull(itemCatalog.shipmentTableId),
-          ),
-        );
+      const itemCatalogData = await getActiveItemCatalogDataByCompanyId(companyId);
       return res.status(200).json({ success: true, itemCatalog: itemCatalogData });
     }
 

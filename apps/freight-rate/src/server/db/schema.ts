@@ -751,6 +751,9 @@ export type ShipmentTransactionInsert = InferInsertModel<typeof shipmentTransact
 
 export type DwollaCustomer = InferSelectModel<typeof dwollaCustomers>;
 
+export type StripeCustomer = InferSelectModel<typeof stripeCustomers>;
+export type StripeCustomerInsert = InferInsertModel<typeof stripeCustomers>;
+
 export type FreightRateShiplifyLocation = InferSelectModel<typeof shiplifyLocations>;
 export type FreightRateShiplifyLocationInsert = InferInsertModel<typeof shiplifyLocations>;
 

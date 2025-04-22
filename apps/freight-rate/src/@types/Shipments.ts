@@ -1,4 +1,11 @@
-import { ShipmentTransaction } from '@/server/db/schema';
+import {
+  ExtraCharge,
+  ItemCatalog,
+  Shipment,
+  ShipmentsDocuments,
+  ShipmentStops,
+  ShipmentTransaction,
+} from '@/server/db/schema';
 import { CreateTaiShipmentBody, TaiShipmentStop } from './TAI';
 
 export interface ShipmentsResponse {
@@ -324,5 +331,37 @@ export interface TaiInvoicePaymentResponse {
     invoiceNumber: string;
     shipmentId: number;
     amountApplied: number;
+  }[];
+}
+export interface ShipmentDetailedResponse extends Shipment {
+  itemCatalog: ItemCatalog[];
+  transactions: ShipmentTransaction[];
+  shipmentsDocuments: {
+    attachmentType: ShipmentsDocuments['attachmentType'];
+    attachmentUrl: ShipmentsDocuments['attachmentUrl'];
+    createdAt: ShipmentsDocuments['createdAt'];
+  }[];
+  shipmentStops: ShipmentStops[];
+
+  extraCharges: {
+    id: ExtraCharge['id'];
+    additionalCharge: ExtraCharge['additionalCharge'];
+    status: ExtraCharge['status'];
+    type: ExtraCharge['type'];
+    createdFromBackOfficeShipmentCreation: ExtraCharge['createdFromBackOfficeShipmentCreation'];
+  }[];
+}
+
+export interface ShipmentList extends Shipment {
+  itemCatalog: {
+    packaging: ItemCatalog['packaging'];
+    quantity: ItemCatalog['quantity'];
+    weight: ItemCatalog['weight'];
+  }[];
+  shipmentStops: {
+    stopType: ShipmentStops['stopType'];
+    city: ShipmentStops['city'];
+    state: ShipmentStops['state'];
+    zipCode: ShipmentStops['zipCode'];
   }[];
 }

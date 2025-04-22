@@ -4,6 +4,7 @@ import {
 } from '@/components/Dashboard/Shipments/ShipmentsStatus';
 import { db } from '@/server/db';
 import {
+  ExtraCharge,
   invoices,
   Shipment,
   ShipmentInsert,
@@ -27,8 +28,11 @@ import {
   getStripeChargeInfo,
 } from '@/lib/api-helpers/stripe';
 import {
+  ShipmentDetailedResponse,
   ShipmentExtraChargeTypes,
+  ShipmentList,
   ShipmentPaymentStatuses,
+  ShipmentPriceLineItem,
   TaiInvoice,
   TaiInvoicePaymentResponse,
 } from '@/@types/Shipments';
@@ -675,7 +679,7 @@ export const deleteAllShipmentPriceLineItems = async (shipmentId: number): Promi
  * @param {any} shipment - The shipment object.
  * @returns {string} - The actual status of the shipment.
  */
-export const getActualShipmentStatus = (shipment: any): string => {
+export const getActualShipmentStatus = (shipment: Shipment | ShipmentDetailedResponse): string => {
   if (shipment.status === shipmentStatuses.pendingCancellation) {
     return shipmentStatuses.pendingCancellation;
   }
@@ -1023,3 +1027,106 @@ export async function updateMileageByShipmentId({
     logger.error(`<updateMileageByShipmentId> shipment ID ${shipmentId} error`, error);
   }
 }
+
+/**
+ * Get all shipment details by shipment ID.
+ * @param {number} shipmentId - The ID of the shipment.
+ * @returns {Promise<ShipmentDetailedResponse | undefined>} - The shipment details with itemCatalog and shipmentStops and extraCharges and transactions or undefined if not found.
+ *
+ */
+export const getAllShipmentDetailsByShipmentId = async (
+  shipmentId: number,
+): Promise<ShipmentDetailedResponse | undefined> => {
+  try {
+    return await db.query.shipments.findFirst({
+      with: {
+        itemCatalog: true,
+        transactions: true,
+        shipmentsDocuments: {
+          columns: {
+            attachmentType: true,
+            attachmentUrl: true,
+            createdAt: true,
+          },
+        },
+        shipmentStops: true,
+        extraCharges: {
+          columns: {
+            id: true,
+            additionalCharge: true,
+            status: true,
+            type: true,
+            createdFromBackOfficeShipmentCreation: true,
+          },
+        },
+      },
+      where: eq(shipments.shipmentId, Number(shipmentId)),
+    });
+  } catch (error) {
+    logger.error(`<getAllShipmentDetailsByShipmentId> shipment ID ${shipmentId} error`, error);
+  }
+};
+
+/**
+ * Get a shipment with extra charges, transactions, and price line items by shipment ID.
+ * @param {number} shipmentId - The ID of the shipment.
+ * @returns The shipment with extra charges, transactions, and line items or undefined if not found.
+ */
+export const getShipmentWithExtraChargesAndTransactionsAndLineItemsByShipmentId = async (
+  shipmentId: number,
+): Promise<
+  | (Shipment & {
+      extraCharges: ExtraCharge[];
+      transactions: ShipmentTransaction[];
+      priceLineItems: ShipmentPriceLineItem[];
+    })
+  | undefined
+> => {
+  try {
+    return await db.query.shipments.findFirst({
+      with: {
+        extraCharges: true,
+        transactions: true,
+        priceLineItems: true,
+      },
+      where: eq(shipments.shipmentId, Number(shipmentId)),
+    });
+  } catch (error) {
+    logger.error(
+      `<getShipmentWithExtraChargesAndTransactionsAndLineItemsByShipmentId> shipment ID ${shipmentId} error`,
+      error,
+    );
+  }
+};
+
+/**
+ * Get a list of shipments by company ID.
+ * @param {string} companyId - The ID of the company.
+ * @returns {Promise<ShipmentList[]>} - The list of shipments with itemCatalog and shipmentStops.
+ */
+export const getShipmentsListByCompanyId = async (companyId: string): Promise<ShipmentList[]> => {
+  try {
+    return await db.query.shipments.findMany({
+      with: {
+        itemCatalog: {
+          columns: {
+            packaging: true,
+            quantity: true,
+            weight: true,
+          },
+        },
+        shipmentStops: {
+          columns: {
+            city: true,
+            state: true,
+            zipCode: true,
+            stopType: true,
+          },
+        },
+      },
+      where: eq(shipments.companyId, companyId),
+    });
+  } catch (error) {
+    logger.error(`<getShipmentsListByCompanyId> company ID ${companyId} error`, error);
+  }
+};
