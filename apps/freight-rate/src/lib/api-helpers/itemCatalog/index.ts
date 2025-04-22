@@ -1,7 +1,7 @@
 import { db } from '@/server/db';
 import { and, eq, isNull } from 'drizzle-orm';
 import { TaiShipmentResponse } from '@/@types/TAI';
-import { ItemCatalog, itemCatalog } from '@/server/db/schema';
+import { ItemCatalog, itemCatalog, ItemCatalogInsert } from '@/server/db/schema';
 import { allPackageTypes } from '@/components/LineItems/Constants';
 import { logger } from '@/lib/services/logsApiProvider';
 import { PALLET_TYPE_NAME, PALLET_TYPE_VALUE } from '@/lib/api-helpers/shipments/createShipment';
@@ -14,7 +14,7 @@ import { PALLET_TYPE_NAME, PALLET_TYPE_VALUE } from '@/lib/api-helpers/shipments
  * @param isShipmentItem - A boolean indicating if the item is part of a shipment.
  * @returns {Promise<void>} - A promise that resolves when the operation is complete.
  */
-export const insertItemCatalogData = async (
+export const insertItemCatalogFromShipmentBody = async (
   shipmentBody: TaiShipmentResponse,
   insertId: number,
   isShipmentItem: boolean = true,
@@ -53,9 +53,28 @@ export const insertItemCatalogData = async (
     await db.insert(itemCatalog).values(itemsCatalog);
   } catch (error) {
     logger.error(
-      `<insertItemCatalogData> ${insertId}; shipmentBody - ${JSON.stringify(shipmentBody)}`,
+      `<insertItemCatalogFromShipmentBody> ${insertId}; shipmentBody - ${JSON.stringify(
+        shipmentBody,
+      )}`,
       error,
     );
+  }
+};
+
+/**
+ * Insert item catalog data
+ * @description This function inserts item catalog data into the database.
+ * @param itemCatalogData - The item catalog data to be inserted.
+ * @returns {Promise<string | undefined>} - A promise that resolves to the inserted item's ID or undefined if an error occurs.
+ */
+export const insertItemCatalog = async (
+  itemCatalogData: ItemCatalogInsert,
+): Promise<string | undefined> => {
+  try {
+    const { insertId } = await db.insert(itemCatalog).values(itemCatalogData).execute();
+    return insertId;
+  } catch (error) {
+    logger.error(`<insertItemCatalog> itemCatalogData - ${JSON.stringify(itemCatalogData)}`, error);
   }
 };
 
@@ -126,6 +145,38 @@ export const getActiveItemCatalogDataByCompanyId = async (
   } catch (error) {
     logger.error(
       `<getActiveItemCatalogDataByCompanyId> ${companyId}; error - ${JSON.stringify(error)}`,
+      error,
+    );
+  }
+};
+
+/**
+ * Delete item catalog data by ID.
+ * @description This function deletes item catalog data from the database based on the ID.
+ * @param {number} id - The ID of the item catalog data to be deleted.
+ * @returns {Promise<void>} - A promise that resolves when the operation is complete.
+ **/
+export const deleteItemCatalogById = async (id: number): Promise<void> => {
+  try {
+    await db.delete(itemCatalog).where(eq(itemCatalog.id, id));
+  } catch (error) {
+    logger.error(`<deleteItemCatalogById> id - ${id}; error - ${JSON.stringify(error)}`, error);
+  }
+};
+/**
+ * Delete item catalog data by quoteTableId.
+ * @description This function deletes item catalog data from the database based on the ID.
+ * @param {number} quoteTableId - The ID of the quote item.
+ * @returns {Promise<void>} - A promise that resolves when the operation is complete.
+ **/
+export const deleteItemCatalogByQuoteTableId = async (quoteTableId: number): Promise<void> => {
+  try {
+    await db.delete(itemCatalog).where(eq(itemCatalog.quoteTableId, quoteTableId));
+  } catch (error) {
+    logger.error(
+      `<deleteItemCatalogByQuoteTableId> quoteTableId - ${quoteTableId}; error - ${JSON.stringify(
+        error,
+      )}`,
       error,
     );
   }

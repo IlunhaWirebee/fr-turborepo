@@ -99,3 +99,16 @@ export async function getQuoteItemsWithItemCatalogAndRatesByCompanyId(
     );
   }
 }
+
+/**
+ * Fetches all quote items for a given company ID.
+ * @param companyId The ID of the company.
+ * @returns An array of quote items with their item catalog and rates.
+ **/
+export async function deleteQuoteById(id: number): Promise<void> {
+  try {
+    await db.delete(quoteItems).where(eq(quoteItems.id, id)).execute();
+  } catch (error: any) {
+    logger.error(`<deleteQuoteById> with id - ${id}`, error);
+  }
+}

@@ -1,8 +1,6 @@
-import { db } from '@/server/db';
-import { resetUserPassword } from '@/server/db/schema';
-import { eq } from 'drizzle-orm';
 import { logger } from '@/lib/services/logsApiProvider';
 import { NextApiRequest, NextApiResponse } from 'next';
+import { getResetPasswordRowByToken } from '@/lib/api-helpers/resetUserPassword';
 
 export default async (request: NextApiRequest, response: NextApiResponse<any>) => {
   if (request.method !== 'POST') {
@@ -11,20 +9,16 @@ export default async (request: NextApiRequest, response: NextApiResponse<any>) =
 
   try {
     const { token } = request.body;
-    const resetPasswordData = await db
-      .select()
-      .from(resetUserPassword)
-      .limit(1)
-      .where(eq(resetUserPassword.token, token));
+    const resetPasswordData = await getResetPasswordRowByToken(token);
 
-    if (resetPasswordData.length === 0) {
+    if (!resetPasswordData) {
       return response
         .status(200)
         .json({ error: 'Token not found', errorCode: 'expired', success: false });
     }
 
     // expired at 1 day
-    const expiredAt = new Date(resetPasswordData[0]?.expiredAt as Date);
+    const expiredAt = new Date(resetPasswordData?.expiredAt as Date);
 
     if (expiredAt < new Date()) {
       return response
