@@ -4,11 +4,11 @@ import { Invoice, invoices } from '@/server/db/schema';
 import { eq } from 'drizzle-orm';
 
 import { TaiInvoice } from '@/@types/Shipments';
-import { initTransactionsInTaiInvoice } from '@/lib/apiPaymentHelpers';
 import { roundToTwoDigitsAfterComma } from '@/lib/helpers';
 import {
   getShipmentByShipmentId,
   getShipmentPaidAmountFromTransactions,
+  runInvoicesAndPaymentsSync,
 } from '@/lib/api-helpers/shipments';
 import {
   getActiveExtraChargesByShipmentId,
@@ -46,7 +46,7 @@ export const getInvoicesByShipmentId = async (
 };
 
 /**
- * @description create invoice in freight rate from tai
+ * @description create invoice in freight rate from tai and make all necessary updates
  * @param invoiceBody TaiInvoice
  * @returns Promise<any>
  */
@@ -61,15 +61,16 @@ export const initInvoiceCreationLogic = async (invoiceBody: TaiInvoice): Promise
       return;
     }
 
-    if (invoiceBody.isRevision) {
-      await updateInternalShipment(invoiceBody.shipmentId, invoiceBody.invoiceId);
-    }
+    await updateInternalShipment(invoiceBody.shipmentId, invoiceBody.invoiceId);
 
     await saveInvoice(invoiceBody);
+
     syncShipmentPaymentLineItems(
       invoiceBody.shipmentId,
       invoiceBody.payerOrganization.organizationId,
     );
+
+    await runInvoicesAndPaymentsSync(invoiceBody.shipmentId, true);
 
     const [shipmentTransactionsNotAddedToInvoice, allShipmentTransactions] = await Promise.all([
       getAllShipmentTransactionsNotAddedToInvoiceByShipmentId({
@@ -86,6 +87,7 @@ export const initInvoiceCreationLogic = async (invoiceBody: TaiInvoice): Promise
     }
 
     const shipmentPaidAmount = getShipmentPaidAmountFromTransactions(allShipmentTransactions);
+
     logger.info(
       `<initInvoiceCreationLogic> - shipment paid amount for shipment ${invoiceBody.shipmentId} = ${shipmentPaidAmount}`,
     );
@@ -116,10 +118,6 @@ export const initInvoiceCreationLogic = async (invoiceBody: TaiInvoice): Promise
       `<initInvoiceCreationLogic> - shipment transactions not added to invoice for shipment ${invoiceBody.shipmentId}`,
       { shipmentTransactionsNotAddedToInvoice },
     );
-
-    if (shipmentTransactionsNotAddedToInvoice.length && !invoiceBody.isRevision) {
-      await initTransactionsInTaiInvoice(shipmentTransactionsNotAddedToInvoice, invoiceBody);
-    }
 
     const sumOfAllActiveExtraCharges = activeExtraChargesForShipment.reduce((accumulator, item) => {
       if (!item.additionalCharge) {

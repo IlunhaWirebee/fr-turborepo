@@ -255,12 +255,12 @@ const sendEmailToCustomer = async (
  * Run tai synchronization for a shipment.
 
  * @param {number} shipmentId - The shipment ID.
- * @param {boolean} isRunFromShipmentUpdate - The transactions of the shipment.
+ * @param {boolean} ignoreShipmentUpdate - The transactions of the shipment.
  * @returns {Promise<void>}
  */
 export const runInvoicesAndPaymentsSync = async (
   shipmentId: number,
-  isRunFromShipmentUpdate = false,
+  ignoreShipmentUpdate = false,
 ) => {
   const { getTaiShipmentInvoices, getTaiInvoicePayments } = taiApiHelpers();
   const shipment = await getDetailedShipmentForInvoiceSync(Number(shipmentId));
@@ -303,7 +303,7 @@ export const runInvoicesAndPaymentsSync = async (
     return acc + invoice.totalAmount;
   }, 0);
 
-  if (shipment.totalSell !== invoicesTotalAmount && !isRunFromShipmentUpdate) {
+  if (shipment.totalSell !== invoicesTotalAmount && !ignoreShipmentUpdate) {
     logger.info(
       `<runInvoicesAndPaymentsSync> ${shipmentId} - total amount is not equal to tai invoices`,
       {
