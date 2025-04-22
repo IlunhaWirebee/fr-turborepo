@@ -19,3 +19,17 @@ export const getResetPasswordRowByToken = async (
     logger.error(`<getResetPasswordRowByToken> Error: ${error}`);
   }
 };
+
+/**
+ * Create reset password row
+ * @param auth0UserId - The Auth0 user ID
+ * @param token - The token to be stored
+ * @returns Promise<void>
+ **/
+export const removeTokenFromResetPasswordById = async (id: number) => {
+  try {
+    await db.update(resetUserPassword).set({ token: null }).where(eq(resetUserPassword.id, id));
+  } catch (error) {
+    logger.error(`<removeTokenFromResetPasswordById> Error: ${error}`);
+  }
+};

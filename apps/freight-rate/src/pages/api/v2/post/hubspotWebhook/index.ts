@@ -171,6 +171,7 @@ async function isUserExistWithHubspotCompanyId(
 
   return Boolean(data.length);
 }
+
 async function createUserFromHubspotContact(
   contactCompanyInfo: HubspotContactCompanyDataType,
   contactId: string,

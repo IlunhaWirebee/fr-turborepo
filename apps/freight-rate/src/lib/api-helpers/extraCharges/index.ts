@@ -1,3 +1,4 @@
+import { shipmentPaymentStatuses } from '@/components/Dashboard/Shipments/ShipmentsStatus';
 import { logger } from '@/lib/services/logsApiProvider';
 import { db } from '@/server/db';
 import { ExtraCharge, extraCharges } from '@/server/db/schema';
@@ -185,5 +186,40 @@ export const makeExtraChargesPaidByShipmentId = async (shipmentId: number) => {
       .where(eq(extraCharges.shipmentId, shipmentId));
   } catch (error) {
     logger.error(`<makeExtraChargePaidByShipmentId> shipment id - ${shipmentId} error`, error);
+  }
+};
+
+/**
+ * Update extra charges status to paid
+ * @param extraChargeId number
+ * @param isFirstShipmentPayment boolean
+ * @param activeExtraCharges any[]
+ * @returns Promise<void>
+ **/
+export const updateExtraChargesStatus = async (
+  extraChargeId: number,
+  isFirstShipmentPayment: boolean,
+  activeExtraCharges: any[],
+) => {
+  try {
+    if (!isFirstShipmentPayment) {
+      await db
+        .update(extraCharges)
+        .set({ status: shipmentPaymentStatuses.paid })
+        .where(eq(extraCharges.id, extraChargeId));
+      return;
+    }
+    activeExtraCharges.reduce(
+      async (accPromise, extraCharge) =>
+        accPromise.then(async () => {
+          await db
+            .update(extraCharges)
+            .set({ status: shipmentPaymentStatuses.paid })
+            .where(eq(extraCharges.id, extraCharge.id));
+        }),
+      Promise.resolve(),
+    );
+  } catch (error) {
+    logger.error(`<updateExtraChargesStatus> extra charge id - ${extraChargeId} error`, { error });
   }
 };

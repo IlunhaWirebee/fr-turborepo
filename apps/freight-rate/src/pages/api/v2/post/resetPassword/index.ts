@@ -1,9 +1,10 @@
 import { authHelpers } from '@/lib/authHelpers';
-import { db } from '@/server/db';
-import { resetUserPassword } from '@/server/db/schema';
-import { eq } from 'drizzle-orm';
 import { logger } from '@/lib/services/logsApiProvider';
 import { NextApiRequest, NextApiResponse } from 'next';
+import {
+  getResetPasswordRowByToken,
+  removeTokenFromResetPasswordById,
+} from '@/lib/api-helpers/resetUserPassword';
 
 export default async (request: NextApiRequest, response: NextApiResponse<any>) => {
   if (request.method !== 'POST') {
@@ -13,13 +14,9 @@ export default async (request: NextApiRequest, response: NextApiResponse<any>) =
   try {
     const { getAuth0Token, resetPassword } = authHelpers();
     const { token, password } = request.body;
-    const resetPasswordData = await db
-      .select()
-      .from(resetUserPassword)
-      .limit(1)
-      .where(eq(resetUserPassword.token, token));
+    const resetPasswordData = await getResetPasswordRowByToken(token);
 
-    if (resetPasswordData.length === 0) {
+    if (!resetPasswordData) {
       return response
         .status(200)
         .json({ error: 'Token not found', errorCode: 'expired', success: false });
@@ -33,7 +30,7 @@ export default async (request: NextApiRequest, response: NextApiResponse<any>) =
     const resetUserPasswordRes = await resetPassword(
       password,
       access_token,
-      resetPasswordData[0].auth0UserId,
+      resetPasswordData.auth0UserId,
     );
 
     if (resetUserPasswordRes.data.length === 0) {
@@ -41,10 +38,7 @@ export default async (request: NextApiRequest, response: NextApiResponse<any>) =
     }
 
     // if password reset success, remove token from db
-    await db
-      .update(resetUserPassword)
-      .set({ token: null })
-      .where(eq(resetUserPassword.id, resetPasswordData[0].id));
+    await removeTokenFromResetPasswordById(resetPasswordData.id);
 
     return response.status(200).json({ success: true });
   } catch (error: any) {

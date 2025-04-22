@@ -170,3 +170,38 @@ export async function updateUserByAuth0Id({
     );
   }
 }
+/**
+ * Sets the default payment method for a user by their Auth0 ID.
+ * @param userId The Auth0 user ID.
+ * @param paymentMethodId The payment method ID.
+ * @returns A promise that resolves when the default payment method is set.
+ **/
+export async function setDefaultPaymentMethodByUserId(
+  userId: string,
+  paymentMethodId: string,
+): Promise<void> {
+  try {
+    await db
+      .update(user)
+      .set({ defaultPaymentMethodId: paymentMethodId })
+      .where(eq(user.auth0UserId, userId))
+      .execute();
+  } catch (error) {
+    logger.error(`<setDefaultPaymentMethodByUserId> Error: user id - ${userId}`, error);
+  }
+}
+
+/**
+ * Gets the first user by their company ID.
+ * @param companyId The company ID.
+ * @returns The user.
+ **/
+export async function getFirstUserByCompanyId(companyId: string): Promise<User | undefined> {
+  try {
+    return await db.query.user.findFirst({
+      where: eq(user.customerId, companyId),
+    });
+  } catch (error) {
+    logger.error(`<getFirstUserByCompanyId> with companyId - ${companyId}`, error);
+  }
+}

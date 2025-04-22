@@ -1,6 +1,6 @@
 import { logger } from '@/lib/services/logsApiProvider';
 import { db } from '@/server/db';
-import { StripeCustomer, stripeCustomers } from '@/server/db/schema';
+import { StripeCustomer, StripeCustomerInsert, stripeCustomers } from '@/server/db/schema';
 import { eq } from 'drizzle-orm';
 
 /**
@@ -17,5 +17,22 @@ export const getStripeCustomerByCompanyId = async (
     });
   } catch (error) {
     logger.error(`<getStripeCustomerByCompanyId> companyId: ${companyId}; error: ${error}`);
+  }
+};
+
+/**
+ * Create a Stripe customer
+ * @param {StripeCustomer} values - The Stripe customer object
+ * @returns {Promise<string | undefined>} - The ID of the created Stripe customer or undefined if an error occurred
+ */
+export const createFreightRateStripeCustomer = async (
+  values: StripeCustomerInsert,
+): Promise<string | undefined> => {
+  try {
+    const { insertId } = await db.insert(stripeCustomers).values(values).execute();
+    return insertId;
+  } catch (error) {
+    logger.error(`<createStripeCustomer> error`, { values, error });
+    return;
   }
 };
