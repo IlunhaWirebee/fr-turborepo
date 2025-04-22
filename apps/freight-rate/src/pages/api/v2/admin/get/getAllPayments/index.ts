@@ -61,14 +61,21 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
     const stripeDoneTransactionWhere = and(
       searchQuery,
       isNull(shipmentTransactions.dwollaFoundingSourceId),
-      isNull(shipmentTransactions.isPaymentFromTai),
+      or(
+        isNull(shipmentTransactions.isPaymentFromTai),
+        eq(shipmentTransactions.isPaymentFromTai, false),
+      ),
+
       isNull(shipmentTransactions.bankAccountType),
       eq(shipmentTransactions.totalRefunded, 0),
     );
     const stripeDoneACHTransactionWhere = and(
       searchQuery,
       isNull(shipmentTransactions.dwollaFoundingSourceId),
-      isNull(shipmentTransactions.isPaymentFromTai),
+      or(
+        isNull(shipmentTransactions.isPaymentFromTai),
+        eq(shipmentTransactions.isPaymentFromTai, false),
+      ),
       isNotNull(shipmentTransactions.bankAccountType),
       eq(shipmentTransactions.status, PaymentStatuses.Paid),
       eq(shipmentTransactions.totalRefunded, 0),
@@ -76,21 +83,30 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
     const stripePendingACHTransactionWhere = and(
       searchQuery,
       isNull(shipmentTransactions.dwollaFoundingSourceId),
-      isNull(shipmentTransactions.isPaymentFromTai),
+      or(
+        isNull(shipmentTransactions.isPaymentFromTai),
+        eq(shipmentTransactions.isPaymentFromTai, false),
+      ),
       isNotNull(shipmentTransactions.bankAccountType),
       eq(shipmentTransactions.totalRefunded, 0),
       eq(shipmentTransactions.status, PaymentStatuses.Pending),
     );
     const stripeCardRefundedTransactionWhere = and(
       isNull(shipmentTransactions.dwollaFoundingSourceId),
-      isNull(shipmentTransactions.isPaymentFromTai),
+      or(
+        isNull(shipmentTransactions.isPaymentFromTai),
+        eq(shipmentTransactions.isPaymentFromTai, false),
+      ),
       gt(shipmentTransactions.totalRefunded, 0),
       eq(shipmentTransactions.method, 'card'),
       searchQuery,
     );
     const stripeACHRefundedTransactionWhere = and(
       isNull(shipmentTransactions.dwollaFoundingSourceId),
-      isNull(shipmentTransactions.isPaymentFromTai),
+      or(
+        isNull(shipmentTransactions.isPaymentFromTai),
+        eq(shipmentTransactions.isPaymentFromTai, false),
+      ),
       gt(shipmentTransactions.totalRefunded, 0),
       ne(shipmentTransactions.method, 'card'),
       searchQuery,
@@ -98,7 +114,10 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
     const stripeFailedTransactionWhere = and(
       searchQuery,
       isNull(shipmentTransactions.dwollaFoundingSourceId),
-      isNull(shipmentTransactions.isPaymentFromTai),
+      or(
+        isNull(shipmentTransactions.isPaymentFromTai),
+        eq(shipmentTransactions.isPaymentFromTai, false),
+      ),
       isNotNull(shipmentTransactions.bankAccountType),
       eq(shipmentTransactions.totalRefunded, 0),
       eq(shipmentTransactions.status, PaymentStatuses.Failed),
@@ -113,7 +132,10 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
         : undefined,
 
       isNotNull(shipmentTransactions.dwollaFoundingSourceId),
-      isNull(shipmentTransactions.isPaymentFromTai),
+      or(
+        isNull(shipmentTransactions.isPaymentFromTai),
+        eq(shipmentTransactions.isPaymentFromTai, false),
+      ),
     );
     const TAIDoneTransactionWhere = and(
       searchQuery,
@@ -130,7 +152,10 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
             eq(shipmentTransactions.status, PaymentStatuses.Processed),
             and(
               isNull(shipmentTransactions.dwollaFoundingSourceId),
-              isNull(shipmentTransactions.isPaymentFromTai),
+              or(
+                isNull(shipmentTransactions.isPaymentFromTai),
+                eq(shipmentTransactions.isPaymentFromTai, false),
+              ),
               eq(shipmentTransactions.totalRefunded, 0),
             ),
             eq(shipmentTransactions.isPaymentFromTai, true),
@@ -138,7 +163,10 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
         : filterByStatus === PaymentStatuses.Refunded
         ? and(
             isNull(shipmentTransactions.dwollaFoundingSourceId),
-            isNull(shipmentTransactions.isPaymentFromTai),
+            or(
+              isNull(shipmentTransactions.isPaymentFromTai),
+              eq(shipmentTransactions.isPaymentFromTai, false),
+            ),
             gt(shipmentTransactions.totalRefunded, 0),
           )
         : filterByStatus === PaymentStatuses.Cancelled ||
