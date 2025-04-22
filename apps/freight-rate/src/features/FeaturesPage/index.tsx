@@ -10,8 +10,7 @@ import { PageMetaHead } from '@/components/Shared/PageMetaHead';
 import { PromoVideoSection } from '@/components/PromoVideoSection';
 
 export function FeaturesPage() {
-  const videoUrl =
-    'https://freightrate.com/media/drive-download-20241002T190010Z-001/Video%202%20(45sec)/45sec_Video_Animation_04(Final).mp4';
+  const videoUrl = `https://static.freightrate.com/media/drive-download-20241002T190010Z-001/Video%202%20(45sec)/45sec_Video_Animation_04(Final).mp4`;
   return (
     <>
       <PageMetaHead

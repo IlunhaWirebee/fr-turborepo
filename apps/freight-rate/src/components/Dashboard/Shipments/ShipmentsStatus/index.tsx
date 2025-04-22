@@ -22,6 +22,7 @@ export const shipmentPaymentStatuses = {
   awaiting_payment: 'Awaiting Payment',
   refunded: 'Refunded',
   partially_refunded: 'Partially Refunded',
+  pending_refund: 'Pending Refund',
   awaiting_refund: 'Awaiting Refund',
   cancelled: 'Cancelled',
   failed: 'Failed',

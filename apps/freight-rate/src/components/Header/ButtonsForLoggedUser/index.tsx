@@ -34,7 +34,7 @@ export const ButtonsForLoggedUser = ({ hideLinks, user }: { hideLinks?: boolean;
         <div>
           <TooltipProvider delayDuration={0}>
             <Tooltip>
-              <TooltipTrigger asChild className="">
+              <TooltipTrigger asChild>
                 <Link href={'/dashboard/profile'}>
                   <Avatar className="w-11 h-11 text-base" />
                 </Link>

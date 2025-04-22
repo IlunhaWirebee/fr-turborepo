@@ -1,8 +1,8 @@
 import { FormikValues, useFormikContext } from 'formik';
 import { Fragment, useEffect, useState } from 'react';
 import { buildQueryParams } from '@/lib/utils';
-import axios from 'axios';
 import { PlacesSearchBox } from '@/components/Shared/PlacesSearchBox';
+import { useDebounce } from '@/hooks/useDebounce';
 
 interface PlacesAutocompleteProps {
   setSelected: (values) => void;
@@ -19,6 +19,7 @@ interface PlacesAutocompleteProps {
   placeholder?: string;
   disabled?: boolean;
   isInputValueLoading?: boolean;
+  withoutGoogleApi?: boolean;
 }
 async function getLatLngByZipCode(zipCode): Promise<any> {
   const geocoder = new google.maps.Geocoder();
@@ -46,15 +47,18 @@ export const PlacesAutocomplete = ({
   clearIconClassName,
   placeholder = 'Zip/Postal Code or city',
   disabled,
-  isInputValueLoading,
+  withoutGoogleApi,
 }: PlacesAutocompleteProps) => {
+  const { setFieldValue, values } = useFormikContext<FormikValues>();
+
   const [predictions, setPredictions] = useState<any>();
   const [hiddenPredictions, setHiddenPredictions] = useState<any>();
 
   const [open, setOpen] = useState(false);
   const [zip, setZip] = useState<string>('');
+  const [isBlurBlocked, setIsBlurBlocked] = useState(false);
+  const debouncedSearch = useDebounce(values[name], 250);
 
-  const { setFieldValue, errors, values } = useFormikContext<FormikValues>();
   const [isLoading, setLoading] = useState(false);
 
   function getPredictionZipName(predictionObj: any): string {
@@ -72,14 +76,25 @@ export const PlacesAutocomplete = ({
 
     setSelected({ zipString, zipCode: predictionItem.address.postalCode });
 
-    const { lat, lng } = await getLatLngByZipCode(predictionItem.address.postalCode);
+    const selected = {
+      zipString,
+      zipCode: predictionItem.address.postalCode,
+      state: predictionItem.address.stateCode,
+      country: predictionItem.address.countryCode,
+      city: predictionItem.address.city,
+    };
 
-    setFieldValue(`${name}Positions`, { lat, lng });
+    if (!withoutGoogleApi) {
+      const { lat, lng } = await getLatLngByZipCode(predictionItem.address.postalCode);
+      setFieldValue(`${name}Positions`, { lat, lng });
+
+      setSelected({ ...selected, lat, lng });
+      return;
+    }
+
     setSelected({
       zipString,
       zipCode: predictionItem.address.postalCode,
-      lat,
-      lng,
       state: predictionItem.address.stateCode,
       country: predictionItem.address.countryCode,
       city: predictionItem.address.city,
@@ -94,41 +109,40 @@ export const PlacesAutocomplete = ({
   }
 
   useEffect(() => {
-    setLoading(true);
-    if (!values[name]) {
+    if (!debouncedSearch) {
       setLoading(false);
       return;
     }
+    setLoading(true);
 
     try {
-      axios
-        .get(
-          `https://autocomplete.search.hereapi.com/v1/autocomplete?${buildQueryParams({
-            q: values[name],
-            apiKey: process.env.NEXT_PUBLIC_HERE_API_KEY,
-            in: 'countryCode:USA',
-            types: 'city,postalCode',
-            limit: 20,
-          })}`,
-        )
-        .then((res) => {
-          const predictionsData = res.data.items
-            .filter(
-              (predictionItem) =>
-                predictionItem.address?.postalCode &&
-                predictionItem.address?.city &&
-                predictionItem.address.postalCode.length >= 5,
-            )
-            .slice(0, 5);
-          setPredictions(predictionsData);
-          setHiddenPredictions(predictionsData);
-        });
+      fetch(
+        `https://autocomplete.search.hereapi.com/v1/autocomplete?${buildQueryParams({
+          q: values[name],
+          apiKey: process.env.NEXT_PUBLIC_HERE_API_KEY,
+          in: 'countryCode:USA',
+          types: 'city,postalCode',
+          limit: 20,
+        })}`,
+      ).then(async (res) => {
+        const data = await res.json();
+        const predictionsData = data.items
+          .filter(
+            (predictionItem) =>
+              predictionItem.address?.postalCode &&
+              predictionItem.address?.city &&
+              predictionItem.address.postalCode.length >= 5,
+          )
+          .slice(0, 5);
+        setPredictions(predictionsData);
+        setHiddenPredictions(predictionsData);
+        setLoading(false);
+      });
     } catch (error) {
       setPredictions([]);
-    } finally {
       setLoading(false);
     }
-  }, [values[name]]);
+  }, [debouncedSearch, setLoading, setPredictions, setHiddenPredictions]);
 
   useEffect(() => {
     if (!initialValue) {
@@ -151,7 +165,6 @@ export const PlacesAutocomplete = ({
             }
           }}
           disabled={disabled}
-          isInputValueLoading={isInputValueLoading}
           className={className}
           inputErrorClassName={inputErrorClassName}
           labelClassName={labelClassName}
@@ -173,30 +186,29 @@ export const PlacesAutocomplete = ({
             if (e.target.matches(':autofill')) {
               setOpen(false);
               setTimeout(() => {
-                axios
-                  .get(
-                    `https://autocomplete.search.hereapi.com/v1/autocomplete?${buildQueryParams({
-                      q: values[name],
-                      apiKey: process.env.NEXT_PUBLIC_HERE_API_KEY,
-                      in: 'countryCode:USA',
-                      types: 'city,postalCode',
-                      limit: 20,
-                    })}`,
-                  )
-                  .then((res) => {
-                    const predictionsData = res.data.items
-                      .filter(
-                        (predictionItem) =>
-                          predictionItem.address?.postalCode &&
-                          predictionItem.address?.city &&
-                          predictionItem.address.postalCode.length >= 5,
-                      )
-                      .slice(0, 5);
-                    if (!predictionsData?.length) {
-                      return;
-                    }
-                    selectPrediction(predictionsData[0]);
-                  });
+                fetch(
+                  `https://autocomplete.search.hereapi.com/v1/autocomplete?${buildQueryParams({
+                    q: values[name],
+                    apiKey: process.env.NEXT_PUBLIC_HERE_API_KEY,
+                    in: 'countryCode:USA',
+                    types: 'city,postalCode',
+                    limit: 20,
+                  })}`,
+                ).then(async (res) => {
+                  const data = await res.json();
+                  const predictionsData = data.items
+                    .filter(
+                      (predictionItem) =>
+                        predictionItem.address?.postalCode &&
+                        predictionItem.address?.city &&
+                        predictionItem.address.postalCode.length >= 5,
+                    )
+                    .slice(0, 5);
+                  if (!predictionsData?.length) {
+                    return;
+                  }
+                  selectPrediction(predictionsData[0]);
+                });
               }, 0);
             }
 
@@ -208,15 +220,28 @@ export const PlacesAutocomplete = ({
               return;
             }
 
-            if (predictions.length === 0) {
+            if (!predictions || predictions.length === 0) {
               clearSearchField();
+              setOpen(false);
               return;
             }
             e.target.blur();
             setOpen(false);
           }}
-          onBlur={(e) => {
+          onBlur={async (e) => {
+            if (isBlurBlocked) {
+              setIsBlurBlocked(false);
+              return;
+            }
+
             if (e?.relatedTarget && e.relatedTarget?.classList.contains('result-button')) {
+              return;
+            }
+
+            if (!hiddenPredictions) {
+              clearSearchField();
+              setOpen(false);
+
               return;
             }
 
@@ -225,17 +250,22 @@ export const PlacesAutocomplete = ({
 
               const firstItemText = `${hiddenPredictionsFirstItemAddress.city}, ${hiddenPredictionsFirstItemAddress.stateCode}, ${hiddenPredictionsFirstItemAddress.postalCode}`;
 
-              if (
-                firstItemText.toLowerCase().includes(values[name].trim().toLowerCase()) &&
-                firstItemText !== values[name].trim()
-              ) {
-                selectPrediction(hiddenPredictions[0]);
+              if (firstItemText.trim() === values[name].trim()) {
+                return;
               }
 
+              if (!firstItemText.toLowerCase().includes(values[name].trim().toLowerCase())) {
+                clearSearchField();
+                setOpen(false);
+                return;
+              }
+
+              selectPrediction(hiddenPredictions[0]);
               return;
             }
 
             clearSearchField();
+            setOpen(false);
           }}
           setOpen={setOpen}
           onClear={() => {
@@ -256,6 +286,7 @@ export const PlacesAutocomplete = ({
                       key={item.id}
                       className="result-button"
                       onMouseDown={async () => {
+                        setIsBlurBlocked(true);
                         selectPrediction(item);
                       }}
                     >

@@ -1,5 +1,5 @@
 import { ShipmentCreationLoadingType } from '@/@types/QuoteForm';
-import { CreateShipmentBody } from '@/@types/TAI';
+import { CreateTaiShipmentBody } from '@/@types/TAI';
 import { accessorialsList } from '@/constants/Accessorials';
 import { FIRST_PICKUP, LAST_DROP } from '@/constants/dashboard';
 import { fetcher } from '@/lib/fetcher';
@@ -94,7 +94,7 @@ export const useShipments = () => {
       };
     });
 
-    const shipmentBody: CreateShipmentBody = {
+    const shipmentBody: CreateTaiShipmentBody = {
       customerReferenceNumber: '',
       shipmentId: 0,
       tariffDescription: formData.carrierItem.tariffDescription,
@@ -202,6 +202,7 @@ export const useShipments = () => {
           getQuoteRateRequest: formData.getQuoteRateRequest,
           getQuoteRateResponse: formData.getQuoteRateResponse,
           dwollaTransactionId,
+          disclaimerId: formData.disclaimerId,
         },
         {
           timeout: 60000,

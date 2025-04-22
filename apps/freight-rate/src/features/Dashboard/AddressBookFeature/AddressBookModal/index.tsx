@@ -31,8 +31,8 @@ export const AddressBookModal = ({
           companyName: Yup.string()
             .required('Required')
             .matches(VALIDATION_RULES.lang, 'Invalid character(s).')
-            .min(3, 'Company name must be no greater than 50 and at least 3 characters long')
-            .max(50, 'Company name must be no greater than 50 and at least 3 characters long'),
+            .min(3, 'Location Name must be no greater than 50 and at least 3 characters long')
+            .max(50, 'Location Name must be no greater than 50 and at least 3 characters long'),
           email: Yup.string()
             .email('Invalid email address')
             .required('Required')
@@ -78,7 +78,7 @@ export const AddressBookModal = ({
                 <Input
                   name="companyName"
                   type="text"
-                  label="Company name*"
+                  label="Location Name*"
                   placeholder="Enter"
                   className="mb-4"
                   data-1p-ignore

@@ -3,10 +3,10 @@ import stripeInstance from 'stripe';
 import { shipmentPaymentStatuses } from '@/components/Dashboard/Shipments/ShipmentsStatus';
 import { logger } from '@/lib/services/logsApiProvider';
 import { StripeTransactionStatuses } from '@/constants/stripe';
-import { initTransactionInTaiInvoices } from '@/lib/apiPaymentHelpers';
+import { syncTransactionsWithTaiInvoices } from '@/lib/apiPaymentHelpers';
 import {
   getShipmentTransactionByTransactionId,
-  updateShipmentTransactionStatusByTransactionId,
+  updateShipmentTransactionById,
 } from '@/lib/api-helpers/shipmentTransactions';
 import { getExtraChargesByShipmentId } from '@/lib/api-helpers/extraCharges';
 import { updateShipmentPaymentStatusByShipmentId } from '@/lib/api-helpers/shipments';
@@ -54,11 +54,6 @@ const handleSucceededPaymentWebhook = async (payload: any) => {
     // wait for 10 seconds to make sure the transaction is saved in the database
     await new Promise((resolve) => setTimeout(resolve, 10_000));
 
-    await updateShipmentTransactionStatusByTransactionId({
-      transactionId: chargeId,
-      status: StripeTransactionStatuses.Paid,
-    });
-
     const shipmentTransaction = await getShipmentTransactionByTransactionId(chargeId);
 
     if (!shipmentTransaction) {
@@ -67,6 +62,13 @@ const handleSucceededPaymentWebhook = async (payload: any) => {
       );
       return;
     }
+
+    await updateShipmentTransactionById({
+      internalTransactionId: shipmentTransaction.id,
+      values: {
+        status: StripeTransactionStatuses.Paid,
+      },
+    });
 
     const shipmentId = shipmentTransaction.shipmentId as number;
     const shipmentExtraCharges = await getExtraChargesByShipmentId(shipmentId);
@@ -97,7 +99,7 @@ const handleSucceededPaymentWebhook = async (payload: any) => {
       });
     }
 
-    await initTransactionInTaiInvoices(shipmentTransaction);
+    await syncTransactionsWithTaiInvoices(shipmentId);
   } catch (error: any) {
     logger.error('<handleSucceededPaymentWebhook> stripe succeeded payment webhook error', error);
   }

@@ -130,7 +130,7 @@ export const addressBook = mysqlTable(
     updatedAt: timestamp('updatedAt').onUpdateNow(),
   },
   (addressBook) => ({
-    nameIndex: index('name_idx').on(addressBook.email),
+    nameIndex: index('name_idx').on(addressBook.companyName),
   }),
 );
 export const itemCatalog = mysqlTable(
@@ -162,6 +162,8 @@ export const itemCatalog = mysqlTable(
   },
   (itemCatalog) => ({
     nameIndex: index('name_idx').on(itemCatalog.companyId),
+    companyIdIntex: index('companyId_idx').on(itemCatalog.companyId),
+    shipmentIdIndex: index('shipmentId_idx').on(itemCatalog.shipmentTableId),
   }),
 );
 
@@ -326,19 +328,27 @@ export const shipmentsRelations = relations(shipments, ({ many }) => ({
   transactions: many(shipmentTransactions),
   priceLineItems: many(shipmentsPriceLineItems),
   users: many(user),
+  invoices: many(invoices),
 }));
 
-export const shipmentsDocuments = mysqlTable('shipmentsDocuments', {
-  id: bigint('id', { mode: 'number' }).primaryKey().autoincrement(),
-  shipmentId: int('shipmentId'),
-  attachmentUrl: varchar('attachmentUrl', { length: 256 }),
-  attachmentType: varchar('attachmentType', { length: 256 }),
-  documentId: int('documentId'),
-  createdAt: timestamp('created_at')
-    .default(sql`CURRENT_TIMESTAMP`)
-    .notNull(),
-  updatedAt: timestamp('updatedAt').onUpdateNow(),
-});
+export const shipmentsDocuments = mysqlTable(
+  'shipmentsDocuments',
+  {
+    id: bigint('id', { mode: 'number' }).primaryKey().autoincrement(),
+    shipmentId: int('shipmentId'),
+    attachmentUrl: varchar('attachmentUrl', { length: 256 }),
+    attachmentType: varchar('attachmentType', { length: 256 }),
+    documentId: int('documentId'),
+    createdAt: timestamp('created_at')
+      .default(sql`CURRENT_TIMESTAMP`)
+      .notNull(),
+    updatedAt: timestamp('updatedAt').onUpdateNow(),
+  },
+  (shipmentsDocuments) => ({
+    shipmentIdIndex: index('shipmentId_idx').on(shipmentsDocuments.shipmentId),
+    documentIdIndex: index('documentId_idx').on(shipmentsDocuments.documentId),
+  }),
+);
 
 export const shipmentsDocumentsRelations = relations(shipmentsDocuments, ({ one }) => ({
   shipmentsDocument: one(shipments, {
@@ -351,31 +361,37 @@ export const shipmentsDocumentsRelations = relations(shipmentsDocuments, ({ one 
   }),
 }));
 
-export const shipmentStops = mysqlTable('shipmentStops', {
-  id: bigint('id', { mode: 'number' }).primaryKey().autoincrement(),
-  shipmentId: int('shipmentId'),
-  companyName: varchar('companyName', { length: 256 }),
-  streetAddress: varchar('streetAddress', { length: 256 }),
-  streetAddressTwo: varchar('streetAddressTwo', { length: 256 }),
-  city: varchar('city', { length: 256 }),
-  state: varchar('state', { length: 256 }),
-  zipCode: varchar('zipCode', { length: 256 }),
-  country: varchar('country', { length: 256 }),
-  contactName: varchar('contactName', { length: 256 }),
-  phone: varchar('phone', { length: 256 }),
-  fax: varchar('fax', { length: 256 }),
-  email: varchar('email', { length: 256 }),
-  instructions: varchar('instructions', { length: 1024 }),
-  notes: varchar('notes', { length: 1024 }),
-  estimatedReadyDateTime: varchar('estimatedReadyDateTime', { length: 256 }),
-  estimatedCloseDateTime: varchar('estimatedCloseDateTime', { length: 256 }),
-  actualArrivalDateTime: varchar('actualArrivalDateTime', { length: 256 }),
-  stopType: varchar('stopType', { length: 256 }),
-  createdAt: timestamp('created_at')
-    .default(sql`CURRENT_TIMESTAMP`)
-    .notNull(),
-  updatedAt: timestamp('updatedAt').onUpdateNow(),
-});
+export const shipmentStops = mysqlTable(
+  'shipmentStops',
+  {
+    id: bigint('id', { mode: 'number' }).primaryKey().autoincrement(),
+    shipmentId: int('shipmentId'),
+    companyName: varchar('companyName', { length: 256 }),
+    streetAddress: varchar('streetAddress', { length: 256 }),
+    streetAddressTwo: varchar('streetAddressTwo', { length: 256 }),
+    city: varchar('city', { length: 256 }),
+    state: varchar('state', { length: 256 }),
+    zipCode: varchar('zipCode', { length: 256 }),
+    country: varchar('country', { length: 256 }),
+    contactName: varchar('contactName', { length: 256 }),
+    phone: varchar('phone', { length: 256 }),
+    fax: varchar('fax', { length: 256 }),
+    email: varchar('email', { length: 256 }),
+    instructions: varchar('instructions', { length: 1024 }),
+    notes: varchar('notes', { length: 1024 }),
+    estimatedReadyDateTime: varchar('estimatedReadyDateTime', { length: 256 }),
+    estimatedCloseDateTime: varchar('estimatedCloseDateTime', { length: 256 }),
+    actualArrivalDateTime: varchar('actualArrivalDateTime', { length: 256 }),
+    stopType: varchar('stopType', { length: 256 }),
+    createdAt: timestamp('created_at')
+      .default(sql`CURRENT_TIMESTAMP`)
+      .notNull(),
+    updatedAt: timestamp('updatedAt').onUpdateNow(),
+  },
+  (shipmentStops) => ({
+    shipmentIdIndex: index('shipmentId_idx').on(shipmentStops.shipmentId),
+  }),
+);
 export const shipmentsStopsRelations = relations(shipmentStops, ({ one }) => ({
   shipmentsDocument: one(shipments, {
     fields: [shipmentStops.shipmentId],
@@ -395,18 +411,28 @@ export const shipmentCancellationRequests = mysqlTable('shipmentCancellationRequ
     .notNull(),
   updatedAt: timestamp('updatedAt').onUpdateNow(),
 });
-export const shipmentsPriceLineItems = mysqlTable('shipmentsPriceLineItems', {
-  id: bigint('id', { mode: 'number' }).primaryKey().autoincrement(),
-  companyId: int('companyId'),
-  shipmentId: int('shipmentId'),
-  invoiceLineItemId: int('invoiceLineItemId'),
-  description: varchar('description', { length: 256 }),
-  amount: double('amount'),
-  createdAt: timestamp('created_at')
-    .default(sql`CURRENT_TIMESTAMP`)
-    .notNull(),
-  updatedAt: timestamp('updatedAt').onUpdateNow(),
-});
+export const shipmentsPriceLineItems = mysqlTable(
+  'shipmentsPriceLineItems',
+  {
+    id: bigint('id', { mode: 'number' }).primaryKey().autoincrement(),
+    companyId: int('companyId'),
+    shipmentId: int('shipmentId'),
+    invoiceLineItemId: int('invoiceLineItemId'),
+    description: varchar('description', { length: 256 }),
+    amount: double('amount'),
+    createdAt: timestamp('created_at')
+      .default(sql`CURRENT_TIMESTAMP`)
+      .notNull(),
+    updatedAt: timestamp('updatedAt').onUpdateNow(),
+  },
+  (shipmentsPriceLineItems) => ({
+    companyIdIndex: index('companyId_idx').on(shipmentsPriceLineItems.companyId),
+    shipmentIdIndex: index('shipmentId_idx').on(shipmentsPriceLineItems.shipmentId),
+    invoiceLineItemIdIndex: index('invoiceLineItemId_idx').on(
+      shipmentsPriceLineItems.invoiceLineItemId,
+    ),
+  }),
+);
 export const shipmentsPriceLineItemsRelations = relations(shipmentsPriceLineItems, ({ one }) => ({
   shipmentsPriceLineItems: one(shipments, {
     fields: [shipmentsPriceLineItems.shipmentId],
@@ -482,26 +508,35 @@ export const dwollaFundingSource = mysqlTable('dwollaFundingSource', {
   updatedAt: timestamp('updatedAt').onUpdateNow(),
 });
 
-export const extraCharges = mysqlTable('extraCharges', {
-  id: bigint('id', { mode: 'number' }).primaryKey().autoincrement(),
-  companyId: varchar('companyId', { length: 256 }).notNull(),
-  staffId: varchar('staffId', { length: 256 }),
-  auth0UserId: varchar('auth0UserId', { length: 256 }),
-  shipmentId: int('shipmentId'),
-  additionalCharge: double('additionalCharge'),
-  status: varchar('status', { length: 256 }),
-  type: varchar('type', { length: 256 }),
-  transactionId: varchar('transactionId', { length: 256 }),
-  paymentIntentId: varchar('paymentIntentId', { length: 256 }),
-  createdFromBackOfficeShipmentCreation: boolean('createdFromBackOfficeShipmentCreation'),
-  createdBeforeMainPayment: boolean('createdBeforeMainPayment'),
-  createdBasedOnFailedPayment: boolean('createdBasedOnFailedPayment').default(false),
-  invoiceId: int('invoiceId'),
-  createdAt: timestamp('created_at')
-    .default(sql`CURRENT_TIMESTAMP`)
-    .notNull(),
-  updatedAt: timestamp('updatedAt').onUpdateNow(),
-});
+export const extraCharges = mysqlTable(
+  'extraCharges',
+  {
+    id: bigint('id', { mode: 'number' }).primaryKey().autoincrement(),
+    companyId: varchar('companyId', { length: 256 }).notNull(),
+    staffId: varchar('staffId', { length: 256 }),
+    auth0UserId: varchar('auth0UserId', { length: 256 }),
+    shipmentId: int('shipmentId'),
+    additionalCharge: double('additionalCharge'),
+    status: varchar('status', { length: 256 }),
+    type: varchar('type', { length: 256 }),
+    transactionId: varchar('transactionId', { length: 256 }),
+    paymentIntentId: varchar('paymentIntentId', { length: 256 }),
+    createdFromBackOfficeShipmentCreation: boolean('createdFromBackOfficeShipmentCreation'),
+    createdBeforeMainPayment: boolean('createdBeforeMainPayment'),
+    createdBasedOnFailedPayment: boolean('createdBasedOnFailedPayment').default(false),
+    invoiceId: int('invoiceId'),
+    createdAt: timestamp('created_at')
+      .default(sql`CURRENT_TIMESTAMP`)
+      .notNull(),
+    updatedAt: timestamp('updatedAt').onUpdateNow(),
+  },
+  (extraCharges) => ({
+    companyIdIndex: index('companyId_idx').on(extraCharges.companyId),
+    shipmentIdIndex: index('shipmentId_idx').on(extraCharges.shipmentId),
+    transactionIdIndex: index('transactionId_idx').on(extraCharges.transactionId),
+    invoiceIdIndex: index('invoiceId_idx').on(extraCharges.invoiceId),
+  }),
+);
 
 export const extraChargesRelations = relations(extraCharges, ({ one }) => ({
   extraCharges: one(shipments, {
@@ -574,6 +609,8 @@ export const shipmentTransactions = mysqlTable(
     bankAccountType: varchar('bankAccountType', { length: 256 }),
     bankAccountLast4: varchar('bankAccountLast4', { length: 256 }),
     bankAccountName: varchar('bankAccountName', { length: 256 }),
+    refundedTransactionInternalId: int('refundedTransactionInternalId'),
+    taiInvoicePaymentLineItemId: int('taiInvoicePaymentLineItemId'),
     createdAt: timestamp('created_at')
       .default(sql`CURRENT_TIMESTAMP`)
       .notNull(),
@@ -583,6 +620,9 @@ export const shipmentTransactions = mysqlTable(
     shipmentIdIndex: index('shipmentId_idx').on(shipmentTransactions.shipmentId),
     companyIdIndex: index('companyId_idx').on(shipmentTransactions.companyId),
     transactionIdIndex: index('transactionId_idx').on(shipmentTransactions.transactionId),
+    taiInvoicePaymentLineItemIdIndex: index('taiInvoicePaymentLineItemId_idx').on(
+      shipmentTransactions.taiInvoicePaymentLineItemId,
+    ),
   }),
 );
 
@@ -593,28 +633,41 @@ export const shipmentTransactionsRelations = relations(shipmentTransactions, ({ 
   }),
 }));
 
-export const invoices = mysqlTable('invoices', {
-  id: bigint('id', { mode: 'number' }).primaryKey().autoincrement(),
-  companyId: varchar('companyId', { length: 256 }).notNull(),
-  invoiceId: int('invoiceId').notNull(),
-  shipmentId: int('shipmentId'),
-  invoiceNumber: varchar('invoiceNumber', { length: 256 }),
-  totalAmount: double('totalAmount'),
-  totalAmountApplied: double('totalAmountApplied'),
-  invoiceDate: varchar('invoiceDate', { length: 256 }),
-  paymentType: varchar('paymentType', { length: 256 }),
-  fullyPaidDate: varchar('fullyPaidDate', { length: 256 }),
-  paymentStatus: varchar('paymentStatus', { length: 256 }),
-  fullTaiInvoice: json('fullTaiInvoice').$type<TaiInvoice>(),
-  isCreatedFromTaiAfterSync: boolean('isCreatedFromTaiAfterSync').default(false),
-  createdAt: timestamp('created_at')
-    .default(sql`CURRENT_TIMESTAMP`)
-    .notNull(),
-  updatedAt: timestamp('updatedAt').onUpdateNow(),
-});
+export const invoices = mysqlTable(
+  'invoices',
+  {
+    id: bigint('id', { mode: 'number' }).primaryKey().autoincrement(),
+    companyId: varchar('companyId', { length: 256 }).notNull(),
+    invoiceId: int('invoiceId').notNull(),
+    shipmentId: int('shipmentId'),
+    invoiceNumber: varchar('invoiceNumber', { length: 256 }),
+    totalAmount: double('totalAmount'),
+    totalAmountApplied: double('totalAmountApplied'),
+    invoiceDate: varchar('invoiceDate', { length: 256 }),
+    paymentType: varchar('paymentType', { length: 256 }),
+    fullyPaidDate: varchar('fullyPaidDate', { length: 256 }),
+    paymentStatus: varchar('paymentStatus', { length: 256 }),
+    fullTaiInvoice: json('fullTaiInvoice').$type<TaiInvoice>(),
+    isCreatedFromTaiAfterSync: boolean('isCreatedFromTaiAfterSync').default(false),
+    createdAt: timestamp('created_at')
+      .default(sql`CURRENT_TIMESTAMP`)
+      .notNull(),
+    updatedAt: timestamp('updatedAt').onUpdateNow(),
+  },
+  (invoices) => ({
+    companyIdIndex: index('companyId_idx').on(invoices.companyId),
+    shipmentIdIndex: index('shipmentId_idx').on(invoices.shipmentId),
+    invoiceIdIndex: index('invoiceId_idx').on(invoices.invoiceId),
+    invoiceNumberIndex: index('invoiceNumber_idx').on(invoices.invoiceNumber),
+  }),
+);
 
-export const invoicesRelations = relations(invoices, ({ many }) => ({
+export const invoicesRelations = relations(invoices, ({ many, one }) => ({
   invoiceDocument: many(shipmentsDocuments),
+  shipment: one(shipments, {
+    fields: [invoices.shipmentId],
+    references: [shipments.shipmentId],
+  }),
 }));
 
 const shiplifyLocationsConfidences = ['A1', 'A2', 'A3', 'A4', 'U1', 'U2', 'U3', 'U4', ''] as const;
@@ -653,6 +706,36 @@ export const shiplifyLocations = mysqlTable(
   }),
 );
 
+export const disclaimerAgreements = mysqlTable(
+  'disclaimerAgreements',
+  {
+    id: bigint('id', { mode: 'number' }).primaryKey().autoincrement(),
+    companyId: int('companyId').notNull(),
+    staffId: int('staffId'),
+    auth0UserId: varchar('auth0UserId', { length: 256 }),
+    shipmentId: int('shipmentId'),
+    firstName: varchar('firstName', { length: 256 }),
+    lastName: varchar('lastName', { length: 256 }),
+    companyName: varchar('companyName', { length: 256 }),
+    shipmentAmount: double('orderAmount'),
+    paymentAttemptId: varchar('paymentAttemptId', { length: 256 }),
+    disclaimerTextShown: text('disclaimerTextShown'),
+    checkboxLabelShown: text('checkboxLabelShown'),
+    userAgent: text('userAgent'),
+    ipAddress: varchar('ipAddress', { length: 256 }),
+    createdAt: timestamp('created_at')
+      .default(sql`CURRENT_TIMESTAMP`)
+      .notNull(),
+    updatedAt: timestamp('updatedAt').onUpdateNow(),
+  },
+  (disclaimerAgreements) => ({
+    companyIdIndex: index('companyId_idx').on(disclaimerAgreements.companyId),
+    shipmentIdIndex: index('shipmentId_idx').on(disclaimerAgreements.shipmentId),
+    paymentAttemptIdIndex: index('paymentAttemptId_idx').on(disclaimerAgreements.paymentAttemptId),
+    auth0UserIdIndex: index('auth0UserId_idx').on(disclaimerAgreements.auth0UserId),
+  }),
+);
+
 export type User = InferSelectModel<typeof user>;
 
 export type Shipment = InferSelectModel<typeof shipments>;
@@ -664,3 +747,7 @@ export type ShipmentTransaction = InferSelectModel<typeof shipmentTransactions>;
 export type DwollaCustomer = InferSelectModel<typeof dwollaCustomers>;
 
 export type FreightRateShiplifyLocation = InferSelectModel<typeof shiplifyLocations>;
+
+export type Invoice = InferSelectModel<typeof invoices>;
+
+export type DisclaimerAgreement = InferSelectModel<typeof disclaimerAgreements>;

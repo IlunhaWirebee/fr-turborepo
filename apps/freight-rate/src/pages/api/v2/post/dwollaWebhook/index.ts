@@ -15,7 +15,7 @@ import { taiApiHelpers } from '@/lib/taiApiHelpers';
 import { shipmentPaymentStatuses } from '@/components/Dashboard/Shipments/ShipmentsStatus';
 import { roundToTwoDigitsAfterComma } from '@/lib/helpers';
 import { getShipmentByShipmentId, initExtraChargeLogic } from '@/lib/api-helpers/shipments';
-import { initTransactionInTaiInvoices } from '@/lib/apiPaymentHelpers';
+import { syncTransactionsWithTaiInvoices } from '@/lib/apiPaymentHelpers';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   if (req.method !== 'POST') {
@@ -99,7 +99,7 @@ const initDwollaWebhookLogic = async (topic, _links) => {
         return;
       }
       const transaction = currentTransaction[0];
-      await initTransactionInTaiInvoices(transaction);
+      await syncTransactionsWithTaiInvoices(transaction.shipmentId);
     }
     if (failedTransactionStauses.includes(topic)) {
       logger.flush();

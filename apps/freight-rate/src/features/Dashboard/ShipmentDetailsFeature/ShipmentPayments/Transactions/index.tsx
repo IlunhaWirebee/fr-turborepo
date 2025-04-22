@@ -1,4 +1,3 @@
-import { ShipmentTransaction } from '@/@types/Shipments';
 import { DwollaPaymentData, StripePaymentData } from '@/components/Shared/PaymentData';
 import { format } from 'date-fns';
 import { shipmentPaymentStatuses } from '@/components/Dashboard/Shipments/ShipmentsStatus';
@@ -9,19 +8,27 @@ import {
   DWOLLA_PENDING_STATUS,
   DWOLLA_PROCESSED_STATUS,
 } from '@/constants/dwolla';
-import { Fragment } from 'react';
+import { Fragment, useMemo } from 'react';
 import { Amount } from '@/components/Shared/Amount';
 import { Check } from '@/components/Shared/Icons';
 import { StripePaymentTypes } from '@/@types/Payments';
 import { StripeTransactionStatuses } from '@/constants/stripe';
 import { cn } from '@/lib/utils';
+import { ShipmentTransaction } from '@/server/db/schema';
+import { roundToTwoDigitsAfterComma } from '@/lib/helpers';
 
 export const Transactions = ({
   transactions,
   shipmentStatus,
+  paidAmount,
+  totalAmount,
+  mutateShipmentPayments,
 }: {
   transactions: ShipmentTransaction[];
   shipmentStatus: string;
+  paidAmount: number | undefined;
+  totalAmount: number | undefined;
+  mutateShipmentPayments: () => void;
 }) => {
   if (!transactions.length) {
     return null;
@@ -33,7 +40,14 @@ export const Transactions = ({
           {transactions.map((transaction) => {
             return (
               <Fragment key={transaction.id}>
-                {transaction.stripeCustomerId && <StripeTransaction transaction={transaction} />}
+                {transaction.stripeCustomerId && (
+                  <StripeTransaction
+                    transaction={transaction}
+                    paidAmount={paidAmount}
+                    totalAmount={totalAmount}
+                    mutateShipmentPayments={mutateShipmentPayments}
+                  />
+                )}
                 {transaction.dwollaFoundingSourceId && transaction.dwollaBankAccNum && (
                   <DwollaTransaction transaction={transaction} shipmentStatus={shipmentStatus} />
                 )}
@@ -49,7 +63,25 @@ export const Transactions = ({
   );
 };
 
-const StripeTransaction = ({ transaction }: { transaction: ShipmentTransaction }) => {
+const StripeTransaction = ({
+  transaction,
+  paidAmount,
+  totalAmount,
+  mutateShipmentPayments,
+}: {
+  transaction: ShipmentTransaction;
+  paidAmount: number;
+  totalAmount: number;
+  mutateShipmentPayments: () => void;
+}) => {
+  const overpaidAmount = useMemo(() => {
+    const shipmentTotal = totalAmount || 0;
+    if (shipmentTotal >= paidAmount) {
+      return 0;
+    }
+    return roundToTwoDigitsAfterComma(paidAmount - shipmentTotal);
+  }, [paidAmount, totalAmount]);
+
   return (
     <div
       className="flex justify-between py-4 border-b border-b-gray-200 last:border-none sm:flex-row flex-col gap-2 sm:gap-0"
@@ -84,11 +116,11 @@ const StripeTransaction = ({ transaction }: { transaction: ShipmentTransaction }
         )}
       </div>
       <div className="flex items-center sm:justify-start justify-between">
+        <StripeTransactionStatus transaction={transaction} />
         <div className="text-sm text-gray-600 sm:px-6 pr-0">
           {format(new Date(transaction.transactionDate), 'MM/dd/yyyy')}
         </div>
         <StripeTransactionAmount transaction={transaction} />
-        <StripeTransactionStatus transaction={transaction} />
       </div>
     </div>
   );
@@ -119,7 +151,9 @@ const StripeTransactionStatus = ({ transaction }: { transaction: ShipmentTransac
           <div className="text-xs flex items-center gap-1 bg-blue-light-50 h-[22px] pl-1.5 pr-2 rounded-[16px]">
             <Check className="w-3 h-3 text-blue-light-700" />
             <span className="text-blue-light-700 font-medium">
-              {shipmentPaymentStatuses.refunded}
+              {transaction.status === StripeTransactionStatuses.PendingRefund
+                ? shipmentPaymentStatuses.pending_refund
+                : shipmentPaymentStatuses.refunded}
             </span>
           </div>
         </div>
@@ -200,16 +234,6 @@ const DwollaTransaction = ({
           )}
         </div>
         <div className="flex items-center sm:justify-start justify-between">
-          <div className="text-sm text-gray-600 sm:px-6 pr-0">
-            {format(new Date(transaction.transactionDate), 'MM/dd/yyyy')}
-          </div>
-          <div className="flex text-sm text-success-600 font-normal">
-            <Amount
-              amount={transaction.totalAmount}
-              paddingAfterSuffix
-              coinsClassName="tabular-nums tracking-tight"
-            />
-          </div>
           <div>
             {!!transaction.totalRefunded === false && (
               <div className="flex sm:pl-6 pl-0">
@@ -227,6 +251,16 @@ const DwollaTransaction = ({
                 </div>
               </div>
             )}
+          </div>
+          <div className="text-sm text-gray-600 sm:px-6 pr-0">
+            {format(new Date(transaction.transactionDate), 'MM/dd/yyyy')}
+          </div>
+          <div className="flex text-sm text-success-600 font-normal">
+            <Amount
+              amount={transaction.totalAmount}
+              paddingAfterSuffix
+              coinsClassName="tabular-nums tracking-tight"
+            />
           </div>
         </div>
       </div>
@@ -246,16 +280,6 @@ const TaiTransaction = ({ transaction, shipmentStatus }) => {
         </div>
       </div>
       <div className="flex items-center sm:justify-start justify-between">
-        <div className="text-sm text-gray-600 sm:px-6 pr-0">
-          {format(new Date(transaction.transactionDate), 'MM/dd/yyyy')}
-        </div>
-        <div className="flex text-sm text-success-600 font-normal">
-          <Amount
-            amount={transaction.totalAmount}
-            paddingAfterSuffix
-            coinsClassName="tabular-nums tracking-tight"
-          />
-        </div>
         <div>
           {!!transaction.totalRefunded === false && (
             <div className="flex sm:pl-6 pl-0">
@@ -276,6 +300,16 @@ const TaiTransaction = ({ transaction, shipmentStatus }) => {
               </div>
             </div>
           )}
+        </div>
+        <div className="text-sm text-gray-600 sm:px-6 pr-0">
+          {format(new Date(transaction.transactionDate), 'MM/dd/yyyy')}
+        </div>
+        <div className="flex text-sm text-success-600 font-normal">
+          <Amount
+            amount={transaction.totalAmount}
+            paddingAfterSuffix
+            coinsClassName="tabular-nums tracking-tight"
+          />
         </div>
       </div>
     </div>

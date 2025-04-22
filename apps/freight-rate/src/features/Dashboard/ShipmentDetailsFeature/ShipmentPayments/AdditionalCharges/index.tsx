@@ -25,13 +25,17 @@ export const AdditionalCharges = ({
   ];
   const router = useRouter();
 
-  const { extraChargeModal, setExtraChargeModalState, allChargesAmount } = useAdditionalCharge(
-    shipmentDetails.extraCharges,
-  );
+  const {
+    extraChargeModal,
+    setExtraChargeModalState,
+    allChargesAmount,
+    disclaimerId,
+    setDisclaimerId,
+  } = useAdditionalCharge(paymentDetails.extraCharges);
   const [disclaimerModalState, setPaymentDisclaimerModalState] = useState(false);
   const [isTransactionProcessing, setIsTransactionProcessing] = useState(false);
 
-  const pendingCharge = shipmentDetails.extraCharges.find((item: any) => item.status === 'Pending');
+  const pendingCharge = paymentDetails.extraCharges.find((item: any) => item.status === 'Pending');
   const pendingAmountToPay = pendingCharge?.additionalCharge || 0;
 
   const isAfterInvoice = shipmentDetails.shipmentsDocuments.find(
@@ -118,13 +122,19 @@ export const AdditionalCharges = ({
         allChargesAmount={allChargesAmount}
         shipmentCustomerId={shipmentDetails.companyId}
         setIsTransactionProcessing={setIsTransactionProcessing}
+        disclaimerId={disclaimerId}
       />
       <PaymentDisclaimerModal
+        shipmentId={shipmentDetails.shipmentId}
+        shipmentAmount={pendingAmountToPay}
         modalState={disclaimerModalState}
         onCloseModal={() => {
           setPaymentDisclaimerModalState(false);
         }}
-        onAccept={openAdditionalChargeModal}
+        onAccept={(disclaimerId) => {
+          setDisclaimerId(disclaimerId);
+          openAdditionalChargeModal();
+        }}
       />
     </>
   );

@@ -1,4 +1,8 @@
-import { CreateShipmentCarrierRate, TaiCreateShipmentResponse } from '@/@types/TAI';
+import {
+  CreateShipmentBody,
+  CreateShipmentCarrierRate,
+  TaiCreateShipmentResponse,
+} from '@/@types/TAI';
 import { Auth0_TokenUserData } from '@/@types/main';
 import { shipmentPaymentStatuses } from '@/components/Dashboard/Shipments/ShipmentsStatus';
 import { packagingListForInLb } from '@/components/LineItems/Constants';
@@ -27,6 +31,7 @@ import Stripe from 'stripe';
 import { cancelTransfer, getDwollaApiAccessToken } from '@/lib/dwollaApiHelpers';
 import { sendDwollaTransactionEmail } from '@/lib/api-helpers/shipments';
 import { StripePaymentTypes } from '@/@types/Payments';
+import { updateDisclaimerAgreementById } from '@/lib/api-helpers/disclaimerAgreements';
 
 const PALLET_TYPE_NAME = 'Pallet';
 const PALLET_TYPE_VALUE = '120';
@@ -46,16 +51,8 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
     getQuoteRateResponse,
     dwollaTransactionId,
     stripePaymentType,
-  }: {
-    shipmentBody: any;
-    quoteId: number;
-    carrierRate: CreateShipmentCarrierRate;
-    paymentIntent: Stripe.PaymentIntent;
-    getQuoteRateRequest: any;
-    getQuoteRateResponse: any;
-    dwollaTransactionId?: string;
-    stripePaymentType?: StripePaymentTypes;
-  } = req.body;
+    disclaimerId,
+  }: CreateShipmentBody = req.body;
 
   try {
     if (!shipmentBody.shipmentType || !shipmentBody.carrierSCAC) {
@@ -90,6 +87,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       getQuoteRateResponse,
       dwollaTransactionId,
       stripePaymentType,
+      disclaimerId,
     );
     return res.status(200).json({
       success: true,
@@ -189,6 +187,7 @@ const initShipmentCreation = async (
   getQuoteRateResponse: any,
   dwollaTransactionId?: string,
   stripePaymentType?: StripePaymentTypes,
+  disclaimerId?: number,
 ) => {
   const { createTaiShipment } = taiApiHelpers();
   const shipmentRequestTime = new Date().toISOString();
@@ -198,6 +197,16 @@ const initShipmentCreation = async (
     logger.info('Shipment successfully created in tai', {
       shipmentId: shipmentResponse.shipmentID,
     });
+
+    if (paymentIntent && disclaimerId) {
+      updateDisclaimerAgreementById(
+        {
+          shipmentId: shipmentResponse.shipmentID,
+          paymentAttemptId: paymentIntent.latest_charge as string,
+        },
+        disclaimerId,
+      );
+    }
     if (paymentIntent && stripePaymentType === StripePaymentTypes.CARD) {
       captureStipePIandSaveCharge(paymentIntent, companyId, shipmentResponse.shipmentID, userData);
     }

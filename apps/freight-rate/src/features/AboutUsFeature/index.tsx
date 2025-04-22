@@ -26,8 +26,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 
 export function AboutUsFeature() {
-  const videoUrl =
-    'https://freightrate.com/media/drive-download-20241002T190010Z-001/Video%203%20(1min%2045sec)/1_Min_45Sec_Video_(Final).mp4';
+  const videoUrl = `https://static.freightrate.com/media/drive-download-20241002T190010Z-001/Video%203%20(1min%2045sec)/1_Min_45Sec_Video_(Final).mp4`;
   return (
     <>
       <PageMetaHead

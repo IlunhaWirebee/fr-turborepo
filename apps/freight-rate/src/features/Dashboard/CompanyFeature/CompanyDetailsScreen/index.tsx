@@ -5,16 +5,13 @@ import * as Yup from 'yup';
 import { VALIDATION_RULES, phoneNumberValidation } from '@/lib/validations';
 import { InputLarge } from '@/components/Shared/InputLarge';
 import { HorizontalLine } from '@/components/Shared/HorizontalLine';
-import { Paragraph } from '@/components/Typography/Paragraph';
 import { useRecoilValue } from 'recoil';
 import { scrollToSection } from '@/lib/helpers';
 import { generalConstants } from '@/constants/general';
 import { InputGroup, InputGroupBody, InputGroupLabel } from '@/components/Dashboard/InputGroup';
-import { CompanyAvatar } from '@/components/Dashboard/Avatar';
 import { useGetCompanyData } from '@/hooks/useGetCompanyData';
 import { useUpdateContactData } from '@/hooks/useUpdateContactData';
 import { userState } from '@/states/user';
-import { cn } from '@/lib/utils';
 import { InputPhone } from '@/components/Shared/InputPhone';
 import { Label } from '@/components/Shared/Label';
 import { PlacesAutocomplete } from '@/components/PlacesAutocomplete';
@@ -23,8 +20,7 @@ export const CompanyDetailsScreen = () => {
   const { user } = useRecoilValue(userState);
 
   const { isLoading, initialValues } = useGetCompanyData();
-  const { updateContactData, updateCompanyLogo, deleteCompanyLogo, getAccountingProfileData } =
-    useUpdateContactData();
+  const { updateContactData, getAccountingProfileData } = useUpdateContactData();
   const { accountingProfileData } = getAccountingProfileData();
   useLoadGoogleMapsScript();
 
@@ -90,94 +86,6 @@ export const CompanyDetailsScreen = () => {
                           isLoading={isLoading}
                           disabled={user?.isAdminUser === 'false'}
                         ></Input>
-                      </InputGroupBody>
-                    </InputGroup>
-                    <HorizontalLine />
-                    <InputGroup>
-                      <InputGroupLabel hideLabelInMobile={false}>
-                        <div>Company logo</div>
-                        <Paragraph className="text-sm">
-                          This will be displayed on your profile.
-                        </Paragraph>
-                      </InputGroupLabel>
-                      <InputGroupBody>
-                        <div className="flex-1 max-w-[512px] flex justify-between">
-                          <CompanyAvatar
-                            imageUploadedUrl={values?.avatar}
-                            isLoading={isLoading}
-                            companyName={initialValues?.companyName}
-                          />
-
-                          <div className="flex gap-4 items-start">
-                            {values?.avatar && (
-                              <button
-                                disabled={user?.isAdminUser === 'false'}
-                                className="hover:opacity-70 appearance-none p-0 bg-transparent text-sm text-gray-600 font-semibold"
-                                onClick={async (event) => {
-                                  event.preventDefault();
-                                  if (!values?.avatar) {
-                                    return;
-                                  }
-                                  await deleteCompanyLogo(initialValues?.companyId);
-                                  setFieldValue('avatar', '');
-                                }}
-                              >
-                                Delete
-                              </button>
-                            )}
-
-                            <input
-                              name="avatar"
-                              type="file"
-                              id="avatar"
-                              disabled={user?.isAdminUser === 'false'}
-                              accept="image/png, image/jpeg, .svg"
-                              onChange={(event: any) => {
-                                if (event.target.files.length > 0) {
-                                  const file = event.target.files[0];
-                                  const result = validateImage(file);
-
-                                  if (!result) {
-                                    setFieldError(
-                                      'avatar',
-                                      'File size too large. Max size is 500KB',
-                                    );
-                                    return;
-                                  }
-
-                                  const fileReader = new FileReader();
-
-                                  fileReader.onload = async () => {
-                                    if (fileReader.readyState === 2) {
-                                      await updateCompanyLogo(
-                                        fileReader.result as string,
-                                        initialValues?.companyId,
-                                      );
-                                      setFieldValue('avatar', fileReader.result);
-                                      event.target.value = '';
-                                    }
-                                  };
-                                  fileReader.readAsDataURL(file);
-                                }
-                              }}
-                              className="hidden"
-                            ></input>
-                            <label
-                              htmlFor="avatar"
-                              className={cn(
-                                'text-sm text-golden-700 font-semibold hover:opacity-70 cursor-pointer',
-                                user?.isAdminUser === 'false' && 'cursor-not-allowed opacity',
-                              )}
-                            >
-                              Upload
-                            </label>
-                          </div>
-                        </div>
-                        {errors['avatar'] && (
-                          <div className={'mt-1 text-sm text-error-500 text-left'}>
-                            {errors['avatar'] as string}
-                          </div>
-                        )}
                       </InputGroupBody>
                     </InputGroup>
                     <HorizontalLine />
@@ -313,7 +221,6 @@ export const CompanyDetailsScreen = () => {
                 <div className="flex justify-end">
                   <Button
                     type="submit"
-                    className=""
                     variant={'tertiary'}
                     disabled={isSubmitting || isLoading || user?.isAdminUser === 'false'}
                     isLoading={isSubmitting}

@@ -33,12 +33,14 @@ import { getCarriersItems } from '@/hooks/useGetAQuoteFeature';
 import { InfoCircle, Lightning, Marker, Plane } from '@/components/Shared/Icons';
 import { Alert } from '@/components/Shared/Alert';
 import { Amount } from '@/components/Shared/Amount';
+import { QuotesResponseError } from '@/features/GetAQuoteFeature';
 interface SecondTabStepProps {
   quotes: ShippingQuote[] | undefined;
   setCurrentTabStep: (step: number) => void;
   user: User | null;
   setQuotes: (quotes: ShippingQuote[]) => void;
   setQuotesLoading: (loading: boolean) => void;
+  setQuotesResponseError: (params: QuotesResponseError) => void;
 }
 
 export function SecondTabStep({
@@ -47,6 +49,7 @@ export function SecondTabStep({
   user,
   setQuotes,
   setQuotesLoading,
+  setQuotesResponseError,
 }: SecondTabStepProps) {
   const SEVENTEEN_MINUTES = 1020000;
 
@@ -96,6 +99,7 @@ export function SecondTabStep({
             values={values}
             setFieldValue={setFieldValue}
             setIsExpired={setIsExpired}
+            setQuotesResponseError={setQuotesResponseError}
           />
         ) : (
           <>
@@ -572,6 +576,7 @@ const ExpiredQuotesAlert = ({
   values,
   setFieldValue,
   setIsExpired,
+  setQuotesResponseError,
 }) => {
   const router = useRouter();
 
@@ -585,13 +590,17 @@ const ExpiredQuotesAlert = ({
       router,
     )
       .then((res) => {
+        if (res?.error) {
+          setQuotesResponseError({ state: true, type: res?.error });
+          return;
+        }
         setQuotes(res?.quotes);
         setQuotesLoading(false);
         setIsExpired(false);
       })
       .catch((err) => {
         console.error(err);
-        setQuotesLoading(false);
+        setQuotesResponseError({ state: true, type: err });
       });
   };
 
@@ -601,7 +610,7 @@ const ExpiredQuotesAlert = ({
         variant={'error'}
         title="Your rates have expired"
         headingClassName="mb-1"
-        text="Your rates have expired. Please re-run rates."
+        text="Please re-run rates."
         className="mb-3 w-full p-4"
       >
         <Button variant={'tertiary'} className="mt-4" onClick={reRunRates}>

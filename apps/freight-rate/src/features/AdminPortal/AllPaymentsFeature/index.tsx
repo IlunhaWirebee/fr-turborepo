@@ -22,6 +22,7 @@ import { fetcher } from '@/lib/fetcher';
 import { capitalizeFirstLetter } from '@/lib/helpers';
 import { buildQueryParams, cn } from '@/lib/utils';
 import { format } from 'date-fns';
+import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { Fragment } from 'react';
 import useSWR from 'swr';
@@ -84,6 +85,7 @@ const AllPaymentsTable = () => {
             search={(search as string) || ''}
             searchParams={{ page, perPage, filterBy, search }}
             pathname="/admin-portal/all-payments"
+            placeholder="Search by shipment id, company id"
           />
         </div>
         {isLoading && <TableSkeleton list={Array.from(Array(10).keys())} />}
@@ -141,11 +143,11 @@ const AllPaymentsTable = () => {
                     >
                       <Table.Cell className="w-full min-w-[90px] flex items-center px-2">
                         <div className="flex items-center">
-                          <div>
-                            <div className="text-sm text-gray-900 font-medium">
+                          <Link href={`/admin-portal/all-shipments/${row.shipmentId}`}>
+                            <span className="underline underline-offset-2 text-indigo-500">
                               {row.shipmentId}
-                            </div>
-                          </div>
+                            </span>
+                          </Link>
                         </div>
                       </Table.Cell>
                       <Table.Cell className="w-full min-w-[85px] flex justify-center flex-col px-2">

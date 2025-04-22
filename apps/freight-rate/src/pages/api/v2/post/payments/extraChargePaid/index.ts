@@ -9,21 +9,19 @@ import { apiHelpers } from '@/lib/apiHelpers';
 import { initTransactionsInTaiInvoice } from '@/lib/apiPaymentHelpers';
 import { taiApiHelpers } from '@/lib/taiApiHelpers';
 import { db } from '@/server/db';
-import {
-  ExtraCharge,
-  extraCharges,
-  shipments,
-  ShipmentTransaction,
-  shipmentTransactions,
-} from '@/server/db/schema';
-import { and, eq, inArray, isNull, not, or } from 'drizzle-orm';
+import { ExtraCharge, extraCharges, shipments, ShipmentTransaction } from '@/server/db/schema';
+import { eq } from 'drizzle-orm';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
 import { sendDwollaTransactionEmail } from '@/lib/api-helpers/shipments';
-import { excludedStatuses } from '@/constants/dwolla';
 import { ExtraChargePaidBody } from '@/@types/ExtraCharge';
 import { saveStripeTransaction } from '@/lib/apiDrizzleHelpers';
-import { StripeTransactionStatuses } from '@/constants/stripe';
+import {
+  getAllShipmentTransactionsNotAddedToInvoiceByShipmentId,
+  getShipmentPendingTransactionsByShipmentId,
+} from '@/lib/api-helpers/shipmentTransactions';
+import { getActiveExtraChargesByShipmentId } from '@/lib/api-helpers/extraCharges';
+import { updateDisclaimerAgreementById } from '@/lib/api-helpers/disclaimerAgreements';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   if (req.method !== 'POST') {
@@ -41,6 +39,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       isFirstShipmentPayment,
       dwollaTransactionId,
       shipmentCustomerId,
+      disclaimerId,
     }: ExtraChargePaidBody = req.body;
 
     logger.info('Extra charge paid body', req.body);
@@ -68,32 +67,29 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       taiShipmentStatus === shipmentStatuses.booked;
 
     if (paymentIntent) {
-      await saveStripeTransaction(paymentIntent, companyId as string, shipmentId, userData);
+      await Promise.all([
+        saveStripeTransaction(paymentIntent, companyId as string, shipmentId, userData),
+        updateDisclaimerAgreementById(
+          {
+            paymentAttemptId: paymentIntent.latest_charge as string,
+          },
+          parseInt(disclaimerId),
+        ),
+      ]);
     }
 
-    const [activeExtraCharges, shipmentInvoices, taiShipmentData, pendingShipmentTransaction]: [
+    const [activeExtraCharges, shipmentInvoices, taiShipmentData, pendingShipmentTransactions]: [
       ExtraCharge[],
       TaiInvoice[],
       TaiShipmentResponse,
       ShipmentTransaction[],
     ] = await Promise.all([
-      db
-        .select()
-        .from(extraCharges)
-        .where(and(eq(extraCharges.shipmentId, shipmentId), eq(extraCharges.status, 'Pending'))),
+      getActiveExtraChargesByShipmentId(shipmentId),
       getTaiShipmentInvoices(shipmentId),
       getTaiShipment(shipmentId),
-      db
-        .select()
-        .from(shipmentTransactions)
-        .where(
-          and(
-            eq(shipmentTransactions.shipmentId, shipmentId),
-            eq(shipmentTransactions.status, StripeTransactionStatuses.Pending),
-          ),
-        ),
+      getShipmentPendingTransactionsByShipmentId(shipmentId),
     ]);
-    const shipmentHavePendingTransaction = !!pendingShipmentTransaction.length;
+    const shipmentHavePendingTransaction = !!pendingShipmentTransactions.length;
 
     const shipmentPaymentStatus =
       activeExtraCharges.length > 1 && !isFirstShipmentPayment
@@ -104,19 +100,9 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
 
     if (shipmentInvoices.length) {
       const [shipmentTransactionsNotAddedToInvoice] = await Promise.all([
-        db
-          .select()
-          .from(shipmentTransactions)
-          .where(
-            and(
-              eq(shipmentTransactions.shipmentId, shipmentId),
-              eq(shipmentTransactions.isAddedToTaiInvoice, false),
-              or(
-                isNull(shipmentTransactions.status),
-                not(inArray(shipmentTransactions.status, excludedStatuses)),
-              ),
-            ),
-          ),
+        getAllShipmentTransactionsNotAddedToInvoiceByShipmentId({
+          shipmentId,
+        }),
         updateExtraChargesStatus(extraChargeId, isFirstShipmentPayment, activeExtraCharges),
         db
           .update(shipments)

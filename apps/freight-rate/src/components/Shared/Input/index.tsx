@@ -3,7 +3,6 @@ import { forwardRef, HTMLInputTypeAttribute, InputHTMLAttributes, useState } fro
 
 import { AlertCircle, Eye } from '../Icons';
 import { cn } from '@/lib/utils';
-// import { CurrencyInput } from 'react-currency-mask';
 import InputMask from 'react-input-mask';
 
 import { X } from 'lucide-react';
@@ -93,10 +92,12 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
             name={name}
             prefix="$"
             decimalSeparator="."
+            groupSeparator=","
             value={fieldProps.value}
             decimalsLimit={2}
+            decimalScale={2}
             onValueChange={(value) => {
-              setValue(value ? parseFloat(value) : '');
+              setValue(value);
             }}
             className={cn(
               'flex h-10 w-full rounded-[8px] border focus-visible:border-gray-500 bg-transparent px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground shadow-sm',

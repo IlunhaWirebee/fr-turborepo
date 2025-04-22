@@ -10,6 +10,7 @@ export interface ExtraChargePaidBody {
   isFirstShipmentPayment: boolean;
   dwollaTransactionId?: string;
   shipmentCustomerId: number;
+  disclaimerId?: string;
 }
 
 export interface CreatePaymentIntentBody {

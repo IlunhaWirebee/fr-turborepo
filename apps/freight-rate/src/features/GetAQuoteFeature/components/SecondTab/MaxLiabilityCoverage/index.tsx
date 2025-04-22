@@ -12,13 +12,13 @@ export const MaxLiabilityCoverage = ({ quoteRateData }) => {
           <>
             <div className="flex gap-1 font-medium leading-[18px]">
               <div className=" text-gray-500 font-normal">New:</div>
-              <div className="">
+              <div>
                 <Amount amount={quoteRateData.newLiabilityCoverage as number} />
               </div>
             </div>
             <div className="flex gap-1 font-medium leading-[18px]">
               <div className=" text-gray-500 font-normal">Used:</div>
-              <div className="">
+              <div>
                 <Amount amount={quoteRateData.usedLiabilityCoverage as number} />
               </div>
             </div>

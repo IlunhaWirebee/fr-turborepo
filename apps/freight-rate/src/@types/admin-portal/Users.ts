@@ -1,4 +1,4 @@
-import { Auth0_UserProfileType } from '../main';
+import { Auth0_UserProfileType } from '@/@types/main';
 
 export interface AllUsersPaginationResponse {
   users: Auth0_UserProfileType[];

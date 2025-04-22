@@ -7,8 +7,8 @@ export const thirdFormStepSchema = Yup.object().shape({
   companyNameFrom: Yup.string()
     .required('Required')
     .matches(VALIDATION_RULES.lang, 'Invalid character(s).')
-    .min(3, 'Company name must be no greater than 50 and at least 3 characters long')
-    .max(50, 'Company name must be no greater than 50 and at least 3 characters long'),
+    .min(3, 'Location Name must be no greater than 50 and at least 3 characters long')
+    .max(50, 'Location Name must be no greater than 50 and at least 3 characters long'),
   emailFrom: Yup.string()
     .email('Invalid email address')
     .required('Required')
@@ -25,17 +25,15 @@ export const thirdFormStepSchema = Yup.object().shape({
     .required('Required')
     .test('phone', 'Please enter valid phone number', phoneNumberValidation),
   address1From: Yup.string().required('Required'),
-  cityFrom: Yup.string(),
-  stateFrom: Yup.string()
-    .min(2, 'State must be 2 characters long')
-    .max(2, 'State must be 2 characters long'),
+  cityFrom: Yup.string().required('Required'),
+  stateFrom: Yup.string().required('Required'),
   zipCodeFrom: Yup.string().required('Required'),
   cityStateZipCodeFrom: Yup.string().required('Required'),
   companyNameTo: Yup.string()
     .required('Required')
     .matches(VALIDATION_RULES.lang, 'Invalid character(s).')
-    .min(3, 'Company name must be no greater than 50 and at least 3 characters long')
-    .max(50, 'Company name must be no greater than 50 and at least 3 characters long'),
+    .min(3, 'Location Name must be no greater than 50 and at least 3 characters long')
+    .max(50, 'Location Name must be no greater than 50 and at least 3 characters long'),
   emailTo: Yup.string()
     .email('Invalid email address')
     .required('Required')
@@ -52,10 +50,8 @@ export const thirdFormStepSchema = Yup.object().shape({
     .required('Required')
     .test('phone', 'Please enter valid phone number', phoneNumberValidation),
   address1To: Yup.string().required('Required'),
-  cityTo: Yup.string(),
-  stateTo: Yup.string()
-    .min(2, 'State must be 2 characters long')
-    .max(2, 'State must be 2 characters long'),
+  cityTo: Yup.string().required('Required'),
+  stateTo: Yup.string().required('Required'),
   zipCodeTo: Yup.string().required('Required'),
   cityStateZipCodeTo: Yup.string().required('Required'),
 });

@@ -54,6 +54,14 @@ const LogsTable = ({ shipmentActivityLogs }) => {
                   window?.innerWidth < 480
                     ? row.activityDescription.substring(0, 25)
                     : row.activityDescription.substring(0, 35);
+                const sanitizedCutHtml = activityDescription.replace(
+                  /<([^>]+@[^>]+)>/g,
+                  '&lt;$1&gt;',
+                );
+                const sanitizedHtml = row.activityDescription?.replace(
+                  /<([^>]+@[^>]+)>/g,
+                  '&lt;$1&gt;',
+                );
                 return (
                   <Table.Row
                     key={index}
@@ -73,13 +81,9 @@ const LogsTable = ({ shipmentActivityLogs }) => {
                           <Tooltip>
                             <TooltipTrigger asChild className="cursor-pointer">
                               <div>
-                                {parse(activityDescription)}{' '}
-                                {window?.innerWidth < 480 &&
-                                  activityDescription.length >= 25 &&
-                                  '...'}
-                                {window?.innerWidth > 480 &&
-                                  activityDescription.length >= 35 &&
-                                  '...'}
+                                {parse(sanitizedCutHtml)}{' '}
+                                {window?.innerWidth < 480 && sanitizedCutHtml.length >= 25 && '...'}
+                                {window?.innerWidth > 480 && sanitizedCutHtml.length >= 35 && '...'}
                               </div>
                             </TooltipTrigger>
                             <TooltipContent
@@ -88,7 +92,7 @@ const LogsTable = ({ shipmentActivityLogs }) => {
                               }
                               className="bg-gray-900 text-white text-sm font-medium max-w-[300px]"
                             >
-                              {parse(row.activityDescription)}
+                              {parse(sanitizedHtml)}
                             </TooltipContent>
                           </Tooltip>
                         </TooltipProvider>

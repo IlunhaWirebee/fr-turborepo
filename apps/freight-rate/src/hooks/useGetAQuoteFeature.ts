@@ -125,10 +125,15 @@ export const getCarriersItems = async (
     CustomerReferenceNumber: customerReferenceNumber,
   };
   try {
-    const { rows, status } = await getDistanceMatrixFromGoogle(
-      `${values.originPositions.lat} ${values.originPositions.lng}`,
-      `${values.destinationPositions.lat} ${values.destinationPositions.lng}`,
-    );
+    const [distanceMatrixResponse, quoteRates] = await Promise.all([
+      getDistanceMatrixFromGoogle(
+        `${values.originPositions.lat} ${values.originPositions.lng}`,
+        `${values.destinationPositions.lat} ${values.destinationPositions.lng}`,
+      ),
+      getQuoteRate(shippingRequestBody),
+    ]);
+
+    const { rows, status } = distanceMatrixResponse;
     if (status && rows.length && rows[0]?.elements[0]?.distance?.text) {
       setFieldValue('distance', rows[0].elements[0].distance.text);
     }
@@ -136,7 +141,6 @@ export const getCarriersItems = async (
       shippingRequestBody,
       createdAt: new Date().toISOString(),
     });
-    const quoteRates = await getQuoteRate(shippingRequestBody);
     setFieldValue('getQuoteRateResponse', { quoteRates, createdAt: new Date().toISOString() });
     return quoteRates;
   } catch (error: any) {
@@ -163,13 +167,28 @@ export const useGetAQuoteFeature = () => {
     setLoading(true);
     setQuotesEmptyState(false);
     try {
-      const originCountry = await getTaiLocation(values.originZip);
+      if (!values.originZip) {
+        setFieldError('origin', 'Required');
+        setLoading(false);
+        return;
+      }
+      if (!values.destinationZip) {
+        setFieldError('destination', 'Required');
+        setLoading(false);
+        return;
+      }
+
+      const [originCountry, destinationCountry] = await Promise.all([
+        getTaiLocation(values.originZip),
+        getTaiLocation(values.destinationZip),
+      ]);
+
       if (!originCountry) {
         setFieldError('origin', 'Please enter valid zip');
         setLoading(false);
         return;
       }
-      const destinationCountry = await getTaiLocation(values.destinationZip);
+
       if (!destinationCountry) {
         setFieldError('destination', 'Please enter valid zip');
         setLoading(false);

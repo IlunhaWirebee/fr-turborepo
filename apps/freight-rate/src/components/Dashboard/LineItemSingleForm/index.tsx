@@ -81,7 +81,7 @@ export const LineItemSingleForm = ({
             selectContentClassName="z-[101]"
             cutLongSelectedNames={window?.innerWidth > 1024}
           ></FormSelect>
-          <div className="">
+          <div>
             <div className="text-sm font-medium leading-none text-gray-700 mb-2 block">
               Dimension (LxWxH),{' '}
               <span className="font-bold">{units === inLbFormWeightUnitsValue ? 'in' : 'cm'}</span>*
@@ -117,7 +117,7 @@ export const LineItemSingleForm = ({
           </div>
         </div>
         <div className="grid md:grid-cols-3 gap-4 lg:col-start-4 lg:col-end-7">
-          <div className="">
+          <div>
             <Label
               htmlFor="number"
               className="text-sm font-medium leading-none text-gray-700 mb-2 block whitespace-nowrap"

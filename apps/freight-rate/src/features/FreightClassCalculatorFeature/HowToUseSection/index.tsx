@@ -24,7 +24,7 @@ export const HowToUseSection = () => {
     {
       title: 'Receive your freight class instantly',
       description:
-        'including specific carrier classifications like the UPS freight class calculator, and XPO freight class calculator.',
+        'including specific carrier classifications like the FedEx freight class calculator, UPS freight class calculator, and XPO freight class calculator.',
     },
   ];
   return (
@@ -36,7 +36,7 @@ export const HowToUseSection = () => {
               <HeadingH2 className="sm:text-3xl whitespace-pre">
                 How to Use the Freight Class Calculator
               </HeadingH2>
-              <div className="">
+              <div>
                 {items.map((item, index) => {
                   const Component = icons[index];
                   return (

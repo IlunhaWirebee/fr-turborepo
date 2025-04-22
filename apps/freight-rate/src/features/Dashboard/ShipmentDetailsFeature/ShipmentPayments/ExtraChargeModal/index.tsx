@@ -1,13 +1,9 @@
 import { Modal } from '@/components/Shared/Modal';
 import { useExtraChargePayment, usePayments } from '@/hooks/usePayments';
-import {
-  getPaymentProcessor,
-  getStripePaymentMethodType,
-  onKeyDownInsideForm,
-} from '@/lib/helpers';
+import { getStripePaymentMethodType, onKeyDownInsideForm } from '@/lib/helpers';
 import { Form, Formik } from 'formik';
 import { CreditCard } from '@/components/Shared/Icons';
-import { useMemo } from 'react';
+import { memo, useMemo } from 'react';
 import * as Yup from 'yup';
 import { HeadingH4 } from '@/components/Typography/HeadingH4';
 import { Button } from '@/components/Shared/Button';
@@ -21,7 +17,6 @@ import useSWR from 'swr';
 import { Paragraph } from '@/components/Typography/Paragraph';
 import { AxiosError } from 'axios';
 import { fetcher } from '@/lib/fetcher';
-import { DWOLLA, DWOLLA_UNVERIFIED_CUSTOMER_WEEKLY_LIMIT } from '@/constants/dwolla';
 import { Amount } from '@/components/Shared/Amount';
 import { Alert } from '@/components/Shared/Alert';
 import { logErrorToMyService, logWarningToMyService } from '@/lib/services/logsFrontProvider';
@@ -43,17 +38,12 @@ export const ExtraChargeModal = ({
   allChargesAmount,
   shipmentCustomerId,
   setIsTransactionProcessing,
+  disclaimerId,
 }) => {
   const { getAllCustomerPaymentMethods } = usePayments();
-  const {
-    stripePaymentMethods,
-    stripeCustomerId,
-    isLoading,
-    defaultPaymentMethod,
-    dwollaFundingSources,
-    dwollaWeeklyTransactionsSum,
-  } = getAllCustomerPaymentMethods(shipmentCustomerId);
-  const paymentMethods = [...stripePaymentMethods, ...dwollaFundingSources];
+  const { stripePaymentMethods, stripeCustomerId, isLoading, defaultPaymentMethod } =
+    getAllCustomerPaymentMethods(shipmentCustomerId);
+  const paymentMethods = [...stripePaymentMethods];
   const {
     mainModalOnClose,
     closeModal,
@@ -76,7 +66,6 @@ export const ExtraChargeModal = ({
       >
         {modalTab === choosePaymentMethod ? (
           <SelectExistingPaymentMethod
-            setModalTab={setModalTab}
             closeModal={closeModal}
             amount={amount}
             extraChargeId={router.query?.extraCharge}
@@ -90,10 +79,17 @@ export const ExtraChargeModal = ({
             defaultPaymentMethod={defaultPaymentMethod}
             paymentMethods={paymentMethods}
             stripeCustomerId={stripeCustomerId}
-            dwollaWeeklyTransactionsSum={dwollaWeeklyTransactionsSum}
-            isLoading={isLoading}
             setIsTransactionProcessing={setIsTransactionProcessing}
-          />
+            disclaimerId={disclaimerId}
+          >
+            <SelectPaymentMethodBody
+              isLoading={isLoading}
+              paymentMethods={paymentMethods}
+              extraChargeId={router.query?.extraCharge}
+              setModalTab={setModalTab}
+              defaultPaymentMethod={defaultPaymentMethod}
+            />
+          </SelectExistingPaymentMethod>
         ) : (
           <>
             {!isLoading && (
@@ -149,7 +145,6 @@ const AddPaymentMethodFormWrapper = ({
 };
 
 const SelectExistingPaymentMethod = ({
-  setModalTab,
   closeModal,
   amount,
   extraChargeId,
@@ -162,12 +157,11 @@ const SelectExistingPaymentMethod = ({
   allChargesAmount,
   stripeCustomerId,
   paymentMethods,
-  dwollaWeeklyTransactionsSum,
   defaultPaymentMethod,
-  isLoading,
   setIsTransactionProcessing,
+  disclaimerId,
+  children,
 }) => {
-  const { user } = useRecoilValue(userState);
   const { extraChargePaid } = useExtraChargePayment({ setIsTransactionProcessing });
   const { createPaymentIntent } = usePayments();
 
@@ -182,8 +176,6 @@ const SelectExistingPaymentMethod = ({
         paymentMethod: Yup.string().required('Required'),
       })}
       onSubmit={async (values, { setFieldError }) => {
-        setIsTransactionProcessing(true);
-
         if (!values['paymentMethod']) {
           setFieldError('error', 'Please select a payment method');
           return;
@@ -210,6 +202,7 @@ const SelectExistingPaymentMethod = ({
           };
 
           const { paymentIntent } = await createPaymentIntent(createPIBody);
+
           if (
             stripePaymentMethodType === StripePaymentTypes.CARD &&
             paymentIntent?.status !== StripePaymentIntentStatuses.SUCCEEDED
@@ -233,10 +226,12 @@ const SelectExistingPaymentMethod = ({
             taiShipmentStatus,
             isFirstShipmentPayment,
             shipmentCustomerId,
+            disclaimerId,
           };
 
           extraChargePaid(extraChargePaidWithStripeBody);
           closeModal();
+          setIsTransactionProcessing(true);
         } catch (error: AxiosError | any) {
           logErrorToMyService('Error from Extra Charge Modal', { error: JSON.stringify(error) });
 
@@ -253,30 +248,15 @@ const SelectExistingPaymentMethod = ({
         }
       }}
     >
-      {({ setFieldValue, errors, isSubmitting, values }) => {
-        const paidDwollaAmountWithCurrentShipmentAmount = amountToPay + dwollaWeeklyTransactionsSum;
-        const isDwollaLimitReached =
-          paidDwollaAmountWithCurrentShipmentAmount >= DWOLLA_UNVERIFIED_CUSTOMER_WEEKLY_LIMIT;
-
+      {({ setFieldValue, errors, isSubmitting }) => {
         useMemo(() => {
-          const filteredPaymentMethods = isDwollaLimitReached
-            ? paymentMethods.filter((paymentMethod) => {
-                return paymentMethod.paymentProcessor !== DWOLLA;
-              })
-            : paymentMethods;
-
-          const defaultPaymentMethodItem = filteredPaymentMethods?.find((paymentMethod) => {
+          const defaultPaymentMethodItem = paymentMethods?.find((paymentMethod) => {
             return paymentMethod.pmId === defaultPaymentMethod;
           });
           if (defaultPaymentMethodItem && !lastAddedPaymentMethod) {
             setFieldValue('paymentMethod', defaultPaymentMethodItem.pmId);
           }
           if (lastAddedPaymentMethod) {
-            const paymentProcessor = getPaymentProcessor(values['paymentMethod'], paymentMethods);
-
-            if (paymentProcessor === DWOLLA && isDwollaLimitReached) {
-              return;
-            }
             setFieldValue('paymentMethod', lastAddedPaymentMethod);
           }
         }, [paymentMethods]);
@@ -303,40 +283,7 @@ const SelectExistingPaymentMethod = ({
                   coinsClassName="tabular-nums tracking-tight font-medium text-gray-900"
                 />
               </div>
-
-              {isLoading && (
-                <PaymentsListSkeleton
-                  items={Array.from(Array(3).keys())}
-                  user={null}
-                  className="sm:grid-cols-1"
-                />
-              )}
-              {!isLoading && !paymentMethods?.length && extraChargeId && (
-                <PaymentsListEmptyState
-                  setAddModalState={() => setModalTab(addNewPaymentMethod)}
-                  user={user}
-                  showBorder={false}
-                />
-              )}
-
-              {!isLoading && (
-                <SelectPaymentMethod
-                  paymentMethods={paymentMethods || []}
-                  defaultPaymentMethod={defaultPaymentMethod || ''}
-                  isDwollaLimitReached={isDwollaLimitReached}
-                />
-              )}
-              {user?.isAdminUser === 'true' && !isLoading && !!paymentMethods.length && (
-                <div className="flex">
-                  <Button
-                    variant="link-secondary"
-                    onClick={() => setModalTab(addNewPaymentMethod)}
-                    className="mt-4 h-auto w-auto p-0"
-                  >
-                    Add new payment method
-                  </Button>
-                </div>
-              )}
+              {children}
               {errors['error'] && (
                 <Alert variant="error" title={''} text={errors['error']} className="my-4" />
               )}
@@ -367,3 +314,57 @@ const SelectExistingPaymentMethod = ({
     </Formik>
   );
 };
+
+const SelectPaymentMethodBody = memo(
+  ({
+    isLoading,
+    paymentMethods,
+    extraChargeId,
+    setModalTab,
+    defaultPaymentMethod,
+  }: {
+    isLoading: boolean;
+    paymentMethods: any[];
+    extraChargeId: string | string[] | undefined;
+    setModalTab: (tab: string) => void;
+    defaultPaymentMethod: string | undefined;
+  }) => {
+    const { user } = useRecoilValue(userState);
+    return (
+      <>
+        {isLoading && (
+          <PaymentsListSkeleton
+            items={Array.from(Array(3).keys())}
+            user={null}
+            className="sm:grid-cols-1"
+          />
+        )}
+        {!isLoading && !paymentMethods?.length && extraChargeId && (
+          <PaymentsListEmptyState
+            setAddModalState={() => setModalTab(addNewPaymentMethod)}
+            user={user}
+            showBorder={false}
+          />
+        )}
+
+        {!isLoading && (
+          <SelectPaymentMethod
+            paymentMethods={paymentMethods || []}
+            defaultPaymentMethod={defaultPaymentMethod || ''}
+          />
+        )}
+        {user?.isAdminUser === 'true' && !isLoading && !!paymentMethods.length && (
+          <div className="flex">
+            <Button
+              variant="link-secondary"
+              onClick={() => setModalTab(addNewPaymentMethod)}
+              className="mt-4 h-auto w-auto p-0"
+            >
+              Add new payment method
+            </Button>
+          </div>
+        )}
+      </>
+    );
+  },
+);

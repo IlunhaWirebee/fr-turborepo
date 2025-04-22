@@ -38,7 +38,7 @@ export function FreightClassCalculatorFeature() {
             reverse
             imageClassName="object-contain xl:min-w-[572px] lg:max-w-[572px] rounded-none"
           >
-            <div className="">
+            <div>
               <HeadingH2 className="mb-8 sm:text-3xl leading-[38px]">
                 Freight classification is crucial
               </HeadingH2>
@@ -46,8 +46,8 @@ export function FreightClassCalculatorFeature() {
                 for determining shipping costs and ensuring efficient logistics. Our freight class
                 calculator helps you identify the correct freight class for your shipments,
                 including LTL, multiple pallets, and NMFC classifications. Whether you need to ship
-                with UPS, XPO, or other carriers, our tool ensures accurate calculations for every
-                carrier and shipment type.
+                with FedEx, UPS, XPO, or other carriers, our tool ensures accurate calculations for
+                every carrier and shipment type.
               </Paragraph>
             </div>
           </TwoColumnGridWithImage>
@@ -94,7 +94,7 @@ export const ContactUsBannerSection = () => {
       <>
         Ready to simplify your shipping? Use our freight class calculator to get accurate
         classifications for LTL, FTL, and multiple pallet shipments. No matter your carrier,
-        including UPS, XPO, Saia, or Old Dominion, FreightRate has you covered.
+        including FedEx, UPS, XPO, Saia, or Old Dominion, FreightRate has you covered.
       </>
     ),
     btnText: 'Get started',
