@@ -883,9 +883,11 @@ export const makeStripeRefunds = async (shipmentId: number) => {
         const charge = await getStripeChargeInfo(transaction.transactionId);
         logger.info(`<makeStripeRefunds> processing charge to cancel: ${JSON.stringify(charge)}`);
 
+        logger.info(`<makeStripeRefunds> processing charge to cancel: ${JSON.stringify(charge)}`);
         if (!charge.payment_intent) {
           return;
         }
+
         cancelStripePaymentIntent(charge.payment_intent as string);
       }),
     );
