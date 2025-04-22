@@ -2,7 +2,7 @@ import { excludedStatuses } from '@/constants/dwolla';
 import { StripeTransactionStatuses } from '@/constants/stripe';
 import { logger } from '@/lib/services/logsApiProvider';
 import { db } from '@/server/db';
-import { ShipmentTransaction, shipmentTransactions } from '@/server/db/schema';
+import { Shipment, shipments, ShipmentTransaction, shipmentTransactions } from '@/server/db/schema';
 import { and, eq, inArray, isNotNull, isNull, not, or } from 'drizzle-orm';
 
 import Stripe from 'stripe';
@@ -361,5 +361,30 @@ export const saveStripeTransaction = async (
       )}; error`,
       error,
     );
+  }
+};
+
+/**
+ * Update shipment by shipmentId
+ * @param {Partial<Shipment>} body - The values to set.
+ * @param {number} shipmentId - The ID of the shipment to update.
+ * @returns {Promise<void>}
+ **/
+export const updateShipment = async ({
+  body,
+  shipmentId,
+}: {
+  body: Partial<Shipment>;
+  shipmentId: number;
+}) => {
+  try {
+    await db
+      .update(shipments)
+      .set({
+        ...body,
+      })
+      .where(eq(shipments.shipmentId, shipmentId));
+  } catch (error: any) {
+    logger.error(`<updateShipment> shipmentId - ${shipmentId} error`, error);
   }
 };

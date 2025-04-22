@@ -1,7 +1,7 @@
 import { logger } from '@/lib/services/logsApiProvider';
 import { db } from '@/server/db';
 import { Invoice, invoices } from '@/server/db/schema';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 
 import { TaiInvoice } from '@/@types/Shipments';
 import { roundToTwoDigitsAfterComma } from '@/lib/helpers';
@@ -42,6 +42,46 @@ export const getInvoicesByShipmentId = async (
   } catch (error) {
     logger.error(`<getInvoicesByShipmentId> shipment id - ${shipmentId} error`, error);
     return;
+  }
+};
+
+/**
+ * @description Get invoice by invoice id
+ * @param invoiceId number
+ * @returns Invoice | undefined
+ */
+export const getInvoiceByInvoiceId = async (invoiceId: number): Promise<Invoice | undefined> => {
+  try {
+    return await db.query.invoices.findFirst({
+      where: eq(invoices.invoiceId, invoiceId),
+    });
+  } catch (error) {
+    logger.error(`<getInvoiceByInvoiceId> invoice id - ${invoiceId} error`, error);
+  }
+};
+
+/**
+ * @description Get all invoices by company id
+ * @param companyId string
+ * @returns Invoice[] | undefined
+ */
+export const getInvoicesWithAllDocumentsByCompanyId = async (
+  companyId: string,
+): Promise<any | undefined> => {
+  try {
+    return await db.query.invoices.findMany({
+      with: {
+        invoiceDocument: {
+          columns: {
+            attachmentType: true,
+            attachmentUrl: true,
+          },
+        },
+      },
+      where: and(eq(invoices.companyId, companyId)),
+    });
+  } catch (error) {
+    logger.error('<getInvoicesWithAllDocumentsByCompanyId> error', error);
   }
 };
 

@@ -1,7 +1,7 @@
 import { db } from '@/server/db';
-import { QuoteItems, quoteItems } from '@/server/db/schema';
+import { ItemCatalog, QuoteItems, quoteItems, RateQuotes } from '@/server/db/schema';
 import { logger } from '@sentry/nextjs';
-import { eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 
 /**
  * Fetches a quote item by its ID.
@@ -20,5 +20,95 @@ export async function getQuoteItemByQuoteId(quoteId: number): Promise<QuoteItems
     return response;
   } catch (error: any) {
     logger.error(`<getQuoteItemByQuoteId> with quoteId - ${quoteId}`, error);
+  }
+}
+
+interface QuoteItemWithItemCatalog extends QuoteItems {
+  itemCatalog: ItemCatalog[];
+}
+
+/**
+ * Fetches a quote item by its ID.
+ * @param quoteId The ID of the quote item.
+ * @returns The quote item if found, otherwise undefined.
+ * @example
+ * ```ts
+ * const quoteItem = await getQuoteItemByQuoteId(quoteId);
+ * ```
+ **/
+export async function getQuoteItemWithItemCatalogByQuoteId(
+  quoteId: number,
+): Promise<QuoteItemWithItemCatalog[] | undefined> {
+  try {
+    return await db.query.quoteItems.findMany({
+      with: {
+        itemCatalog: true,
+      },
+      where: and(eq(quoteItems.id, quoteId), isNull(quoteItems.shipmentId)),
+    });
+  } catch (error: any) {
+    logger.error(`<getQuoteItemWithItemCatalogByQuoteId> with quoteId - ${quoteId}`, error);
+  }
+}
+
+interface QuoteItemWithItemCatalogAndRates extends QuoteItems {
+  itemCatalog: {
+    packaging: ItemCatalog['packaging'];
+    quantity: ItemCatalog['quantity'];
+    weight: ItemCatalog['weight'];
+  }[];
+  rateQuotes: {
+    carrierName: RateQuotes['carrierName'];
+    priceTotal: RateQuotes['priceTotal'];
+    carrierSCAC: RateQuotes['carrierSCAC'];
+  }[];
+}
+/**
+ * Fetches all quote items for a given company ID.
+ * @param companyId The ID of the company.
+ * @returns An array of quote items with their item catalog and rates.
+ **/
+
+export async function getQuoteItemsWithItemCatalogAndRatesByCompanyId(
+  companyId: string,
+): Promise<QuoteItemWithItemCatalogAndRates[] | undefined> {
+  try {
+    return await db.query.quoteItems.findMany({
+      with: {
+        itemCatalog: {
+          columns: {
+            packaging: true,
+            quantity: true,
+            weight: true,
+          },
+        },
+        rateQuotes: {
+          columns: {
+            carrierName: true,
+            priceTotal: true,
+            carrierSCAC: true,
+          },
+        },
+      },
+      where: and(isNull(quoteItems.shipmentId), eq(quoteItems.companyId, companyId)),
+    });
+  } catch (error: any) {
+    logger.error(
+      `<getQuoteItemWithItemCatalogAndRatesByCompanyId> with companyId - ${companyId}`,
+      error,
+    );
+  }
+}
+
+/**
+ * Fetches all quote items for a given company ID.
+ * @param companyId The ID of the company.
+ * @returns An array of quote items with their item catalog and rates.
+ **/
+export async function deleteQuoteById(id: number): Promise<void> {
+  try {
+    await db.delete(quoteItems).where(eq(quoteItems.id, id)).execute();
+  } catch (error: any) {
+    logger.error(`<deleteQuoteById> with id - ${id}`, error);
   }
 }

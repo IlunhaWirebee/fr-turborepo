@@ -1,8 +1,6 @@
 import { Auth0_TokenUserData } from '@/@types/main';
+import { setDefaultPaymentMethodByUserId } from '@/lib/api-helpers/users';
 import { authHelpers } from '@/lib/authHelpers';
-import { db } from '@/server/db';
-import { user } from '@/server/db/schema';
-import { eq } from 'drizzle-orm';
 import { NextApiRequest, NextApiResponse } from 'next';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
@@ -34,10 +32,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
 
     await companyUsers.data.reduce(async (accPromise, userItemData) => {
       return accPromise.then(async () => {
-        await db
-          .update(user)
-          .set({ defaultPaymentMethodId: paymentMethodId })
-          .where(eq(user.auth0UserId, userItemData.user_id));
+        await setDefaultPaymentMethodByUserId(userItemData.user_id, paymentMethodId);
       });
     }, Promise.resolve());
 

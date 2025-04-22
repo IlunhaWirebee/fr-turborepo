@@ -1,10 +1,8 @@
 import {
   getShipmentPaymentStatusFromTransactions,
+  getShipmentWithExtraChargesAndTransactionsAndLineItemsByShipmentId,
   runInvoicesAndPaymentsSync,
 } from '@/lib/api-helpers/shipments';
-import { db } from '@/server/db';
-import { shipments } from '@/server/db/schema';
-import { eq } from 'drizzle-orm';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
 import { PAYMENT_CANCELLED_STATUS, PAYMENT_FAILED_STATUS } from '@/constants/dwolla';
@@ -23,14 +21,10 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
 
     await runInvoicesAndPaymentsSync(parseInt(shipmentId as string));
 
-    const updatedShipment = await db.query.shipments.findFirst({
-      with: {
-        extraCharges: true,
-        transactions: true,
-        priceLineItems: true,
-      },
-      where: eq(shipments.shipmentId, Number(shipmentId)),
-    });
+    const updatedShipment =
+      await getShipmentWithExtraChargesAndTransactionsAndLineItemsByShipmentId(
+        parseInt(shipmentId as string),
+      );
 
     const priceLineItems = updatedShipment?.priceLineItems;
 

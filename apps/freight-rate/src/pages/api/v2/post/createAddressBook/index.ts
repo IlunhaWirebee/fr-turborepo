@@ -1,9 +1,8 @@
 import { Auth0_TokenUserData } from '@/@types/main';
-import { db } from '@/server/db';
-import { addressBook } from '@/server/db/schema';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
 import { authHelpers } from '@/lib/authHelpers';
+import { insertAddressBookItem } from '@/lib/api-helpers/addressBook';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   if (req.method !== 'POST') {
@@ -57,7 +56,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       lng,
     };
 
-    await db.insert(addressBook).values(body);
+    await insertAddressBookItem(body);
 
     return res.status(200).json({
       success: true,

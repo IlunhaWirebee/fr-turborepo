@@ -740,6 +740,9 @@ export const disclaimerAgreements = mysqlTable(
 export type User = InferSelectModel<typeof user>;
 export type UserInsert = InferInsertModel<typeof user>;
 
+export type ResetUserPassword = InferSelectModel<typeof resetUserPassword>;
+export type ResetUserPasswordInsert = InferInsertModel<typeof resetUserPassword>;
+
 export type Shipment = InferSelectModel<typeof shipments>;
 export type ShipmentInsert = InferInsertModel<typeof shipments>;
 
@@ -750,6 +753,9 @@ export type ShipmentTransaction = InferSelectModel<typeof shipmentTransactions>;
 export type ShipmentTransactionInsert = InferInsertModel<typeof shipmentTransactions>;
 
 export type DwollaCustomer = InferSelectModel<typeof dwollaCustomers>;
+
+export type StripeCustomer = InferSelectModel<typeof stripeCustomers>;
+export type StripeCustomerInsert = InferInsertModel<typeof stripeCustomers>;
 
 export type FreightRateShiplifyLocation = InferSelectModel<typeof shiplifyLocations>;
 export type FreightRateShiplifyLocationInsert = InferInsertModel<typeof shiplifyLocations>;

@@ -19,7 +19,7 @@ import { updateDisclaimerAgreementById } from '@/lib/api-helpers/disclaimerAgree
 import { updateShipmentStops } from '@/lib/api-helpers/shipmentStops';
 import { saveStripeTransaction } from '@/lib/api-helpers/shipmentTransactions';
 import { insertShipmentDocuments } from '@/lib/api-helpers/shipmentDocuments';
-import { insertItemCatalogData } from '@/lib/api-helpers/itemCatalog';
+import { insertItemCatalogFromShipmentBody } from '@/lib/api-helpers/itemCatalog';
 import {
   createInternalShipment,
   CUSTOM_REFERENCE_NUMBER_3,
@@ -220,7 +220,7 @@ export const initShipmentCreation = async (
 
     await Promise.all([
       insertShipmentDocuments([shipmentsDocumentsBody]),
-      insertItemCatalogData(createShipmentBody, insertId, true, auth0UserId),
+      insertItemCatalogFromShipmentBody(createShipmentBody, insertId, true, auth0UserId),
       updateShipmentStops(shipmentResponse.shipmentID, createShipmentBody.stops),
       db
         .update(quoteItems)

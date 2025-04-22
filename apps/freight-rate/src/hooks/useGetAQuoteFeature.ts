@@ -271,11 +271,11 @@ export const useGetSavedQuotes = async (
 
     try {
       ApiService.get(`/api/v2/get/getQuote/${query.quoteId}`).then(async (data) => {
-        if (!data?.quote || data?.quote?.length === 0) {
+        if (!data?.quote) {
           setIsDataLoading(false);
           return;
         }
-        const quote = data.quote[0];
+        const { quote } = data;
 
         const locationTypesSelected =
           quote.originAccessorialsType && quote.destinationAccessorialsType;

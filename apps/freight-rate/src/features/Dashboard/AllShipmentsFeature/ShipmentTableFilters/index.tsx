@@ -14,7 +14,6 @@ export const ShipmentTableFilters = ({
   columnFilters,
   hideFilters,
   sumOfAllFilteredItems,
-  columnSort,
   setColumnSort,
 }) => {
   return (

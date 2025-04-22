@@ -26,7 +26,7 @@ import { createHubspotDeal } from '@/lib/hubspotApiHelpers';
 import { getFirstUserByCompanyId } from '@/lib/apiUsersHelpers';
 import { updateShipmentDocuments } from '@/lib/api-helpers/shipmentDocuments';
 import { updateShipmentStops } from '@/lib/api-helpers/shipmentStops';
-import { insertItemCatalogData } from '@/lib/api-helpers/itemCatalog';
+import { insertItemCatalogFromShipmentBody } from '@/lib/api-helpers/itemCatalog';
 import { taiApiHelpers } from '@/lib/taiApiHelpers';
 
 const BACK_OFFICE_ROLE = 'backOffice';
@@ -178,7 +178,7 @@ async function createTaiShipmentInFR({
         ],
       }),
       createHubspotDeal({ shipment: shipmentBody, user }),
-      insertItemCatalogData(shipmentBody, insertId),
+      insertItemCatalogFromShipmentBody(shipmentBody, insertId),
       updateShipmentDocuments(shipmentBody.shipmentId, filteredShipmentsDocuments),
       updateShipmentStops(shipmentBody.shipmentId, shipmentBody.stops),
     ]);

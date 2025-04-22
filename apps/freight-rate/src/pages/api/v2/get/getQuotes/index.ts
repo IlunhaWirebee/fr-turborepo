@@ -1,10 +1,8 @@
 import { Auth0_TokenUserData } from '@/@types/main';
-import { db } from '@/server/db';
-import { quoteItems } from '@/server/db/schema';
-import { and, eq, isNull } from 'drizzle-orm';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
 import { authHelpers } from '@/lib/authHelpers';
+import { getQuoteItemsWithItemCatalogAndRatesByCompanyId } from '@/lib/api-helpers/quoteItems';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   if (req.method !== 'GET') {
@@ -17,25 +15,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
     const userData: Auth0_TokenUserData = await authMiddleware(req, res);
     const companyId = userData.customerId;
 
-    const quotes = await db.query.quoteItems.findMany({
-      with: {
-        itemCatalog: {
-          columns: {
-            packaging: true,
-            quantity: true,
-            weight: true,
-          },
-        },
-        rateQuotes: {
-          columns: {
-            carrierName: true,
-            priceTotal: true,
-            carrierSCAC: true,
-          },
-        },
-      },
-      where: and(isNull(quoteItems.shipmentId), eq(quoteItems.companyId, companyId)),
-    });
+    const quotes = await getQuoteItemsWithItemCatalogAndRatesByCompanyId(companyId);
 
     const quotesList = quotes.map((quote) => {
       return { ...quote, totalSell: quote.rateQuotes[0].priceTotal };
