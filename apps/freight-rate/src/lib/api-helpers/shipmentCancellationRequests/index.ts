@@ -1,6 +1,9 @@
 import { logger } from '@/lib/services/logsApiProvider';
 import { db } from '@/server/db';
-import { shipmentCancellationRequests } from '@/server/db/schema';
+import {
+  shipmentCancellationRequests,
+  ShipmentCancellationRequestsInsert,
+} from '@/server/db/schema';
 import { eq } from 'drizzle-orm';
 
 /**
@@ -18,5 +21,20 @@ export const getShipmentCancellationRequestsByShipmentId = async (shipmentId: nu
       `<getShipmentCancellationRequestsByShipmentId> with shipmentId - ${shipmentId}`,
       error,
     );
+  }
+};
+
+/**
+ * Deletes shipment cancellation requests by shipment ID.
+ * @param shipmentId The ID of the shipment.
+ * @returns The number of deleted rows.
+ **/
+export const insertShipmentCancellationRequest = async (
+  body: ShipmentCancellationRequestsInsert,
+) => {
+  try {
+    await db.insert(shipmentCancellationRequests).values(body).execute();
+  } catch (error) {
+    logger.error(`<insertShipmentCancellationRequest> error - ${JSON.stringify(error)}`, error);
   }
 };

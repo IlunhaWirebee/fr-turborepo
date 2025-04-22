@@ -1,5 +1,11 @@
 import { db } from '@/server/db';
-import { ItemCatalog, QuoteItems, quoteItems, RateQuotes } from '@/server/db/schema';
+import {
+  ItemCatalog,
+  QuoteItems,
+  quoteItems,
+  QuoteItemsInsert,
+  RateQuotes,
+} from '@/server/db/schema';
 import { logger } from '@sentry/nextjs';
 import { and, eq, isNull } from 'drizzle-orm';
 
@@ -110,5 +116,39 @@ export async function deleteQuoteById(id: number): Promise<void> {
     await db.delete(quoteItems).where(eq(quoteItems.id, id)).execute();
   } catch (error: any) {
     logger.error(`<deleteQuoteById> with id - ${id}`, error);
+  }
+}
+
+/**
+ * Updates a quote item by its ID.
+ * @param id The ID of the quote item.
+ * @param body The updated quote item data.
+ * @returns A promise that resolves when the update is complete.
+ **/
+export async function updateQuoteItemById({
+  id,
+  body,
+}: {
+  id: number;
+  body: Partial<QuoteItems>;
+}): Promise<void> {
+  try {
+    await db.update(quoteItems).set(body).where(eq(quoteItems.id, id)).execute();
+  } catch (error: any) {
+    logger.error(`<updateQuoteItemById> with id - ${id}`, error);
+  }
+}
+
+/**
+ * Inserts a new quote item into the database.
+ * @param body The quote item data to insert.
+ * @returns The ID of the inserted quote item.
+ **/
+export async function insertQuoteItem(body: QuoteItemsInsert): Promise<string | undefined> {
+  try {
+    const { insertId } = await db.insert(quoteItems).values(body).execute();
+    return insertId;
+  } catch (error: any) {
+    logger.error(`<insertQuoteItem> with body - ${JSON.stringify(body)}`, error);
   }
 }

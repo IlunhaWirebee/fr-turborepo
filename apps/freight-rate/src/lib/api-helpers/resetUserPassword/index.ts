@@ -33,3 +33,38 @@ export const removeTokenFromResetPasswordById = async (id: number) => {
     logger.error(`<removeTokenFromResetPasswordById> Error: ${error}`);
   }
 };
+
+/**
+ * Set reset password data to DB
+ * @param auth0UserId - The Auth0 user ID
+ * @param token - The token to be stored
+ * @param expiredAt - The expiration date of the token
+ * @returns Promise<void>
+ **/
+export const insertOrUpdateResetUserPassword = async ({ auth0UserId, token, expiredAt }) => {
+  try {
+    const userPasswordResetData = await db
+      .select()
+      .from(resetUserPassword)
+      .where(eq(resetUserPassword.auth0UserId, auth0UserId));
+
+    if (userPasswordResetData.length > 0) {
+      await db
+        .update(resetUserPassword)
+        .set({
+          auth0UserId,
+          token,
+          expiredAt,
+        })
+        .where(eq(resetUserPassword.auth0UserId, auth0UserId));
+      return;
+    }
+    await db.insert(resetUserPassword).values({
+      auth0UserId,
+      token,
+      expiredAt,
+    });
+  } catch (error) {
+    logger.error(`<setResetPasswordDataToDB> Error: ${error}`);
+  }
+};
