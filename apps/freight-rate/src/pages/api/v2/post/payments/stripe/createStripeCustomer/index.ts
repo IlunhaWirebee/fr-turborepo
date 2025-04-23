@@ -43,7 +43,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       freightRateUser,
     });
 
-    if (!existingStripeCustomer) {
+    if (existingStripeCustomer) {
       return res.status(200).json({
         error: 'Company already exist',
         success: true,

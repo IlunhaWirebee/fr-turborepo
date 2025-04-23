@@ -220,7 +220,14 @@ export const initShipmentCreation = async (
 
     await Promise.all([
       insertShipmentDocuments([shipmentsDocumentsBody]),
-      insertItemCatalogFromShipmentBody(createShipmentBody, insertId, true, auth0UserId),
+      insertItemCatalogFromShipmentBody({
+        shipmentBody: createShipmentBody,
+        insertId,
+        companyId,
+        staffId,
+        isShipmentItem: true,
+        auth0UserId,
+      }),
       updateShipmentStops(shipmentResponse.shipmentID, createShipmentBody.stops),
       db
         .update(quoteItems)

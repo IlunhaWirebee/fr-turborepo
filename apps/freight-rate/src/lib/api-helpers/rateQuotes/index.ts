@@ -1,6 +1,6 @@
 import { logger } from '@/lib/services/logsApiProvider';
 import { db } from '@/server/db';
-import { rateQuotes } from '@/server/db/schema';
+import { rateQuotes, RateQuotesInsert } from '@/server/db/schema';
 import { eq } from 'drizzle-orm';
 
 /**
@@ -18,5 +18,18 @@ export const deleteRateQuoteByQuoteTableId = async (quoteTableId: number) => {
       )}`,
       error,
     );
+  }
+};
+
+/**
+ * Inserts a new rate quote into the database.
+ * @param body The rate quote data to insert.
+ * @returns The inserted rate quote.
+ */
+export const insertRateQuote = async (body: RateQuotesInsert) => {
+  try {
+    await db.insert(rateQuotes).values(body).execute();
+  } catch (error) {
+    logger.error(`<insertRateQuote> error - ${JSON.stringify(error)}`, error);
   }
 };

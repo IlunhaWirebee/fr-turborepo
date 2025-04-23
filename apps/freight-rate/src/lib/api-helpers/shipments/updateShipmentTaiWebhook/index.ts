@@ -38,7 +38,7 @@ import { getActiveShipmentTransactionsByShipmentId } from '@/lib/api-helpers/shi
 import { updateShipmentHubspotDeal } from '@/lib/hubspotApiHelpers';
 import { updateShipmentDocuments } from '@/lib/api-helpers/shipmentDocuments';
 import { updateShipmentStops } from '@/lib/api-helpers/shipmentStops';
-import { updateItemCatalogData } from '@/lib/api-helpers/itemCatalog';
+import { updateItemCatalogWithShipmentBody } from '@/lib/api-helpers/itemCatalog';
 
 /**
  * If shipment amount is decreased, and there are any active extra charges - decrease them
@@ -373,7 +373,7 @@ export const initInternalShipmentUpdate = async (shipmentBody: TaiShipmentRespon
       isShipmentHasActiveExtraCharges: !!shipmentActiveExtraCharges.length,
       shipmentTransactionsArray,
     }),
-    updateItemCatalogData(shipmentBody, currentShipment.id),
+    updateItemCatalogWithShipmentBody(shipmentBody, currentShipment.id),
     updateShipmentDocuments(shipmentBody.shipmentId, filteredShipmentsDocuments),
     updateShipmentStops(shipmentBody.shipmentId, shipmentBody.stops),
     updateShipmentHubspotDeal({
