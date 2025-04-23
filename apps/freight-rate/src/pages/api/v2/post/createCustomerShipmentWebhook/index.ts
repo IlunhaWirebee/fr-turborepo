@@ -178,7 +178,12 @@ async function createTaiShipmentInFR({
         ],
       }),
       createHubspotDeal({ shipment: shipmentBody, user }),
-      insertItemCatalogFromShipmentBody(shipmentBody, insertId),
+      insertItemCatalogFromShipmentBody({
+        shipmentBody,
+        insertId,
+        companyId: shipmentBody.customer.billToOrganizationId.toString(),
+        staffId: shipmentBody.customer.staffID.toString(),
+      }),
       updateShipmentDocuments(shipmentBody.shipmentId, filteredShipmentsDocuments),
       updateShipmentStops(shipmentBody.shipmentId, shipmentBody.stops),
     ]);

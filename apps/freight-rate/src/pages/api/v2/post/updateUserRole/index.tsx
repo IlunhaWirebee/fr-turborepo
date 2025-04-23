@@ -2,6 +2,7 @@ import { Auth0_TokenUserData, Auth0_UserProfileType } from '@/@types/main';
 import { authHelpers } from '@/lib/authHelpers';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
+import { updateUserByAuth0Id } from '@/lib/api-helpers/users';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   if (req.method !== 'POST') {
@@ -30,16 +31,24 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
 
     const auth0UserData: Auth0_UserProfileType = userResponse.data;
 
-    await updateAuth0UserData(
-      auth0UserData.user_id,
-      {
-        user_metadata: {
-          ...auth0UserData.user_metadata,
+    await Promise.all([
+      updateAuth0UserData(
+        auth0UserData.user_id,
+        {
+          user_metadata: {
+            ...auth0UserData.user_metadata,
+            isAdminUser,
+          },
+        },
+        access_token,
+      ),
+      updateUserByAuth0Id({
+        auth0UserId,
+        userData: {
           isAdminUser,
         },
-      },
-      access_token,
-    );
+      }),
+    ]);
 
     return res.status(200).json({
       success: true,

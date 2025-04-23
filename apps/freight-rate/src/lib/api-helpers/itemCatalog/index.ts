@@ -14,20 +14,29 @@ import { PALLET_TYPE_NAME, PALLET_TYPE_VALUE } from '@/lib/api-helpers/shipments
  * @param isShipmentItem - A boolean indicating if the item is part of a shipment.
  * @returns {Promise<void>} - A promise that resolves when the operation is complete.
  */
-export const insertItemCatalogFromShipmentBody = async (
-  shipmentBody: TaiShipmentResponse,
-  insertId: number,
-  isShipmentItem: boolean = true,
-  auth0UserId?: string,
-): Promise<void> => {
+export const insertItemCatalogFromShipmentBody = async ({
+  shipmentBody,
+  insertId,
+  companyId,
+  staffId,
+  isShipmentItem = true,
+  auth0UserId,
+}: {
+  shipmentBody: TaiShipmentResponse;
+  insertId: number;
+  companyId: string;
+  staffId: string;
+  isShipmentItem?: boolean;
+  auth0UserId?: string;
+}): Promise<void> => {
   try {
-    const itemsCatalog = shipmentBody.commodities.map((commodity) => {
+    const itemsCatalogValues = shipmentBody.commodities.map((commodity) => {
       const weight = !!commodity.handlingQuantity
         ? commodity.weightTotal / commodity.handlingQuantity
         : commodity.weightTotal;
       return {
-        companyId: shipmentBody.customer.billToOrganizationId.toString(),
-        staffId: shipmentBody.customer.staffID.toString(),
+        companyId,
+        staffId,
         auth0UserId,
         itemDescription: commodity.description,
         nmfc: commodity.nmfc,
@@ -50,7 +59,7 @@ export const insertItemCatalogFromShipmentBody = async (
       };
     });
 
-    await db.insert(itemCatalog).values(itemsCatalog);
+    await db.insert(itemCatalog).values(itemsCatalogValues);
   } catch (error) {
     logger.error(
       `<insertItemCatalogFromShipmentBody> ${insertId}; shipmentBody - ${JSON.stringify(
@@ -85,7 +94,7 @@ export const insertItemCatalog = async (
  * @param insertId - The ID of the shipment or quote.
  * @returns {Promise<void>} - A promise that resolves when the operation is complete.
  */
-export const updateItemCatalogData = async (
+export const updateItemCatalogWithShipmentBody = async (
   shipmentBody: TaiShipmentResponse,
   insertId: number,
 ): Promise<void> => {
@@ -116,9 +125,32 @@ export const updateItemCatalogData = async (
     await db.insert(itemCatalog).values(itemsCatalog);
   } catch (error) {
     logger.error(
-      `<updateItemCatalogData> ${insertId}; shipmentBody - ${JSON.stringify(shipmentBody)}`,
+      `<updateItemCatalogWithShipmentBody> ${insertId}; shipmentBody - ${JSON.stringify(
+        shipmentBody,
+      )}`,
       error,
     );
+  }
+};
+
+/**
+ * Update item catalog data by ID.
+ * @description This function updates item catalog data in the database based on the ID.
+ * @param {number} id - The ID of the item catalog data to be updated.
+ * @param {Partial<ItemCatalog>} body - The updated item catalog data.
+ * @returns {Promise<void>} - A promise that resolves when the operation is complete.
+ */
+export const updateItemCatalogById = async ({
+  id,
+  body,
+}: {
+  id: number;
+  body: Partial<ItemCatalog>;
+}) => {
+  try {
+    await db.update(itemCatalog).set(body).where(eq(itemCatalog.id, id));
+  } catch (error) {
+    logger.error(`<updateItemCatalogById> id - ${id}; error - ${JSON.stringify(error)}`, error);
   }
 };
 

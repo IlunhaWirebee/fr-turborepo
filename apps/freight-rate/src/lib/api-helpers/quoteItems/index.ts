@@ -44,9 +44,9 @@ interface QuoteItemWithItemCatalog extends QuoteItems {
  **/
 export async function getQuoteItemWithItemCatalogByQuoteId(
   quoteId: number,
-): Promise<QuoteItemWithItemCatalog[] | undefined> {
+): Promise<QuoteItemWithItemCatalog | undefined> {
   try {
-    return await db.query.quoteItems.findMany({
+    return await db.query.quoteItems.findFirst({
       with: {
         itemCatalog: true,
       },

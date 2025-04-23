@@ -263,6 +263,7 @@ export const useGetSavedQuotes = async (
   defaultUnits,
   submitForm,
 ) => {
+  const router = useRouter();
   useMemo(() => {
     if (!user || !query?.quoteId || !query?.quoteAction) {
       return;
@@ -316,7 +317,7 @@ export const useGetSavedQuotes = async (
       setIsDataLoading(false);
       console.error('error', error);
     }
-  }, []);
+  }, [router.isReady]);
 };
 export const useGetLineItemFromUrl = (query, values, setValues) => {
   useMemo(() => {

@@ -39,7 +39,7 @@ export function LineItemsForm({ values, quotesEmptyState, setQuotesEmptyState })
   return (
     <>
       <FieldArray name="lineItems">
-        {({ insert, remove, push }) => (
+        {({ remove, push }) => (
           <>
             <div className="border border-gray-300 bg-white rounded-xl mb-6 shadow-sm">
               <div className="py-[28px] px-6 relative  gap-4 flex sm:items-center justify-between sm:flex-row flex-col">
@@ -82,8 +82,8 @@ export function LineItemsForm({ values, quotesEmptyState, setQuotesEmptyState })
               </div>
 
               <div>
-                {values.lineItems.length > 0 &&
-                  values.lineItems.map((lineItem, index) => (
+                {values.lineItems?.length > 0 &&
+                  values.lineItems.map((_, index) => (
                     <div
                       key={index}
                       className="py-[28px] px-6 border-b border-gray-200 last:border-none"

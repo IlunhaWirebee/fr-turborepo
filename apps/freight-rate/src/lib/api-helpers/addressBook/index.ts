@@ -86,3 +86,23 @@ export async function deleteAddressBookById(addressBookId: number): Promise<void
     logger.error(`<deleteAddressBookById> id - ${addressBookId}; error`, error);
   }
 }
+
+/**
+ * Updates an address book item by ID.
+ * @param id The ID of the address book item to update.
+ * @param body The updated address book item data.
+ * @returns A promise that resolves to void or undefined if an error occurs.
+ */
+export async function updateAddressBookById({
+  id,
+  body,
+}: {
+  id: number;
+  body: Partial<AddressBook>;
+}): Promise<void> {
+  try {
+    await db.update(addressBook).set(body).where(eq(addressBook.id, id)).execute();
+  } catch (error) {
+    logger.error(`<updateAddressBookById> with id - ${id}`, error);
+  }
+}
