@@ -9,7 +9,15 @@ import { HorizontalLine } from '../../Shared/HorizontalLine';
 import { User } from '@/@types/main';
 import { useSignOut } from '@/auth/useLogout';
 
-export const ButtonsForLoggedUser = ({ hideLinks, user }: { hideLinks?: boolean; user: User }) => {
+export const ButtonsForLoggedUser = ({
+  hideLinks,
+  user,
+  onGetAQuoteClick,
+}: {
+  hideLinks?: boolean;
+  user: User;
+  onGetAQuoteClick: () => void;
+}) => {
   const { onSignOut } = useSignOut();
   const router = useRouter();
   const { pathname } = router;
@@ -23,13 +31,23 @@ export const ButtonsForLoggedUser = ({ hideLinks, user }: { hideLinks?: boolean;
         )}
       >
         <div>
-          <Button
-            variant={'tertiary'}
-            href="/get-a-quote"
-            className="text-base font-semibold px-[18px] leading-normal rounded-lg "
-          >
-            Get a quote
-          </Button>
+          {onGetAQuoteClick ? (
+            <Button
+              variant={'tertiary'}
+              onClick={onGetAQuoteClick}
+              className="text-base font-semibold px-[18px] leading-normal rounded-lg "
+            >
+              Get a quote
+            </Button>
+          ) : (
+            <Button
+              variant={'tertiary'}
+              href="/get-a-quote"
+              className="text-base font-semibold px-[18px] leading-normal rounded-lg "
+            >
+              Get a quote
+            </Button>
+          )}
         </div>
         <div>
           <TooltipProvider delayDuration={0}>
