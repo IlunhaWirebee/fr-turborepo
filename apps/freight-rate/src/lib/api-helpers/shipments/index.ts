@@ -1130,3 +1130,34 @@ export const getShipmentsListByCompanyId = async (companyId: string): Promise<Sh
     logger.error(`<getShipmentsListByCompanyId> company ID ${companyId} error`, error);
   }
 };
+
+/**
+ * @description This function is used to sync the shipment payment line items.
+ * @param shipmentId number
+ * @param companyId number
+ * @returns Promise<void>
+ */
+export const syncShipmentPaymentLineItems = async (shipmentId: number, companyId: number) => {
+  try {
+    const { getTaiShipmentPricingDetails } = taiApiHelpers();
+    await deleteAllShipmentPriceLineItems(shipmentId);
+    const pricingDetails = await getTaiShipmentPricingDetails(shipmentId);
+
+    const lineItems = pricingDetails.reduce((acc: any, item: any) => {
+      const lineItem = {
+        description: item.description
+          ? `${item.chargeType} - ${item.description}`
+          : item.description,
+        amount: item.amount,
+        shipmentId,
+        companyId,
+      };
+      acc.push(lineItem);
+      return acc;
+    }, []);
+
+    await db.insert(shipmentsPriceLineItems).values(lineItems);
+  } catch (error) {
+    logger.error(`<syncShipmentPaymentLineItems> error`, error);
+  }
+};

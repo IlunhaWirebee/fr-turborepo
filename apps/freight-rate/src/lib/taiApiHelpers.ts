@@ -15,7 +15,11 @@ import {
 } from '@/@types/TAI';
 import axios, { AxiosResponse } from 'axios';
 import { buildQueryParams } from './utils';
-import { TaiInvoicePaymentResponse, TaiInvoice } from '@/@types/Shipments';
+import {
+  TaiInvoicePaymentResponse,
+  TaiInvoice,
+  TaiShipmentPricingDetails,
+} from '@/@types/Shipments';
 import { format } from 'date-fns';
 import { findAuthCookiesFromLogin } from './helpers';
 import { logger } from './services/logsApiProvider';
@@ -312,6 +316,10 @@ export const taiApiHelpers = () => {
       );
       return response.data;
     } catch (error) {
+      logger.error(
+        `<getTaiShipmentInvoices> - Error fetching invoices for shipment ID ${shipmentId}: ${error}`,
+        error,
+      );
       return [];
     }
   };
@@ -329,6 +337,10 @@ export const taiApiHelpers = () => {
       );
       return response.data;
     } catch (error) {
+      logger.error(
+        `<getTaiInvoicePayments> - Error fetching invoice payments for shipment ID ${shipmentId}: ${error}`,
+        error,
+      );
       return [];
     }
   };
@@ -349,6 +361,28 @@ export const taiApiHelpers = () => {
       );
       return response.data;
     } catch (error) {
+      logger.error(`<getAllTaiInvoices> - Error fetching all invoices: ${error}`, error);
+      return [];
+    }
+  };
+  const getTaiShipmentPricingDetails = async (
+    shipmentId: number,
+  ): Promise<TaiShipmentPricingDetails[]> => {
+    try {
+      const response = await axios.get(
+        `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Shipping/v2/pricingdetail/${shipmentId}`,
+        {
+          headers: {
+            'x-api-key': process.env.NEXT_PRIVATE_AUTH_TAI_API_KEY,
+          },
+        },
+      );
+      return response.data;
+    } catch (error) {
+      logger.error(
+        `<getTaiShipmentPricingDetails> - Error fetching pricing details for shipment ID ${shipmentId}: ${error}`,
+        error,
+      );
       return [];
     }
   };
@@ -515,5 +549,6 @@ export const taiApiHelpers = () => {
     updateTaiCompany,
     removeTaiInvoicePayment,
     updateShipmentReferenceNumbers,
+    getTaiShipmentPricingDetails,
   };
 };

@@ -365,3 +365,21 @@ export interface ShipmentList extends Shipment {
     zipCode: ShipmentStops['zipCode'];
   }[];
 }
+export interface TaiShipmentPricingDetails {
+  shipmentId: number;
+  payerOrganization: string;
+  payerOrganizationId: number;
+  totalBuy: number;
+  totalSell: number;
+  vendors: {
+    vendorId: number;
+    name: string;
+    vendorType: string;
+    transitType: string;
+    charges: {
+      chargeType: string;
+      buy: number;
+      sell: number;
+    }[];
+  }[];
+}

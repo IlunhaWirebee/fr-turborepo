@@ -183,28 +183,35 @@ export async function updateInternalShipment(shipmentId: number, invoiceId?: num
  * @param companyId number
  * @returns Promise<void>
  */
-export const syncShipmentPaymentLineItems = async (shipmentId: number, companyId: number) => {
-  const { getTaiShipmentInvoices } = taiApiHelpers();
-  await deleteAllShipmentPriceLineItems(shipmentId);
-  const taiInvoices = await getTaiShipmentInvoices(shipmentId);
+export const syncShipmentPaymentLineItemsFromInvoices = async (
+  shipmentId: number,
+  companyId: number,
+) => {
+  try {
+    const { getTaiShipmentInvoices } = taiApiHelpers();
+    await deleteAllShipmentPriceLineItems(shipmentId);
+    const taiInvoices = await getTaiShipmentInvoices(shipmentId);
 
-  const lineItems = taiInvoices
-    .map((invoice) => invoice.lineItems)
-    .reduce((acc, lineItems) => {
-      return acc.concat(lineItems);
-    }, []);
+    const lineItems = taiInvoices
+      .map((invoice) => invoice.lineItems)
+      .reduce((acc, lineItems) => {
+        return acc.concat(lineItems);
+      }, []);
 
-  const values = lineItems.map((item) => {
-    return {
-      companyId,
-      shipmentId,
-      invoiceLineItemId: item.invoiceLineItemId,
-      description: item.description,
-      amount: item.amount,
-    };
-  });
+    const values = lineItems.map((item) => {
+      return {
+        companyId,
+        shipmentId,
+        invoiceLineItemId: item.invoiceLineItemId,
+        description: item.description,
+        amount: item.amount,
+      };
+    });
 
-  await db.insert(shipmentsPriceLineItems).values(values);
+    await db.insert(shipmentsPriceLineItems).values(values);
+  } catch (error) {
+    logger.error(`<syncShipmentPaymentLineItemsFromInvoices> error`, error);
+  }
 };
 
 /**
