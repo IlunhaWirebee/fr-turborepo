@@ -226,7 +226,7 @@ const MakeRefundModal = ({
       <Formik
         initialValues={{
           amount: prefilledAmount,
-          reason: reasonItems[0].value,
+          reason: reasonItems[2].value,
         }}
         validationSchema={Yup.object({
           amount: Yup.number()

@@ -71,6 +71,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
         transactions: updatedShipment.transactions,
         paymentStatus: shipmentPaymentStatus,
         paidAmount,
+        totalSell: updatedShipment.totalSell,
         firstPaidAmount,
         priceLineItems,
       },
