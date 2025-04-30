@@ -992,16 +992,18 @@ export const createInternalShipment = async (body: ShipmentInsert): Promise<numb
 export async function getCompanyPreviousShipmentsCount(companyId: string): Promise<number> {
   try {
     const result = await db
-      .select({ count: sql<number>`count(*)` })
+      .select({ count: sql<string>`count(*)` })
       .from(shipments)
       .where(eq(shipments.companyId, companyId));
 
     if (!result.length) {
       return 0;
     }
-    return result[0]?.count;
+
+    return parseInt(result[0]?.count);
   } catch (error) {
     logger.error(`<getCompanyPreviousShipmentsCount> company ID ${companyId} error`, error);
+    return 0;
   }
 }
 
