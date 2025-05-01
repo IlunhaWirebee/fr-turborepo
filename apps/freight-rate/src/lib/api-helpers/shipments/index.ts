@@ -339,6 +339,7 @@ export const runInvoicesAndPaymentsSync = async (
   });
 
   await syncTransactionsWithTaiInvoices(shipmentId);
+  await checkIfShipmentIsAwaitingPayment(shipmentId);
 };
 
 const syncInvoices = async ({
@@ -517,8 +518,25 @@ const syncTaiDeletedPaymentsWithFR = async ({
       await unassignTransactionFromInvoiceById(transaction.id);
     }),
   );
-};
 
+  // change shipment payment status to awaiting_payment if there are active extra charges
+  await checkIfShipmentIsAwaitingPayment(shipmentId);
+};
+/**
+ * Check if a shipment is awaiting payment and update its status accordingly.
+ * @param {number} shipmentId - The ID of the shipment.
+ * @returns {Promise<void>}
+ */
+async function checkIfShipmentIsAwaitingPayment(shipmentId: number) {
+  const activeExtraCharges = await getActiveExtraChargesByShipmentId(shipmentId);
+  if (!activeExtraCharges.length) {
+    return;
+  }
+  await updateShipmentPaymentStatusByShipmentId({
+    shipmentId,
+    paymentStatus: shipmentPaymentStatuses.awaiting_payment,
+  });
+}
 /**
  * Synchronize TAI payments that do not exist in FR.
  * @param { TaiInvoicePaymentResponse[]} invoicePayments - The invoice payments from TAI.
