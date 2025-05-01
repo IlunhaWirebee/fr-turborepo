@@ -183,10 +183,50 @@ export async function updateInternalShipment(shipmentId: number, invoiceId?: num
  * @param companyId number
  * @returns Promise<void>
  */
-export const syncShipmentPaymentLineItems = async (shipmentId: number, companyId: number) => {
+export const syncShipmentPaymentLineItemsByShipmentId = async (
+  shipmentId: number,
+  companyId: number,
+) => {
   const { getTaiShipmentInvoices } = taiApiHelpers();
   await deleteAllShipmentPriceLineItems(shipmentId);
   const taiInvoices = await getTaiShipmentInvoices(shipmentId);
+
+  const lineItems = taiInvoices
+    .map((invoice) => invoice.lineItems)
+    .reduce((acc, lineItems) => {
+      return acc.concat(lineItems);
+    }, []);
+
+  const values = lineItems.map((item) => {
+    return {
+      companyId,
+      shipmentId,
+      invoiceLineItemId: item.invoiceLineItemId,
+      description: item.description,
+      amount: item.amount,
+    };
+  });
+
+  await db.insert(shipmentsPriceLineItems).values(values);
+};
+/**
+ * @description This function is used to sync the shipment payment line items.
+ * @param shipmentId number
+ * @param companyId number
+ * @param taiInvoices TaiInvoice[]
+ * @description This function is used to sync the shipment payment line items.
+ * @returns Promise<void>
+ */
+export const syncShipmentPaymentLineItemsWithTaiInvoices = async ({
+  shipmentId,
+  companyId,
+  taiInvoices,
+}: {
+  shipmentId: number;
+  companyId: number;
+  taiInvoices: TaiInvoice[];
+}) => {
+  await deleteAllShipmentPriceLineItems(shipmentId);
 
   const lineItems = taiInvoices
     .map((invoice) => invoice.lineItems)

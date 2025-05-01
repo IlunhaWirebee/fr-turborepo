@@ -36,7 +36,10 @@ import {
   TaiInvoice,
   TaiInvoicePaymentResponse,
 } from '@/@types/Shipments';
-import { updateInternalShipment } from '@/lib/api-helpers/invoices/invoiceWebhook';
+import {
+  syncShipmentPaymentLineItemsWithTaiInvoices,
+  updateInternalShipment,
+} from '@/lib/api-helpers/invoices/invoiceWebhook';
 import {
   createExtraCharge,
   enableExtraChargeById,
@@ -292,6 +295,12 @@ export const runInvoicesAndPaymentsSync = async (
     getTaiShipmentInvoices(shipment.shipmentId),
     getTaiInvoicePayments(shipment.shipmentId),
   ]);
+
+  await syncShipmentPaymentLineItemsWithTaiInvoices({
+    taiInvoices,
+    shipmentId: shipment.shipmentId,
+    companyId: parseInt(companyId),
+  });
 
   syncInvoices({
     taiInvoices,
