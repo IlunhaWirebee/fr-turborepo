@@ -549,11 +549,25 @@ const syncTaiPaymentWhichNotExistInFR = async (
         payment.checkRef,
         transaction.transactionId,
       );
+
       const total = payment.lineItems.reduce((acc: number, item: any) => {
         return acc + item.amountApplied;
       }, 0);
+
+      const refundedTransactions = transactions.filter(
+        (tr) => tr.transactionId === transaction.transactionId && tr.totalRefunded > 0,
+      );
+
+      const refundedTransactionsSum = refundedTransactions.reduce((acc, item) => {
+        return roundToTwoDigitsAfterComma(acc + item.totalRefunded);
+      }, 0);
+
+      const realPaidAmount = roundToTwoDigitsAfterComma(
+        transaction.totalAmount - refundedTransactionsSum,
+      );
+
       return (
-        (compareTransactionsResult && total === transaction.totalAmount) ||
+        (compareTransactionsResult && total === realPaidAmount) ||
         transaction.invoicePaymentId === payment.invoicePaymentId
       );
     });
