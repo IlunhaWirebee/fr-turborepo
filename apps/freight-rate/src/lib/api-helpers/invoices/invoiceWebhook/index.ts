@@ -197,6 +197,10 @@ export const syncShipmentPaymentLineItemsByShipmentId = async (
       return acc.concat(lineItems);
     }, []);
 
+  if (!lineItems.length) {
+    return;
+  }
+
   const values = lineItems.map((item) => {
     return {
       companyId,
@@ -233,6 +237,11 @@ export const syncShipmentPaymentLineItemsWithTaiInvoices = async ({
     .reduce((acc, lineItems) => {
       return acc.concat(lineItems);
     }, []);
+
+  if (!lineItems.length) {
+    logger.info('No line items found for the shipment', { shipmentId });
+    return;
+  }
 
   const values = lineItems.map((item) => {
     return {

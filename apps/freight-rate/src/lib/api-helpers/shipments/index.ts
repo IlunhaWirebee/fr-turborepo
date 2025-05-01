@@ -339,7 +339,6 @@ export const runInvoicesAndPaymentsSync = async (
   });
 
   await syncTransactionsWithTaiInvoices(shipmentId);
-  await checkIfShipmentIsAwaitingPayment(shipmentId);
 };
 
 const syncInvoices = async ({
@@ -518,25 +517,8 @@ const syncTaiDeletedPaymentsWithFR = async ({
       await unassignTransactionFromInvoiceById(transaction.id);
     }),
   );
-
-  // change shipment payment status to awaiting_payment if there are active extra charges
-  await checkIfShipmentIsAwaitingPayment(shipmentId);
 };
-/**
- * Check if a shipment is awaiting payment and update its status accordingly.
- * @param {number} shipmentId - The ID of the shipment.
- * @returns {Promise<void>}
- */
-async function checkIfShipmentIsAwaitingPayment(shipmentId: number) {
-  const activeExtraCharges = await getActiveExtraChargesByShipmentId(shipmentId);
-  if (!activeExtraCharges.length) {
-    return;
-  }
-  await updateShipmentPaymentStatusByShipmentId({
-    shipmentId,
-    paymentStatus: shipmentPaymentStatuses.awaiting_payment,
-  });
-}
+
 /**
  * Synchronize TAI payments that do not exist in FR.
  * @param { TaiInvoicePaymentResponse[]} invoicePayments - The invoice payments from TAI.
@@ -545,7 +527,7 @@ async function checkIfShipmentIsAwaitingPayment(shipmentId: number) {
  * @param {string} companyId - The company ID.
  * @returns {Promise<void>}
  */
-const syncTaiPaymentWhichNotExistInFR = async (
+export const syncTaiPaymentWhichNotExistInFR = async (
   invoicePayments: TaiInvoicePaymentResponse[],
   transactions: ShipmentTransaction[],
   shipmentId: number,
@@ -567,25 +549,11 @@ const syncTaiPaymentWhichNotExistInFR = async (
         payment.checkRef,
         transaction.transactionId,
       );
-
       const total = payment.lineItems.reduce((acc: number, item: any) => {
         return acc + item.amountApplied;
       }, 0);
-
-      const refundedTransactions = transactions.filter(
-        (tr) => tr.transactionId === transaction.transactionId && tr.totalRefunded > 0,
-      );
-
-      const refundedTransactionsSum = refundedTransactions.reduce((acc, item) => {
-        return roundToTwoDigitsAfterComma(acc + item.totalRefunded);
-      }, 0);
-
-      const realPaidAmount = roundToTwoDigitsAfterComma(
-        transaction.totalAmount - refundedTransactionsSum,
-      );
-
       return (
-        (compareTransactionsResult && total === realPaidAmount) ||
+        (compareTransactionsResult && total === transaction.totalAmount) ||
         transaction.invoicePaymentId === payment.invoicePaymentId
       );
     });
