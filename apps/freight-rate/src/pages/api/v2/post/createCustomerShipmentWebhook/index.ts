@@ -153,7 +153,8 @@ async function createTaiShipmentInFR({
       return;
     }
 
-    const previousCustomerShipmentsCount = await getCompanyPreviousShipmentsCount(body.companyId);
+    const previousCustomerShipmentsCount =
+      (await getCompanyPreviousShipmentsCount(body.companyId)) || 0;
 
     const insertId = await createInternalShipment({
       ...body,

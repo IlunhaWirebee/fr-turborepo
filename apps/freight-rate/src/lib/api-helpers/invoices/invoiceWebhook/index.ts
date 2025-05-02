@@ -187,31 +187,35 @@ export const syncShipmentPaymentLineItemsByShipmentId = async (
   shipmentId: number,
   companyId: number,
 ) => {
-  const { getTaiShipmentInvoices } = taiApiHelpers();
-  await deleteAllShipmentPriceLineItems(shipmentId);
-  const taiInvoices = await getTaiShipmentInvoices(shipmentId);
+  try {
+    const { getTaiShipmentInvoices } = taiApiHelpers();
+    await deleteAllShipmentPriceLineItems(shipmentId);
+    const taiInvoices = await getTaiShipmentInvoices(shipmentId);
 
-  const lineItems = taiInvoices
-    .map((invoice) => invoice.lineItems)
-    .reduce((acc, lineItems) => {
-      return acc.concat(lineItems);
-    }, []);
+    const lineItems = taiInvoices
+      .map((invoice) => invoice.lineItems)
+      .reduce((acc, lineItems) => {
+        return acc.concat(lineItems);
+      }, []);
 
-  if (!lineItems.length) {
-    return;
+    if (!lineItems.length) {
+      return;
+    }
+
+    const values = lineItems.map((item) => {
+      return {
+        companyId,
+        shipmentId,
+        invoiceLineItemId: item.invoiceLineItemId,
+        description: item.description,
+        amount: item.amount,
+      };
+    });
+
+    await db.insert(shipmentsPriceLineItems).values(values);
+  } catch (error) {
+    logger.error(`<syncShipmentPaymentLineItemsByShipmentId> ${shipmentId} error`, error);
   }
-
-  const values = lineItems.map((item) => {
-    return {
-      companyId,
-      shipmentId,
-      invoiceLineItemId: item.invoiceLineItemId,
-      description: item.description,
-      amount: item.amount,
-    };
-  });
-
-  await db.insert(shipmentsPriceLineItems).values(values);
 };
 /**
  * @description This function is used to sync the shipment payment line items.
@@ -230,30 +234,34 @@ export const syncShipmentPaymentLineItemsWithTaiInvoices = async ({
   companyId: number;
   taiInvoices: TaiInvoice[];
 }) => {
-  await deleteAllShipmentPriceLineItems(shipmentId);
+  try {
+    await deleteAllShipmentPriceLineItems(shipmentId);
 
-  const lineItems = taiInvoices
-    .map((invoice) => invoice.lineItems)
-    .reduce((acc, lineItems) => {
-      return acc.concat(lineItems);
-    }, []);
+    const lineItems = taiInvoices
+      .map((invoice) => invoice.lineItems)
+      .reduce((acc, lineItems) => {
+        return acc.concat(lineItems);
+      }, []);
 
-  if (!lineItems.length) {
-    logger.info('No line items found for the shipment', { shipmentId });
-    return;
+    if (!lineItems.length) {
+      logger.info('No line items found for the shipment', { shipmentId });
+      return;
+    }
+
+    const values = lineItems.map((item) => {
+      return {
+        companyId,
+        shipmentId,
+        invoiceLineItemId: item.invoiceLineItemId,
+        description: item.description,
+        amount: item.amount,
+      };
+    });
+
+    await db.insert(shipmentsPriceLineItems).values(values);
+  } catch (error) {
+    logger.error(`<syncShipmentPaymentLineItemsWithTaiInvoices> ${shipmentId} error`, error);
   }
-
-  const values = lineItems.map((item) => {
-    return {
-      companyId,
-      shipmentId,
-      invoiceLineItemId: item.invoiceLineItemId,
-      description: item.description,
-      amount: item.amount,
-    };
-  });
-
-  await db.insert(shipmentsPriceLineItems).values(values);
 };
 
 /**
