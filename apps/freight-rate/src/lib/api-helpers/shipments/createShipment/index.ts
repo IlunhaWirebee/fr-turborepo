@@ -121,17 +121,17 @@ export const initShipmentCreation = async (
   const { createTaiShipment } = taiApiHelpers();
   const shipmentRequestTime = new Date().toISOString();
   try {
-    const previousCustomerShipmentsCount = await getCompanyPreviousShipmentsCount(companyId);
+    const previousCustomerShipmentsCount = (await getCompanyPreviousShipmentsCount(companyId)) || 0;
 
     const shipmentBody = { ...createShipmentBody };
-    if (previousCustomerShipmentsCount > 0) {
-      shipmentBody.shipmentReferenceNumbers = [
-        {
-          value: previousCustomerShipmentsCount + 1,
-          referenceType: CUSTOM_REFERENCE_NUMBER_3,
-        },
-      ];
-    }
+
+    shipmentBody.shipmentReferenceNumbers = [
+      {
+        value: previousCustomerShipmentsCount + 1,
+        referenceType: CUSTOM_REFERENCE_NUMBER_3,
+      },
+    ];
+
     const shipmentResponse: TaiCreateShipmentResponse = await createTaiShipment(shipmentBody);
 
     logger.info(
