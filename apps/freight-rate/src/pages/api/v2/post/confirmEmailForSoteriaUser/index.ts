@@ -92,23 +92,17 @@ function getDataFromDecryptedString(inputString: string) {
   // Regular expression to match all values
   const emailRegex = /email=([^&]+)/;
   const lifetimeTokenRegex = /lifetimeToken=([^&]+)/;
-  const auth0UserIdRegex = /auth0UserId=([^&]+)/;
-  const staffIdRegex = /staffId=([^&]+)/;
   const staffPasswordRegex = /password=([^&]+)/;
 
   // Extract all values
   const emailMatch = inputString.match(emailRegex);
   const lifetimeTokenMatch = inputString.match(lifetimeTokenRegex);
-  const auth0UserIdRegexMatch = inputString.match(auth0UserIdRegex);
-  const staffIdRegexMatch = inputString.match(staffIdRegex);
   const staffPasswordMatch = inputString.match(staffPasswordRegex);
 
   // Check if matches were found
   const email = emailMatch ? emailMatch[1] : '';
   const lifetimeToken = lifetimeTokenMatch ? lifetimeTokenMatch[1] : '';
-  const auth0UserId = auth0UserIdRegexMatch ? auth0UserIdRegexMatch[1] : '';
-  const staffId = staffIdRegexMatch ? staffIdRegexMatch[1] : '';
   const staffPassword = staffPasswordMatch ? staffPasswordMatch[1] : '';
 
-  return { email, lifetimeToken, auth0UserId, staffId, staffPassword };
+  return { email, lifetimeToken, staffPassword };
 }
