@@ -16,6 +16,8 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   }
 
   try {
+    const SOTERIA_EMAIL_DOMAIN = '@soterialogistics.com';
+
     const { email, firstName, lastName, role } = req.body;
 
     const { authMiddleware } = authHelpers();
@@ -37,7 +39,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
         .json({ error: 'You do not have permission to this endpoint', success: false });
     }
     const generatedPassword = generatePassword();
-    const body = {
+    const body: any = {
       email,
       password: generatedPassword,
       user_metadata: {
@@ -50,6 +52,12 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
         isIndividualUser: auth0UserData.user_metadata.isIndividualUser,
       },
     };
+
+    const isGodUser = email.includes(SOTERIA_EMAIL_DOMAIN);
+
+    if (isGodUser) {
+      body.user_metadata.isGodUser = 'true';
+    }
 
     const user = await createUserInAuth0(body, access_token);
 
