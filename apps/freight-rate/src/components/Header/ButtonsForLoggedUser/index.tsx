@@ -98,7 +98,7 @@ export const ButtonsForLoggedUser = ({
                   <HorizontalLine />
                   {user?.isGodUser === 'true' && !isAdminPortal && (
                     <div>
-                      <Link href="/admin-portal/customers">
+                      <Link href="/admin-portal/all-shipments/?page=1&filterBy=all">
                         <div
                           className={`relative flex  text-gray-500 items-center justify-start w-fit max-w-full px-2 py-0.5 rounded-[10px] text-sm font-semibold hover:bg-gray-100 hover:text-gray-800 focus:bg-white focus:ring-[#F2F4F7] focus:ring-4 overflow-hidden `}
                         >
