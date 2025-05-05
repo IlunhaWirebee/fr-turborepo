@@ -3,14 +3,13 @@ import {
   shipmentPaymentStatuses,
   shipmentStatuses,
 } from '@/components/Dashboard/Shipments/ShipmentsStatus';
-import { apiHelpers } from '@/lib/apiHelpers';
 import { sendEmailHelpers } from '@/lib/sendEmail/sendEmailHelpers';
-import { db } from '@/server/db';
-import { shipmentCancellationRequests, shipments } from '@/server/db/schema';
-import { eq } from 'drizzle-orm';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
 import { getShipmentByShipmentId } from '@/lib/api-helpers/shipments';
+import { authHelpers } from '@/lib/authHelpers';
+import { updateShipment } from '@/lib/api-helpers/shipmentTransactions';
+import { insertShipmentCancellationRequest } from '@/lib/api-helpers/shipmentCancellationRequests';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   if (req.method !== 'POST') {
@@ -24,7 +23,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       return res.status(400).json({ error: 'Invalid request', success: false });
     }
 
-    const { authMiddleware } = apiHelpers();
+    const { authMiddleware } = authHelpers();
     const { sendShipmentCancellationEmail } = sendEmailHelpers();
 
     const userData: Auth0_TokenUserData = await authMiddleware(req, res);
@@ -41,17 +40,17 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
     }
 
     await sendShipmentCancellationEmail(email, shipmentId, reason);
-    await db
-      .update(shipments)
-      .set({
+    await updateShipment({
+      shipmentId,
+      body: {
         status: shipmentStatuses.pendingCancellation,
         paymentStatus: havePaidTransactions
           ? shipmentPaymentStatuses.paid
           : shipmentPaymentStatuses.unpaid,
-      })
-      .where(eq(shipments.shipmentId, shipmentId));
+      },
+    });
 
-    await db.insert(shipmentCancellationRequests).values({
+    await insertShipmentCancellationRequest({
       companyId,
       staffId,
       auth0UserId,

@@ -1,6 +1,6 @@
 import { Auth0_TokenUserData } from '@/@types/main';
 import { PaymentStatuses } from '@/features/AdminPortal/AllPaymentsFeature/constants';
-import { apiHelpers } from '@/lib/apiHelpers';
+import { authHelpers } from '@/lib/authHelpers';
 import { logger } from '@/lib/services/logsApiProvider';
 import { db } from '@/server/db';
 import { extraCharges, shipments, shipmentTransactions, user } from '@/server/db/schema';
@@ -21,7 +21,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
 
     const filterByStatus = filterBy ? filterBy : PaymentStatuses.All;
 
-    const { authMiddleware } = apiHelpers();
+    const { authMiddleware } = authHelpers();
 
     const userData: Auth0_TokenUserData = await authMiddleware(req, res);
 

@@ -1,5 +1,4 @@
 import { Auth0_TokenUserData, Auth0_UserProfileType } from '@/@types/main';
-import { apiHelpers } from '@/lib/apiHelpers';
 import { authHelpers } from '@/lib/authHelpers';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { taiApiHelpers } from '@/lib/taiApiHelpers';
@@ -8,6 +7,7 @@ import { user } from '@/server/db/schema';
 import { eq } from 'drizzle-orm';
 import { decryptString, fromBase64 } from '@/lib/helpers';
 import { logger } from '@/lib/services/logsApiProvider';
+import { updateUserByAuth0Id } from '@/lib/api-helpers/users';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   if (req.method !== 'POST') {
@@ -17,9 +17,9 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   try {
     const { email, firstName, lastName, role, auth0UserId, staffId } = req.body;
 
-    const { authMiddleware } = apiHelpers();
     const { updateTaiStaffAccount } = taiApiHelpers();
-    const { getAuth0Token, updateAuth0UserData, getAuth0UserByUserId } = authHelpers();
+    const { getAuth0Token, updateAuth0UserData, getAuth0UserByUserId, authMiddleware } =
+      authHelpers();
     const { taiPrivateApiMiddleware } = taiApiHelpers();
 
     const userData: Auth0_TokenUserData = await authMiddleware(req, res);
@@ -48,9 +48,20 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       },
     };
 
-    await updateAuth0UserData(auth0UserId, body, access_token);
-
     const contactName = `${firstName} ${lastName}`;
+
+    await Promise.all([
+      updateAuth0UserData(auth0UserId, body, access_token),
+      updateUserByAuth0Id({
+        auth0UserId,
+        userData: {
+          firstName,
+          lastName,
+          email,
+          isAdminUser: role === 'admin' ? 'true' : 'false',
+        },
+      }),
+    ]);
 
     if (!staffId) {
       return res.status(200).json({

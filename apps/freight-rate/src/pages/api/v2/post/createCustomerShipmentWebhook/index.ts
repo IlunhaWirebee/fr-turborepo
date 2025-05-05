@@ -10,19 +10,24 @@ import {
   SHIPPER_REFERENCE_NUMBER,
   allowedShipmentsDocuments,
 } from '@/constants/dashboard';
+
 import {
-  insertItemCatalogData,
-  updateShipmentDocuments,
-  updateShipmentStops,
-} from '@/lib/apiDrizzleHelpers';
-import { getShipmentByShipmentId, initExtraChargeLogic } from '@/lib/api-helpers/shipments';
-import { db } from '@/server/db';
-import { shipments, User } from '@/server/db/schema';
-import { eq } from 'drizzle-orm';
+  createInternalShipment,
+  CUSTOM_REFERENCE_NUMBER_3,
+  getCompanyPreviousShipmentsCount,
+  getShipmentByShipmentId,
+  initExtraChargeLogic,
+  updateMileageByShipmentId,
+} from '@/lib/api-helpers/shipments';
+import { User } from '@/server/db/schema';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
 import { createHubspotDeal } from '@/lib/hubspotApiHelpers';
 import { getFirstUserByCompanyId } from '@/lib/apiUsersHelpers';
+import { updateShipmentDocuments } from '@/lib/api-helpers/shipmentDocuments';
+import { updateShipmentStops } from '@/lib/api-helpers/shipmentStops';
+import { insertItemCatalogFromShipmentBody } from '@/lib/api-helpers/itemCatalog';
+import { taiApiHelpers } from '@/lib/taiApiHelpers';
 
 const BACK_OFFICE_ROLE = 'backOffice';
 
@@ -70,6 +75,7 @@ async function createTaiShipmentInFR({
   user: User;
 }): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, 70_000));
+  const { updateShipmentReferenceNumbers } = taiApiHelpers();
 
   try {
     if (!shipmentBody.carrierList.length) {
@@ -135,10 +141,10 @@ async function createTaiShipmentInFR({
     const shipmentExist = await getShipmentByShipmentId(shipmentBody.shipmentId);
 
     if (!!shipmentExist) {
-      await db
-        .update(shipments)
-        .set({ mileage: shipmentBody.mileage })
-        .where(eq(shipments.shipmentId, shipmentBody.shipmentId));
+      await updateMileageByShipmentId({
+        shipmentId: shipmentBody.shipmentId,
+        mileage: shipmentBody.mileage,
+      });
 
       await updateShipmentStops(shipmentBody.shipmentId, shipmentBody.stops);
       if (!shipmentExist.hubspotDealId) {
@@ -147,9 +153,14 @@ async function createTaiShipmentInFR({
       return;
     }
 
-    const { insertId } = await db
-      .insert(shipments)
-      .values({ ...body, initialTaiShipmentJson: shipmentBody });
+    const previousCustomerShipmentsCount =
+      (await getCompanyPreviousShipmentsCount(body.companyId)) || 0;
+
+    const insertId = await createInternalShipment({
+      ...body,
+      initialTaiShipmentJson: shipmentBody,
+      createdShipmentNumberPosition: previousCustomerShipmentsCount + 1,
+    });
 
     const filteredShipmentsDocuments = shipmentBody?.attachments
       ? shipmentBody.attachments.filter((attachment) =>
@@ -158,8 +169,22 @@ async function createTaiShipmentInFR({
       : [];
 
     await Promise.allSettled([
+      updateShipmentReferenceNumbers({
+        shipmentId: shipmentBody.shipmentId,
+        shipmentReferenceNumbers: [
+          {
+            referenceType: CUSTOM_REFERENCE_NUMBER_3,
+            value: (previousCustomerShipmentsCount + 1).toString(),
+          },
+        ],
+      }),
       createHubspotDeal({ shipment: shipmentBody, user }),
-      insertItemCatalogData(shipmentBody, insertId),
+      insertItemCatalogFromShipmentBody({
+        shipmentBody,
+        insertId,
+        companyId: shipmentBody.customer.billToOrganizationId.toString(),
+        staffId: shipmentBody.customer.staffID.toString(),
+      }),
       updateShipmentDocuments(shipmentBody.shipmentId, filteredShipmentsDocuments),
       updateShipmentStops(shipmentBody.shipmentId, shipmentBody.stops),
     ]);

@@ -12,7 +12,7 @@ import { RefundAlert } from './Refund';
 import { AdditionalCharges } from './AdditionalCharges';
 import { Transactions } from './Transactions';
 import { UnpaidAdditionalCharges } from './UnpaidAdditionalCharges';
-import { DWOLLA_PENDING_STATUS, DWOLLA_PROCESSED_STATUS } from '@/constants/dwolla';
+import { DWOLLA_PROCESSED_STATUS } from '@/constants/dwolla';
 import {
   Accordion,
   AccordionContent,
@@ -69,9 +69,6 @@ export const ShipmentPayments = ({
       return 0;
     }
     paymentDetails?.transactions.reduce((acc, item) => {
-      if (item.dwollaFoundingSourceId && item.status === DWOLLA_PENDING_STATUS) {
-        return acc + item.totalAmount;
-      }
       if (item.bankAccountType && item.status === StripeTransactionStatuses.Pending) {
         return acc + item.totalAmount;
       }
@@ -135,7 +132,7 @@ export const ShipmentPayments = ({
                           )}
                           <div>
                             <div className="w-full h-[1px] bg-gray-200 my-4"></div>
-                            <TotalBlock priceTotal={shipmentDetails.totalSell} />
+                            <TotalBlock priceTotal={paymentDetails.totalSell} />
                             <div className="w-full h-[1px] bg-gray-200 my-4"></div>
                             <div className="flex justify-between items-center">
                               <span className="text-sm font-normal text-gray-900">Paid:</span>

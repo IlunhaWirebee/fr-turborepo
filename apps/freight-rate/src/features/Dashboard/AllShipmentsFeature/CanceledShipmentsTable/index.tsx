@@ -293,7 +293,6 @@ export const CanceledShipmentsTable = ({ shipmentList }) => {
           columnFilters={columnFilters}
           hideFilters={true}
           setColumnSort={setColumnSort}
-          columnSort={columnSort}
           sumOfAllFilteredItems={table.getPrePaginationRowModel().rows.length}
         />
       </div>

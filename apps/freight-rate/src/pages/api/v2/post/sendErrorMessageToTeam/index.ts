@@ -1,9 +1,9 @@
 import { Auth0_TokenUserData } from '@/@types/main';
 import { serverErrorsConstants } from '@/constants/server';
-import { apiHelpers } from '@/lib/apiHelpers';
 import { sendEmailHelpers } from '@/lib/sendEmail/sendEmailHelpers';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
+import { authHelpers } from '@/lib/authHelpers';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   if (req.method !== 'POST') {
@@ -14,7 +14,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   try {
     // get auth0 token
     const { sendWarningEmail } = sendEmailHelpers();
-    const { authMiddleware } = apiHelpers();
+    const { authMiddleware } = authHelpers();
 
     const userData: Auth0_TokenUserData = await authMiddleware(req, res);
 

@@ -16,7 +16,6 @@ import { useRecoilValue } from 'recoil';
 import { userState } from '@/states/user';
 import { AddPaymentMethodModal } from '@/components/Dashboard/Payments/AddPaymentMethodModal';
 import { PaymentsScreen } from './PaymentsScreen';
-import { VerifyDwollaMicroDepositModal } from '@/components/Dashboard/Payments/VerifyDwollaMicroDepositModal';
 
 export const PaymentsFeature = () => {
   return (
@@ -39,13 +38,8 @@ const PaymentsMain = () => {
   const [verifyMicroDepositModalState, setVerifyMicroDepositModalState] = useState(false);
   const [selectedFoundingSource, setSelectedFoundingSource] = useState(null);
 
-  const {
-    isLoading,
-    stripePaymentMethods,
-    dwollaFundingSources,
-    stripeCustomerId,
-    defaultPaymentMethod,
-  } = getAllCustomerPaymentMethods();
+  const { isLoading, stripePaymentMethods, stripeCustomerId, defaultPaymentMethod } =
+    getAllCustomerPaymentMethods();
 
   return (
     <div className="flex-1">
@@ -76,10 +70,8 @@ const PaymentsMain = () => {
         setDeleteModalState={setDeleteModalState}
         setInitialValues={setInitialValues}
         defaultPaymentMethod={defaultPaymentMethod}
-        paymentMethods={[...stripePaymentMethods, ...dwollaFundingSources]}
+        paymentMethods={stripePaymentMethods}
         isLoading={isLoading}
-        setVerifyMicroDepositModalState={setVerifyMicroDepositModalState}
-        setSelectedFoundingSource={setSelectedFoundingSource}
       />
       <DeletePaymentMethodModal
         deleteModalState={deleteModalState}
@@ -94,11 +86,6 @@ const PaymentsMain = () => {
           stripeCustomerId={stripeCustomerId}
         />
       )}
-      <VerifyDwollaMicroDepositModal
-        modalState={verifyMicroDepositModalState}
-        setModalState={setVerifyMicroDepositModalState}
-        selectedFoundingSource={selectedFoundingSource}
-      />
     </div>
   );
 };

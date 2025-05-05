@@ -23,7 +23,7 @@ import {
 } from '@/server/db/schema';
 import { eq } from 'drizzle-orm';
 import { logger } from '@/lib/services/logsApiProvider';
-import { DWOLLA_PENDING_STATUS } from '@/constants/dwolla';
+import { PAYMENT_PENDING_STATUS } from '@/constants/dwolla';
 import { getFirstUserByCompanyId } from '@/lib/apiUsersHelpers';
 import {
   allowedShipmentsDocuments,
@@ -35,12 +35,10 @@ import {
 } from '@/constants/dashboard';
 import { getActiveExtraChargesByShipmentId } from '@/lib/api-helpers/extraCharges';
 import { getActiveShipmentTransactionsByShipmentId } from '@/lib/api-helpers/shipmentTransactions';
-import {
-  updateItemCatalogData,
-  updateShipmentDocuments,
-  updateShipmentStops,
-} from '@/lib/apiDrizzleHelpers';
 import { updateShipmentHubspotDeal } from '@/lib/hubspotApiHelpers';
+import { updateShipmentDocuments } from '@/lib/api-helpers/shipmentDocuments';
+import { updateShipmentStops } from '@/lib/api-helpers/shipmentStops';
+import { updateItemCatalogWithShipmentBody } from '@/lib/api-helpers/itemCatalog';
 
 /**
  * If shipment amount is decreased, and there are any active extra charges - decrease them
@@ -202,7 +200,7 @@ export const getShipmentPaymentStatus = (
 
   const isPending =
     shipmentTransactions.length &&
-    shipmentTransactions.some((transaction) => transaction?.status === DWOLLA_PENDING_STATUS);
+    shipmentTransactions.some((transaction) => transaction?.status === PAYMENT_PENDING_STATUS);
   const unpaid = shipmentTransactions.length === 0;
 
   if (isRefunded) {
@@ -375,7 +373,7 @@ export const initInternalShipmentUpdate = async (shipmentBody: TaiShipmentRespon
       isShipmentHasActiveExtraCharges: !!shipmentActiveExtraCharges.length,
       shipmentTransactionsArray,
     }),
-    updateItemCatalogData(shipmentBody, currentShipment.id),
+    updateItemCatalogWithShipmentBody(shipmentBody, currentShipment.id),
     updateShipmentDocuments(shipmentBody.shipmentId, filteredShipmentsDocuments),
     updateShipmentStops(shipmentBody.shipmentId, shipmentBody.stops),
     updateShipmentHubspotDeal({

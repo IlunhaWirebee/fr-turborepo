@@ -1,5 +1,4 @@
 import { Auth0_TokenUserData, Auth0_UserProfileType } from '@/@types/main';
-import { apiHelpers } from '@/lib/apiHelpers';
 import { authHelpers } from '@/lib/authHelpers';
 import { generatePassword } from '@/lib/helpers';
 import { NextApiRequest, NextApiResponse } from 'next';
@@ -9,7 +8,7 @@ import { signUpStaffEmailToken } from '@/server/db/schema';
 import crypto from 'crypto';
 import { apiDrizzleHelpers } from '@/lib/apiDrizzleHelpers';
 import { logger } from '@/lib/services/logsApiProvider';
-import { createUserRecordInPS } from '@/lib/api-helpers/users';
+import { createUserRecord } from '@/lib/api-helpers/users';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   if (req.method !== 'POST') {
@@ -19,7 +18,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   try {
     const { email, firstName, lastName, role } = req.body;
 
-    const { authMiddleware } = apiHelpers();
+    const { authMiddleware } = authHelpers();
     const { getAuth0Token, getAuth0UserByUserId, createUserInAuth0 } = authHelpers();
 
     const userData: Auth0_TokenUserData = await authMiddleware(req, res);
@@ -54,7 +53,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
 
     const user = await createUserInAuth0(body, access_token);
 
-    await createUserRecordInPS(user, generatedPassword, email);
+    await createUserRecord(user, generatedPassword, email);
     await sendStaffEmailVerification({
       email,
       password: generatedPassword,

@@ -1,14 +1,14 @@
 import { logger } from '@/lib/services/logsApiProvider';
 import { db } from '@/server/db';
 import { Invoice, invoices } from '@/server/db/schema';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 
 import { TaiInvoice } from '@/@types/Shipments';
-import { initTransactionsInTaiInvoice } from '@/lib/apiPaymentHelpers';
 import { roundToTwoDigitsAfterComma } from '@/lib/helpers';
 import {
   getShipmentByShipmentId,
   getShipmentPaidAmountFromTransactions,
+  runInvoicesAndPaymentsSync,
 } from '@/lib/api-helpers/shipments';
 import {
   getActiveExtraChargesByShipmentId,
@@ -18,7 +18,7 @@ import {
   initExtraChargeAfterInvoiceLogic,
   saveInvoice,
   setInvoiceAsFullyPaid,
-  syncShipmentPaymentLineItems,
+  syncShipmentPaymentLineItemsByShipmentId,
   updateInternalShipment,
 } from '@/lib/api-helpers/invoices/invoiceWebhook';
 import {
@@ -46,7 +46,47 @@ export const getInvoicesByShipmentId = async (
 };
 
 /**
- * @description create invoice in freight rate from tai
+ * @description Get invoice by invoice id
+ * @param invoiceId number
+ * @returns Invoice | undefined
+ */
+export const getInvoiceByInvoiceId = async (invoiceId: number): Promise<Invoice | undefined> => {
+  try {
+    return await db.query.invoices.findFirst({
+      where: eq(invoices.invoiceId, invoiceId),
+    });
+  } catch (error) {
+    logger.error(`<getInvoiceByInvoiceId> invoice id - ${invoiceId} error`, error);
+  }
+};
+
+/**
+ * @description Get all invoices by company id
+ * @param companyId string
+ * @returns Invoice[] | undefined
+ */
+export const getInvoicesWithAllDocumentsByCompanyId = async (
+  companyId: string,
+): Promise<any | undefined> => {
+  try {
+    return await db.query.invoices.findMany({
+      with: {
+        invoiceDocument: {
+          columns: {
+            attachmentType: true,
+            attachmentUrl: true,
+          },
+        },
+      },
+      where: and(eq(invoices.companyId, companyId)),
+    });
+  } catch (error) {
+    logger.error('<getInvoicesWithAllDocumentsByCompanyId> error', error);
+  }
+};
+
+/**
+ * @description create invoice in freight rate from tai and make all necessary updates
  * @param invoiceBody TaiInvoice
  * @returns Promise<any>
  */
@@ -61,15 +101,16 @@ export const initInvoiceCreationLogic = async (invoiceBody: TaiInvoice): Promise
       return;
     }
 
-    if (invoiceBody.isRevision) {
-      await updateInternalShipment(invoiceBody.shipmentId, invoiceBody.invoiceId);
-    }
+    await updateInternalShipment(invoiceBody.shipmentId, invoiceBody.invoiceId);
 
     await saveInvoice(invoiceBody);
-    syncShipmentPaymentLineItems(
+
+    syncShipmentPaymentLineItemsByShipmentId(
       invoiceBody.shipmentId,
       invoiceBody.payerOrganization.organizationId,
     );
+
+    await runInvoicesAndPaymentsSync(invoiceBody.shipmentId, true);
 
     const [shipmentTransactionsNotAddedToInvoice, allShipmentTransactions] = await Promise.all([
       getAllShipmentTransactionsNotAddedToInvoiceByShipmentId({
@@ -86,6 +127,7 @@ export const initInvoiceCreationLogic = async (invoiceBody: TaiInvoice): Promise
     }
 
     const shipmentPaidAmount = getShipmentPaidAmountFromTransactions(allShipmentTransactions);
+
     logger.info(
       `<initInvoiceCreationLogic> - shipment paid amount for shipment ${invoiceBody.shipmentId} = ${shipmentPaidAmount}`,
     );
@@ -116,10 +158,6 @@ export const initInvoiceCreationLogic = async (invoiceBody: TaiInvoice): Promise
       `<initInvoiceCreationLogic> - shipment transactions not added to invoice for shipment ${invoiceBody.shipmentId}`,
       { shipmentTransactionsNotAddedToInvoice },
     );
-
-    if (shipmentTransactionsNotAddedToInvoice.length && !invoiceBody.isRevision) {
-      await initTransactionsInTaiInvoice(shipmentTransactionsNotAddedToInvoice, invoiceBody);
-    }
 
     const sumOfAllActiveExtraCharges = activeExtraChargesForShipment.reduce((accumulator, item) => {
       if (!item.additionalCharge) {

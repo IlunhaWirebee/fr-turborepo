@@ -1,5 +1,5 @@
 import { Auth0_TokenUserData } from '@/@types/main';
-import { apiHelpers } from '@/lib/apiHelpers';
+import { authHelpers } from '@/lib/authHelpers';
 import { logger } from '@/lib/services/logsApiProvider';
 import { db } from '@/server/db';
 import { quoteItems } from '@/server/db/schema';
@@ -17,7 +17,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
     const _perPage = perPage ? Number(perPage) : 10;
     const _page = page ? Number(page) : 1;
 
-    const { authMiddleware } = apiHelpers();
+    const { authMiddleware } = authHelpers();
 
     const userData: Auth0_TokenUserData = await authMiddleware(req, res);
 

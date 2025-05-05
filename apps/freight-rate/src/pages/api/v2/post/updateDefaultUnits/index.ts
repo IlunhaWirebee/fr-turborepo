@@ -1,10 +1,12 @@
 import { Auth0_TokenUserData } from '@/@types/main';
-import { apiHelpers } from '@/lib/apiHelpers';
-import { db } from '@/server/db';
-import { defaultCompanyUnits } from '@/server/db/schema';
-import { eq } from 'drizzle-orm';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
+import { authHelpers } from '@/lib/authHelpers';
+import {
+  getDefaultCompanyUnitsByCompanyId,
+  insertDefaultCompanyUnits,
+  updateDefaultCompanyUnits,
+} from '@/lib/api-helpers/defaultCompanyUnits';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   if (req.method !== 'POST') {
@@ -18,7 +20,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       return res.status(400).json({ error: 'Invalid request', success: false });
     }
 
-    const { authMiddleware } = apiHelpers();
+    const { authMiddleware } = authHelpers();
 
     const userData: Auth0_TokenUserData = await authMiddleware(req, res);
 
@@ -33,24 +35,14 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       defaultUnits,
     };
 
-    const defaultUnitsData = await db
-      .select()
-      .from(defaultCompanyUnits)
-      .limit(1)
-      .where(eq(defaultCompanyUnits.companyId, companyId));
-    if (defaultUnitsData.length > 0) {
-      await db
-        .update(defaultCompanyUnits)
-        .set({
-          defaultUnits,
-        })
-        .where(eq(defaultCompanyUnits.id, defaultUnitsData[0].id));
+    const defaultUnitsData = await getDefaultCompanyUnitsByCompanyId(companyId);
+    if (defaultUnitsData) {
+      await updateDefaultCompanyUnits({ body: { defaultUnits }, id: defaultUnitsData.id });
       return res.status(200).json({
         success: true,
       });
     }
-
-    await db.insert(defaultCompanyUnits).values(body);
+    await insertDefaultCompanyUnits(body);
 
     return res.status(200).json({
       success: true,

@@ -1,14 +1,12 @@
 import { Auth0_TokenUserData } from '@/@types/main';
-import { apiHelpers } from '@/lib/apiHelpers';
 import {
+  getShipmentsListByCompanyId,
   getShipmentsListWithCorrectPaymentStatuses,
   getShipmentsListWithStops,
 } from '@/lib/api-helpers/shipments';
-import { db } from '@/server/db';
-import { shipments } from '@/server/db/schema';
-import { eq } from 'drizzle-orm';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
+import { authHelpers } from '@/lib/authHelpers';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   if (req.method !== 'GET') {
@@ -16,39 +14,12 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   }
 
   try {
-    const { authMiddleware } = apiHelpers();
+    const { authMiddleware } = authHelpers();
 
     const userData: Auth0_TokenUserData = await authMiddleware(req, res);
     const companyId = userData.customerId;
 
-    const shipmentsList = await db.query.shipments.findMany({
-      with: {
-        itemCatalog: {
-          columns: {
-            packaging: true,
-            quantity: true,
-            weight: true,
-          },
-        },
-        shipmentStops: {
-          columns: {
-            city: true,
-            state: true,
-            zipCode: true,
-            stopType: true,
-          },
-        },
-        shipmentsDocuments: {
-          columns: {
-            attachmentType: true,
-            attachmentUrl: true,
-          },
-        },
-        transactions: true,
-        extraCharges: true,
-      },
-      where: eq(shipments.companyId, companyId),
-    });
+    const shipmentsList = await getShipmentsListByCompanyId(companyId);
 
     const shipmentsListWithCorrectPaymentStatus =
       getShipmentsListWithCorrectPaymentStatuses(shipmentsList);

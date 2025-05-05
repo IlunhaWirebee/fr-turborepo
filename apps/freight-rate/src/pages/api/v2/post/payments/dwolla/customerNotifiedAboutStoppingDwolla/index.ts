@@ -1,5 +1,5 @@
 import { Auth0_TokenUserData } from '@/@types/main';
-import { apiHelpers } from '@/lib/apiHelpers';
+import { authHelpers } from '@/lib/authHelpers';
 import { logger } from '@/lib/services/logsApiProvider';
 import { db } from '@/server/db';
 import { dwollaCustomers } from '@/server/db/schema';
@@ -15,7 +15,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
 
   try {
     const { dwollaCustomerId }: { dwollaCustomerId: string } = req.body;
-    const { authMiddleware } = apiHelpers();
+    const { authMiddleware } = authHelpers();
 
     if (!dwollaCustomerId) {
       return res.status(400).json({ error: 'Missing required fields', success: false });

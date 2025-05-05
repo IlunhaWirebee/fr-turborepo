@@ -19,11 +19,12 @@ interface HeaderProps {
   whiteBg?: boolean;
   isHome?: boolean;
   hideLinks?: boolean;
+  onGetAQuoteClick?: () => void;
 }
 
 const getAQuotesUrl = '/get-a-quote';
 
-export const Header = ({ isFixed, whiteBg, isHome, hideLinks }: HeaderProps) => {
+export const Header = ({ isFixed, whiteBg, isHome, hideLinks, onGetAQuoteClick }: HeaderProps) => {
   const userData = useRecoilValue(userState);
   const { user } = userData;
   const [showMobileMenu, setShowMobileMenu] = useState<boolean>(false);
@@ -204,7 +205,11 @@ export const Header = ({ isFixed, whiteBg, isHome, hideLinks }: HeaderProps) => 
 
             {user ? (
               <div>
-                <ButtonsForLoggedUser hideLinks={hideLinks} user={user as User} />
+                <ButtonsForLoggedUser
+                  hideLinks={hideLinks}
+                  user={user as User}
+                  onGetAQuoteClick={onGetAQuoteClick}
+                />
               </div>
             ) : (
               <div

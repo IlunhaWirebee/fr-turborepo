@@ -18,7 +18,7 @@ import { authHelpers } from '@/lib/authHelpers';
 import { generatePassword, preparePhoneToTAIApi } from '@/lib/helpers';
 import { confirmEmailHelpers } from '@/lib/confirmEmailHelpers';
 import { sendEmailHelpers } from '@/lib/sendEmail/sendEmailHelpers';
-import { createUserRecordInPS } from '@/lib/api-helpers/users';
+import { createUserRecord } from '@/lib/api-helpers/users';
 
 export const config = {
   api: {
@@ -171,6 +171,7 @@ async function isUserExistWithHubspotCompanyId(
 
   return Boolean(data.length);
 }
+
 async function createUserFromHubspotContact(
   contactCompanyInfo: HubspotContactCompanyDataType,
   contactId: string,
@@ -221,7 +222,7 @@ async function createUserFromHubspotContact(
   const taiStaffId = taiAccountIds.staffId.toString();
 
   await Promise.all([
-    createUserRecordInPS(user, generatedPassword, contactCompanyInfo.contact.email),
+    createUserRecord(user, generatedPassword, contactCompanyInfo.contact.email),
     setCustomerAndStaffIdsToAuth0User(user, taiCustomerId, taiStaffId, accessToken),
     activateUserVerifiedStatus(user, accessToken),
     setDefaultOptionsToCustomer(taiCustomerId),

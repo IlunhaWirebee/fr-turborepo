@@ -1,8 +1,38 @@
-import { AllUsers, Auth0_UserProfileType } from '@/@types/main';
+import { AllUsers, Auth0_TokenUserData, Auth0_UserProfileType } from '@/@types/main';
 import axios, { AxiosResponse } from 'axios';
 import { buildQueryParams } from './utils';
+import JwksRsa from 'jwks-rsa';
+import { logger } from '@/lib/services/logsApiProvider';
+import verify from 'jsonwebtoken/verify';
 
 export const authHelpers = () => {
+  const authMiddleware = async (req, res): Promise<Auth0_TokenUserData> => {
+    const token = req.headers.authorization?.replace('Bearer ', '');
+
+    if (!token) {
+      throw new Error('Unauthorized');
+    }
+
+    const client = JwksRsa({
+      jwksUri: `https://${process.env.NEXT_PUBLIC_AUTH_DOMAIN}/.well-known/jwks.json`,
+      requestHeaders: {}, // Optional
+      timeout: 30000, // Defaults to 30s
+    });
+
+    const keys = await client.getSigningKeys();
+    const signingKey: any = keys.find((key) => key.alg === 'RS256');
+    const { publicKey } = signingKey;
+    try {
+      const decoded = verify(token, publicKey, {
+        // Use publicKey here
+        algorithms: ['RS256'],
+      });
+      return decoded as Auth0_TokenUserData;
+    } catch (error: any) {
+      logger.warn('Unauthorized', error);
+      throw new Error('unauthorized');
+    }
+  };
   const getAuth0Token = async () => {
     // Obtain an Access Token
     const authResponse = await axios.post(
@@ -279,6 +309,20 @@ export const authHelpers = () => {
     return response.data;
   };
 
+  const resetPasswordByEmail = async (email: string) => {
+    await axios.post(
+      `https://${process.env.NEXT_PUBLIC_AUTH_DOMAIN}/dbconnections/change_password`,
+      {
+        client_id: `${process.env.NEXT_PUBLIC_AUTH_API_CLIENT_ID}`,
+        email,
+        connection: 'main',
+      },
+      {
+        headers: { 'content-type': 'application/json' },
+      },
+    );
+  };
+
   return {
     getAuth0Token,
     getAuth0UsersByEmail,
@@ -295,5 +339,7 @@ export const authHelpers = () => {
     getUsersByQuery,
     getUsersByContactId,
     getAuth0UsersByHubspotContactId,
+    authMiddleware,
+    resetPasswordByEmail,
   };
 };

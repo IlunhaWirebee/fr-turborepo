@@ -402,11 +402,8 @@ export interface TaiShipmentResponse {
   dimensionUnits: string;
   serviceLevel: string;
   importExport: string | null;
-  shipmentReferenceNumbers: {
-    referenceType: string;
-    value: string;
-  }[];
-  stops: ShipmentStop[];
+  shipmentReferenceNumbers: ShipmentReferenceNumbers[];
+  stops: TaiShipmentStop[];
   commodities: ShipmentCommodities[];
   accessorialCodes: {
     code: string;
@@ -420,6 +417,11 @@ export interface TaiShipmentResponse {
   driverCellPhoneNumber: string | null;
   hazmatEmergencyContactNumber: string | null;
   invoiceId?: number;
+}
+
+export interface ShipmentReferenceNumbers {
+  referenceType: string;
+  value: string;
 }
 
 export interface CreateTaiShipmentBody {
@@ -442,9 +444,8 @@ export interface CreateTaiShipmentBody {
   serviceLevel: string;
   importExport: string;
   shipmentReferenceNumbers: string[];
-  stops: ShipmentStop[];
+  stops: TaiShipmentStop[];
   commodities: ShipmentCommodities[];
-
   accessorialCodes: {
     code: string;
     name: string;
@@ -476,7 +477,7 @@ interface ShipmentCommodities {
   harmonizedCode: string;
   hazardClasses: string[];
 }
-export interface ShipmentStop {
+export interface TaiShipmentStop {
   shipmentStopId: number;
   companyName: string;
   streetAddress: string;
@@ -576,7 +577,6 @@ export interface CreateShipmentBody {
   paymentIntent: Stripe.PaymentIntent;
   getQuoteRateRequest: any;
   getQuoteRateResponse: any;
-  dwollaTransactionId?: string;
   stripePaymentType?: StripePaymentTypes;
   disclaimerId?: number;
 }

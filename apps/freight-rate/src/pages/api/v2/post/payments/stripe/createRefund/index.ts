@@ -1,6 +1,10 @@
-import { apiHelpers } from '@/lib/apiHelpers';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
+import { authHelpers } from '@/lib/authHelpers';
+import { createStripeDetailedRefund } from '@/lib/api-helpers/stripe';
+import { createRefundTransaction } from '@/lib/api-helpers/shipmentTransactions';
+import { StripeTransactionStatuses } from '@/constants/stripe';
+import { roundToTwoDigitsAfterComma } from '@/lib/helpers';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   if (req.method !== 'POST') {
@@ -14,7 +18,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       return res.status(400).json({ error: 'Invalid request', success: false });
     }
 
-    const { authMiddleware } = apiHelpers();
+    const { authMiddleware } = authHelpers();
 
     const userData = await authMiddleware(req, res);
     const isGodUser = userData?.isGodUser;
@@ -23,18 +27,17 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       return res.status(400).json({ error: 'Invalid request', success: false });
     }
 
-    // const refund = await createStripeDetailedRefund(transaction.transactionId, amount, reason);
+    const refund = await createStripeDetailedRefund(transaction.transactionId, amount, reason);
 
-    // await createRefundTransaction({
-    //   shipmentTransaction: transaction,
-    //   totalRefunded: refund.amount / 100,
-    //   refundedTransactionId: transaction.transactionId,
-    //   status: StripeTransactionStatuses.PendingRefund,
-    // });
+    await createRefundTransaction({
+      shipmentTransaction: transaction,
+      totalRefunded: roundToTwoDigitsAfterComma(refund.amount / 100),
+      refundedTransactionId: transaction.transactionId,
+      status: StripeTransactionStatuses.PendingRefund,
+    });
 
     return res.status(200).json({
       success: true,
-      // refund,
     });
   } catch (error: any) {
     logger.error('Create stripe refund error', error);

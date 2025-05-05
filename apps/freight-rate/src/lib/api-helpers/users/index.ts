@@ -2,13 +2,13 @@ import { encryptString, formatStringToBoolean, fromBase64 } from '@/lib/helpers'
 
 import { db } from '@/server/db';
 import { eq } from 'drizzle-orm';
-import { user, User } from '@/server/db/schema';
+import { user, User, UserInsert } from '@/server/db/schema';
 import { Auth0_UserProfileType } from '@/@types/main';
 import { logger } from '@/lib/services/logsApiProvider';
 import { ZohoEnrichedFrom } from '@/@types/zoho';
 
 /**
- * Creates a user record in PlanetScale.
+ * Creates a user record in database.
  * @param userData The user data.
  * @param password The user password.
  * @param login The user login.
@@ -17,11 +17,11 @@ import { ZohoEnrichedFrom } from '@/@types/zoho';
  * @throws An error if the user record cannot be created.
  * @example
  * ```ts
- * await createUserRecordInPS(userData, password, login, zohoIds);
+ * await createUserRecord(userData, password, login, zohoIds);
  * ```
  *
  **/
-export async function createUserRecordInPS(
+export async function createUserRecord(
   userData: Auth0_UserProfileType,
   password: string,
   login: string,
@@ -70,14 +70,13 @@ export async function createUserRecordInPS(
 /**
  * Creates an unverified user.
  * @param userData The user data.
- * @param password The user password.
  * @returns A promise that resolves when the user is created.
  * @example
  * ```ts
- * await createUnverifiedUser(userData, password);
+ * await createUnverifiedUser(userData);
  *  ```
  **/
-export async function createUnverifiedUser(userData: Partial<User>): Promise<void> {
+export async function createUnverifiedUser(userData: UserInsert): Promise<void> {
   if (!userData.email) {
     return;
   }
@@ -169,5 +168,40 @@ export async function updateUserByAuth0Id({
       `<updateUserByAuth0Id> Error: auth0UserId - ${auth0UserId}, with email - ${userData.email}`,
       error,
     );
+  }
+}
+/**
+ * Sets the default payment method for a user by their Auth0 ID.
+ * @param userId The Auth0 user ID.
+ * @param paymentMethodId The payment method ID.
+ * @returns A promise that resolves when the default payment method is set.
+ **/
+export async function setDefaultPaymentMethodByUserId(
+  userId: string,
+  paymentMethodId: string,
+): Promise<void> {
+  try {
+    await db
+      .update(user)
+      .set({ defaultPaymentMethodId: paymentMethodId })
+      .where(eq(user.auth0UserId, userId))
+      .execute();
+  } catch (error) {
+    logger.error(`<setDefaultPaymentMethodByUserId> Error: user id - ${userId}`, error);
+  }
+}
+
+/**
+ * Gets the first user by their company ID.
+ * @param companyId The company ID.
+ * @returns The user.
+ **/
+export async function getFirstUserByCompanyId(companyId: string): Promise<User | undefined> {
+  try {
+    return await db.query.user.findFirst({
+      where: eq(user.customerId, companyId),
+    });
+  } catch (error) {
+    logger.error(`<getFirstUserByCompanyId> with companyId - ${companyId}`, error);
   }
 }

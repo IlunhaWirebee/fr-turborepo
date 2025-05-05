@@ -5,23 +5,24 @@ import {
   shipmentPaymentStatuses,
   shipmentStatuses,
 } from '@/components/Dashboard/Shipments/ShipmentsStatus';
-import { apiHelpers } from '@/lib/apiHelpers';
 import { initTransactionsInTaiInvoice } from '@/lib/apiPaymentHelpers';
 import { taiApiHelpers } from '@/lib/taiApiHelpers';
-import { db } from '@/server/db';
-import { ExtraCharge, extraCharges, shipments, ShipmentTransaction } from '@/server/db/schema';
-import { eq } from 'drizzle-orm';
+import { ExtraCharge, ShipmentTransaction } from '@/server/db/schema';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
-import { sendDwollaTransactionEmail } from '@/lib/api-helpers/shipments';
 import { ExtraChargePaidBody } from '@/@types/ExtraCharge';
-import { saveStripeTransaction } from '@/lib/apiDrizzleHelpers';
 import {
   getAllShipmentTransactionsNotAddedToInvoiceByShipmentId,
   getShipmentPendingTransactionsByShipmentId,
+  saveStripeTransaction,
+  updateShipment,
 } from '@/lib/api-helpers/shipmentTransactions';
-import { getActiveExtraChargesByShipmentId } from '@/lib/api-helpers/extraCharges';
+import {
+  getActiveExtraChargesByShipmentId,
+  updateExtraChargesStatus,
+} from '@/lib/api-helpers/extraCharges';
 import { updateDisclaimerAgreementById } from '@/lib/api-helpers/disclaimerAgreements';
+import { authHelpers } from '@/lib/authHelpers';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   if (req.method !== 'POST') {
@@ -37,7 +38,6 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       paymentIntent,
       taiShipmentStatus,
       isFirstShipmentPayment,
-      dwollaTransactionId,
       shipmentCustomerId,
       disclaimerId,
     }: ExtraChargePaidBody = req.body;
@@ -48,17 +48,13 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       return res.status(400).json({ error: 'Invalid request', success: false });
     }
 
-    const { authMiddleware } = apiHelpers();
+    const { authMiddleware } = authHelpers();
     const { updateShipmentStatusToReady, getTaiShipmentInvoices, getTaiShipment } = taiApiHelpers();
 
     const userData: Auth0_TokenUserData = await authMiddleware(req, res);
 
     const companyId =
       userData.isGodUser && shipmentCustomerId ? shipmentCustomerId : userData.customerId;
-
-    if (dwollaTransactionId) {
-      sendDwollaTransactionEmail(shipmentId, dwollaTransactionId, userData);
-    }
 
     const allowUpdateShipmentStatusToReady =
       taiShipmentStatus === shipmentStatuses.committed ||
@@ -104,15 +100,15 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
           shipmentId,
         }),
         updateExtraChargesStatus(extraChargeId, isFirstShipmentPayment, activeExtraCharges),
-        db
-          .update(shipments)
-          .set({
+        updateShipment({
+          body: {
             paidAmount: paidAmount,
             status: allowUpdateShipmentStatusToReady ? 'Ready' : taiShipmentData.status,
             taiStatus: allowUpdateShipmentStatusToReady ? 'Ready' : taiShipmentData.status,
             paymentStatus: shipmentPaymentStatus,
-          })
-          .where(eq(shipments.shipmentId, shipmentId)),
+          },
+          shipmentId: shipmentId,
+        }),
       ]);
 
       await shipmentInvoices.reduce(async (accPromise, invoice) => {
@@ -141,15 +137,15 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
 
     await Promise.all([
       updateExtraChargesStatus(extraChargeId, isFirstShipmentPayment, activeExtraCharges),
-      db
-        .update(shipments)
-        .set({
+      updateShipment({
+        body: {
           status: allowUpdateShipmentStatusToReady ? 'Ready' : taiShipmentData.status,
           taiStatus: allowUpdateShipmentStatusToReady ? 'Ready' : taiShipmentData.status,
           paymentStatus: shipmentPaymentStatus,
           paidAmount: paidAmount,
-        })
-        .where(eq(shipments.shipmentId, shipmentId)),
+        },
+        shipmentId: shipmentId,
+      }),
     ]);
 
     if (allowUpdateShipmentStatusToReady) {
@@ -166,28 +162,4 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
     }
     return res.status(500).json({ error: 'An error occurred', success: false });
   }
-};
-
-const updateExtraChargesStatus = async (
-  extraChargeId: number,
-  isFirstShipmentPayment: boolean,
-  activeExtraCharges: any[],
-) => {
-  if (!isFirstShipmentPayment) {
-    await db
-      .update(extraCharges)
-      .set({ status: shipmentPaymentStatuses.paid })
-      .where(eq(extraCharges.id, extraChargeId));
-    return;
-  }
-  activeExtraCharges.reduce(
-    async (accPromise, extraCharge) =>
-      accPromise.then(async () => {
-        await db
-          .update(extraCharges)
-          .set({ status: shipmentPaymentStatuses.paid })
-          .where(eq(extraCharges.id, extraCharge.id));
-      }),
-    Promise.resolve(),
-  );
 };

@@ -1,30 +1,24 @@
-import { apiHelpers } from '@/lib/apiHelpers';
-import { db } from '@/server/db';
-import { quoteItems } from '@/server/db/schema';
-import { eq } from 'drizzle-orm';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
+import { authHelpers } from '@/lib/authHelpers';
+import { getQuoteItemByQuoteId } from '@/lib/api-helpers/quoteItems';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   if (req.method !== 'GET') {
     return res.status(405).json({ error: 'Method not allowed', success: false });
   }
+  const { quoteId } = req.query;
 
   try {
-    const { authMiddleware } = apiHelpers();
+    const { authMiddleware } = authHelpers();
 
     await authMiddleware(req, res);
 
-    const { quoteId } = req.query;
+    const quote = await getQuoteItemByQuoteId(parseInt(quoteId as string));
 
-    const quote = await db
-      .select()
-      .from(quoteItems)
-      .where(eq(quoteItems.id, parseInt(quoteId as string)));
-
-    return res.status(200).json({ success: true, isShipmentCreated: quote[0].shipmentId !== null });
+    return res.status(200).json({ success: true, isShipmentCreated: quote?.shipmentId !== null });
   } catch (error: any) {
-    logger.error('Error', error);
+    logger.error(`<checkIfShipmentCreated> by quote id: ${quoteId}`, error);
 
     if (error.message.toLowerCase() === 'unauthorized') {
       return res.status(401).json({ error: 'Unauthorized', success: false });
