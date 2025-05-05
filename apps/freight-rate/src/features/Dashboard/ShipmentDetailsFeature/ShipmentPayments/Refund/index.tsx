@@ -14,6 +14,7 @@ import { Modal } from '@/components/Shared/Modal';
 import { FormSelect } from '@/components/Shared/Select';
 import { HeadingH4 } from '@/components/Typography/HeadingH4';
 import { fetcher } from '@/lib/fetcher';
+import { roundToTwoDigitsAfterComma } from '@/lib/helpers';
 import { ApiService } from '@/lib/services';
 import { ShipmentTransaction } from '@/server/db/schema';
 import { alertState } from '@/states';
@@ -291,7 +292,7 @@ const useCreateRefund = ({ mutateShipmentPayments }: { mutateShipmentPayments: (
     async (amount: number, transaction: ShipmentTransaction, reason: string) => {
       try {
         await ApiService.post('/api/v2/post/payments/stripe/createRefund', {
-          amount,
+          amount: roundToTwoDigitsAfterComma(amount),
           transaction,
           reason,
         });
