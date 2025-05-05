@@ -372,15 +372,20 @@ export interface TaiShipmentPricingDetails {
   payerOrganizationId: number;
   totalBuy: number;
   totalSell: number;
-  vendors: {
-    vendorId: number;
-    name: string;
-    vendorType: string;
-    transitType: string;
-    charges: {
-      chargeType: string;
-      buy: number;
-      sell: number;
-    }[];
-  }[];
+  vendors: TaiShipmentPricingDetailsVendor[];
+}
+export interface TaiShipmentPricingDetailsVendor {
+  vendorId: number;
+  name: string;
+  vendorType: string;
+  transitType: string;
+  charges: TaiShipmentPricingDetailsCharge[];
+}
+export interface TaiShipmentPricingDetailsCharge {
+  chargeType: string;
+  buy: number;
+  sell: number;
+  accessorialId?: number;
+  accessorialName?: string;
+  accessorialType?: string;
 }

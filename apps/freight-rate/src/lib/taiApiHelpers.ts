@@ -367,7 +367,7 @@ export const taiApiHelpers = () => {
   };
   const getTaiShipmentPricingDetails = async (
     shipmentId: number,
-  ): Promise<TaiShipmentPricingDetails[]> => {
+  ): Promise<TaiShipmentPricingDetails> => {
     try {
       const response = await axios.get(
         `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Shipping/v2/pricingdetail/${shipmentId}`,
@@ -383,7 +383,7 @@ export const taiApiHelpers = () => {
         `<getTaiShipmentPricingDetails> - Error fetching pricing details for shipment ID ${shipmentId}: ${error}`,
         error,
       );
-      return [];
+      return;
     }
   };
   const getTaiInvoiceByInvoiceId = async (invoiceId: number): Promise<TaiInvoice> => {

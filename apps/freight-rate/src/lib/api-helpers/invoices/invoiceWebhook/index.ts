@@ -183,7 +183,7 @@ export async function updateInternalShipment(shipmentId: number, invoiceId?: num
  * @param companyId number
  * @returns Promise<void>
  */
-export const syncShipmentPaymentLineItemsByShipmentId = async (
+export const syncShipmentPaymentLineItemsFromInvoicesByShipmentId = async (
   shipmentId: number,
   companyId: number,
 ) => {

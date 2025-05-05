@@ -35,11 +35,9 @@ import {
   ShipmentPriceLineItem,
   TaiInvoice,
   TaiInvoicePaymentResponse,
+  TaiShipmentPricingDetailsVendor,
 } from '@/@types/Shipments';
-import {
-  syncShipmentPaymentLineItemsWithTaiInvoices,
-  updateInternalShipment,
-} from '@/lib/api-helpers/invoices/invoiceWebhook';
+import { updateInternalShipment } from '@/lib/api-helpers/invoices/invoiceWebhook';
 import {
   createExtraCharge,
   enableExtraChargeById,
@@ -281,6 +279,11 @@ export const runInvoicesAndPaymentsSync = async (
     shipment,
   });
 
+  await syncShipmentPaymentLineItems({
+    shipmentId: shipment.shipmentId,
+    companyId: parseInt(companyId),
+  });
+
   if (!shipment.invoices?.length) {
     logger.info(`<runInvoicesAndPaymentsSync> ${shipmentId} - not found any shipment invoices`);
     await syncTaiDeletedPaymentsWithFR({
@@ -295,12 +298,6 @@ export const runInvoicesAndPaymentsSync = async (
     getTaiShipmentInvoices(shipment.shipmentId),
     getTaiInvoicePayments(shipment.shipmentId),
   ]);
-
-  await syncShipmentPaymentLineItemsWithTaiInvoices({
-    taiInvoices,
-    shipmentId: shipment.shipmentId,
-    companyId: parseInt(companyId),
-  });
 
   syncInvoices({
     taiInvoices,
@@ -1148,24 +1145,39 @@ export const getShipmentsListByCompanyId = async (companyId: string): Promise<Sh
  * @param companyId number
  * @returns Promise<void>
  */
-export const syncShipmentPaymentLineItems = async (shipmentId: number, companyId: number) => {
+export const syncShipmentPaymentLineItems = async ({
+  shipmentId,
+  companyId,
+}: {
+  shipmentId: number;
+  companyId: number;
+}) => {
   try {
     const { getTaiShipmentPricingDetails } = taiApiHelpers();
     await deleteAllShipmentPriceLineItems(shipmentId);
     const pricingDetails = await getTaiShipmentPricingDetails(shipmentId);
 
-    const lineItems = pricingDetails.reduce((acc: any, item: any) => {
-      const lineItem = {
-        description: item.description
-          ? `${item.chargeType} - ${item.description}`
-          : item.description,
-        amount: item.amount,
-        shipmentId,
-        companyId,
-      };
-      acc.push(lineItem);
-      return acc;
-    }, []);
+    if (!pricingDetails) {
+      logger.error(
+        `<syncShipmentPaymentLineItems> no pricing details found for shipment ID ${shipmentId}`,
+      );
+      return;
+    }
+
+    const lineItems = pricingDetails.vendors.reduce(
+      (acc: any, item: TaiShipmentPricingDetailsVendor) => {
+        const vendorLineItems = item.charges.map((lineItem) => ({
+          description: lineItem?.accessorialName ?? lineItem?.chargeType,
+          amount: lineItem.sell,
+          shipmentId,
+          companyId,
+        }));
+
+        acc.push(...vendorLineItems);
+        return acc;
+      },
+      [],
+    );
 
     await db.insert(shipmentsPriceLineItems).values(lineItems);
   } catch (error) {
