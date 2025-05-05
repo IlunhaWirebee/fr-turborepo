@@ -120,6 +120,7 @@ export interface ShipmentPaymentDetails {
   transactions: ShipmentTransaction[];
   paymentStatus: string;
   paidAmount: number;
+  totalSell: number;
   firstPaidAmount: number;
   extraCharges: ShipmentExtraCharge[] | [];
   priceLineItems: ShipmentPriceLineItem[] | [];

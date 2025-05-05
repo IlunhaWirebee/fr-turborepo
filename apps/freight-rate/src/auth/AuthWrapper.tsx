@@ -104,7 +104,7 @@ export const AuthWrapper = ({ children }) => {
     isPublicPage(router.pathname) &&
     !skipRedirectFrom(router.pathname)
   ) {
-    router.push('/admin-portal/customers');
+    router.push('/admin-portal/all-shipments/?page=1&filterBy=all');
     return null;
   }
   if (

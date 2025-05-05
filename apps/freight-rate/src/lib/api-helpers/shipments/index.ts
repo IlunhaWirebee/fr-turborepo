@@ -36,7 +36,10 @@ import {
   TaiInvoice,
   TaiInvoicePaymentResponse,
 } from '@/@types/Shipments';
-import { updateInternalShipment } from '@/lib/api-helpers/invoices/invoiceWebhook';
+import {
+  syncShipmentPaymentLineItemsWithTaiInvoices,
+  updateInternalShipment,
+} from '@/lib/api-helpers/invoices/invoiceWebhook';
 import {
   createExtraCharge,
   enableExtraChargeById,
@@ -293,6 +296,12 @@ export const runInvoicesAndPaymentsSync = async (
     getTaiInvoicePayments(shipment.shipmentId),
   ]);
 
+  await syncShipmentPaymentLineItemsWithTaiInvoices({
+    taiInvoices,
+    shipmentId: shipment.shipmentId,
+    companyId: parseInt(companyId),
+  });
+
   syncInvoices({
     taiInvoices,
     frInvoicesIds,
@@ -518,7 +527,7 @@ const syncTaiDeletedPaymentsWithFR = async ({
  * @param {string} companyId - The company ID.
  * @returns {Promise<void>}
  */
-const syncTaiPaymentWhichNotExistInFR = async (
+export const syncTaiPaymentWhichNotExistInFR = async (
   invoicePayments: TaiInvoicePaymentResponse[],
   transactions: ShipmentTransaction[],
   shipmentId: number,
@@ -992,16 +1001,18 @@ export const createInternalShipment = async (body: ShipmentInsert): Promise<numb
 export async function getCompanyPreviousShipmentsCount(companyId: string): Promise<number> {
   try {
     const result = await db
-      .select({ count: sql<number>`count(*)` })
+      .select({ count: sql<string>`count(*)` })
       .from(shipments)
       .where(eq(shipments.companyId, companyId));
 
     if (!result.length) {
       return 0;
     }
-    return result[0]?.count;
+
+    return parseInt(result[0]?.count);
   } catch (error) {
     logger.error(`<getCompanyPreviousShipmentsCount> company ID ${companyId} error`, error);
+    return 0;
   }
 }
 

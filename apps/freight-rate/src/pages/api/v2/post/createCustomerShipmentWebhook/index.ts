@@ -153,12 +153,13 @@ async function createTaiShipmentInFR({
       return;
     }
 
-    const previousCustomerShipmentsCount = await getCompanyPreviousShipmentsCount(body.companyId);
+    const previousCustomerShipmentsCount =
+      (await getCompanyPreviousShipmentsCount(body.companyId)) || 0;
 
     const insertId = await createInternalShipment({
       ...body,
       initialTaiShipmentJson: shipmentBody,
-      shipmentCountWithinCustomer: previousCustomerShipmentsCount,
+      createdShipmentNumberPosition: previousCustomerShipmentsCount + 1,
     });
 
     const filteredShipmentsDocuments = shipmentBody?.attachments
@@ -173,7 +174,7 @@ async function createTaiShipmentInFR({
         shipmentReferenceNumbers: [
           {
             referenceType: CUSTOM_REFERENCE_NUMBER_3,
-            value: previousCustomerShipmentsCount.toString(),
+            value: (previousCustomerShipmentsCount + 1).toString(),
           },
         ],
       }),

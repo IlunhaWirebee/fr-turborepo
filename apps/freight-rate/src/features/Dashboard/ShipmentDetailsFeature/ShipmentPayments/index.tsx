@@ -132,7 +132,7 @@ export const ShipmentPayments = ({
                           )}
                           <div>
                             <div className="w-full h-[1px] bg-gray-200 my-4"></div>
-                            <TotalBlock priceTotal={shipmentDetails.totalSell} />
+                            <TotalBlock priceTotal={paymentDetails.totalSell} />
                             <div className="w-full h-[1px] bg-gray-200 my-4"></div>
                             <div className="flex justify-between items-center">
                               <span className="text-sm font-normal text-gray-900">Paid:</span>

@@ -9,7 +9,15 @@ import { HorizontalLine } from '../../Shared/HorizontalLine';
 import { User } from '@/@types/main';
 import { useSignOut } from '@/auth/useLogout';
 
-export const ButtonsForLoggedUser = ({ hideLinks, user }: { hideLinks?: boolean; user: User }) => {
+export const ButtonsForLoggedUser = ({
+  hideLinks,
+  user,
+  onGetAQuoteClick,
+}: {
+  hideLinks?: boolean;
+  user: User;
+  onGetAQuoteClick: () => void;
+}) => {
   const { onSignOut } = useSignOut();
   const router = useRouter();
   const { pathname } = router;
@@ -23,13 +31,23 @@ export const ButtonsForLoggedUser = ({ hideLinks, user }: { hideLinks?: boolean;
         )}
       >
         <div>
-          <Button
-            variant={'tertiary'}
-            href="/get-a-quote"
-            className="text-base font-semibold px-[18px] leading-normal rounded-lg "
-          >
-            Get a quote
-          </Button>
+          {onGetAQuoteClick ? (
+            <Button
+              variant={'tertiary'}
+              onClick={onGetAQuoteClick}
+              className="text-base font-semibold px-[18px] leading-normal rounded-lg "
+            >
+              Get a quote
+            </Button>
+          ) : (
+            <Button
+              variant={'tertiary'}
+              href="/get-a-quote"
+              className="text-base font-semibold px-[18px] leading-normal rounded-lg "
+            >
+              Get a quote
+            </Button>
+          )}
         </div>
         <div>
           <TooltipProvider delayDuration={0}>
@@ -80,7 +98,7 @@ export const ButtonsForLoggedUser = ({ hideLinks, user }: { hideLinks?: boolean;
                   <HorizontalLine />
                   {user?.isGodUser === 'true' && !isAdminPortal && (
                     <div>
-                      <Link href="/admin-portal/customers">
+                      <Link href="/admin-portal/all-shipments/?page=1&filterBy=all">
                         <div
                           className={`relative flex  text-gray-500 items-center justify-start w-fit max-w-full px-2 py-0.5 rounded-[10px] text-sm font-semibold hover:bg-gray-100 hover:text-gray-800 focus:bg-white focus:ring-[#F2F4F7] focus:ring-4 overflow-hidden `}
                         >

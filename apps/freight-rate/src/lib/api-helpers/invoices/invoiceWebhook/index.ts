@@ -183,7 +183,7 @@ export async function updateInternalShipment(shipmentId: number, invoiceId?: num
  * @param companyId number
  * @returns Promise<void>
  */
-export const syncShipmentPaymentLineItemsFromInvoices = async (
+export const syncShipmentPaymentLineItemsByShipmentId = async (
   shipmentId: number,
   companyId: number,
 ) => {
@@ -198,6 +198,10 @@ export const syncShipmentPaymentLineItemsFromInvoices = async (
         return acc.concat(lineItems);
       }, []);
 
+    if (!lineItems.length) {
+      return;
+    }
+
     const values = lineItems.map((item) => {
       return {
         companyId,
@@ -210,7 +214,53 @@ export const syncShipmentPaymentLineItemsFromInvoices = async (
 
     await db.insert(shipmentsPriceLineItems).values(values);
   } catch (error) {
-    logger.error(`<syncShipmentPaymentLineItemsFromInvoices> error`, error);
+    logger.error(`<syncShipmentPaymentLineItemsByShipmentId> ${shipmentId} error`, error);
+  }
+};
+/**
+ * @description This function is used to sync the shipment payment line items.
+ * @param shipmentId number
+ * @param companyId number
+ * @param taiInvoices TaiInvoice[]
+ * @description This function is used to sync the shipment payment line items.
+ * @returns Promise<void>
+ */
+export const syncShipmentPaymentLineItemsWithTaiInvoices = async ({
+  shipmentId,
+  companyId,
+  taiInvoices,
+}: {
+  shipmentId: number;
+  companyId: number;
+  taiInvoices: TaiInvoice[];
+}) => {
+  try {
+    await deleteAllShipmentPriceLineItems(shipmentId);
+
+    const lineItems = taiInvoices
+      .map((invoice) => invoice.lineItems)
+      .reduce((acc, lineItems) => {
+        return acc.concat(lineItems);
+      }, []);
+
+    if (!lineItems.length) {
+      logger.info('No line items found for the shipment', { shipmentId });
+      return;
+    }
+
+    const values = lineItems.map((item) => {
+      return {
+        companyId,
+        shipmentId,
+        invoiceLineItemId: item.invoiceLineItemId,
+        description: item.description,
+        amount: item.amount,
+      };
+    });
+
+    await db.insert(shipmentsPriceLineItems).values(values);
+  } catch (error) {
+    logger.error(`<syncShipmentPaymentLineItemsWithTaiInvoices> ${shipmentId} error`, error);
   }
 };
 

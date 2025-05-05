@@ -121,18 +121,18 @@ export const initShipmentCreation = async (
   const { createTaiShipment } = taiApiHelpers();
   const shipmentRequestTime = new Date().toISOString();
   try {
-    const previousCustomerShipmentsCount = await getCompanyPreviousShipmentsCount(companyId);
+    const previousCustomerShipmentsCount = (await getCompanyPreviousShipmentsCount(companyId)) || 0;
 
     const shipmentBody = { ...createShipmentBody };
-    if (previousCustomerShipmentsCount > 0) {
-      shipmentBody.shipmentReferenceNumbers = [
-        {
-          value: previousCustomerShipmentsCount,
-          referenceType: CUSTOM_REFERENCE_NUMBER_3,
-        },
-      ];
-    }
-    const shipmentResponse: TaiCreateShipmentResponse = await createTaiShipment(createShipmentBody);
+
+    shipmentBody.shipmentReferenceNumbers = [
+      {
+        value: previousCustomerShipmentsCount + 1,
+        referenceType: CUSTOM_REFERENCE_NUMBER_3,
+      },
+    ];
+
+    const shipmentResponse: TaiCreateShipmentResponse = await createTaiShipment(shipmentBody);
 
     logger.info(
       `<initShipmentCreation> Shipment successfully created in tai ${shipmentResponse.shipmentID}`,
@@ -189,7 +189,7 @@ export const initShipmentCreation = async (
       weightUnits: createShipmentBody.weightUnits,
       dimensionUnits: createShipmentBody.dimensionUnits,
       createdByRole: FQF_ROLE,
-      shipmentCountWithinCustomer: previousCustomerShipmentsCount,
+      createdShipmentNumberPosition: previousCustomerShipmentsCount + 1,
     };
 
     const insertId = await createInternalShipment({

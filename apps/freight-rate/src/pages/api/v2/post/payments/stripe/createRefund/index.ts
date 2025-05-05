@@ -4,6 +4,7 @@ import { authHelpers } from '@/lib/authHelpers';
 import { createStripeDetailedRefund } from '@/lib/api-helpers/stripe';
 import { createRefundTransaction } from '@/lib/api-helpers/shipmentTransactions';
 import { StripeTransactionStatuses } from '@/constants/stripe';
+import { roundToTwoDigitsAfterComma } from '@/lib/helpers';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   if (req.method !== 'POST') {
@@ -30,7 +31,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
 
     await createRefundTransaction({
       shipmentTransaction: transaction,
-      totalRefunded: refund.amount / 100,
+      totalRefunded: roundToTwoDigitsAfterComma(refund.amount / 100),
       refundedTransactionId: transaction.transactionId,
       status: StripeTransactionStatuses.PendingRefund,
     });
