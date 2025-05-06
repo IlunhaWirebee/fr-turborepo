@@ -13,6 +13,7 @@ import { useEffect } from 'react';
 import { Button } from '@/components/Shared/Button';
 import { useAuth } from '@/auth';
 import { EmailVerificationVerified } from '@/components/Shared/Icons';
+import { useRouter } from 'next/router';
 
 export function SoteriaCustomerEmailConfirmedFeature() {
   const { emailConfirmStatus, serverError, credentials } = useConfirmSoteriaUserEmail();
@@ -53,6 +54,7 @@ const StaffEmailConfirmed = ({
   credentials: { email: string; password: string };
 }) => {
   const { login } = useAuth();
+  const router = useRouter();
   useEffect(() => {
     if (!credentials) {
       return;
@@ -65,6 +67,7 @@ const StaffEmailConfirmed = ({
       return;
     }
     await login(credentials);
+    router.push('/dashboard/profile/');
   };
   return (
     <div className="mx-auto flex flex-col items-center gap-8 justify-center">
