@@ -11,6 +11,7 @@ import {
   initExtraChargeLogic,
   makeStripeRefunds,
   shipmentStatusesToChange,
+  syncShipmentPaymentLineItems,
   updateShipmentPaymentStatusByShipmentId,
 } from '@/lib/api-helpers/shipments';
 import { db } from '@/server/db';
@@ -379,6 +380,10 @@ export const initInternalShipmentUpdate = async (shipmentBody: TaiShipmentRespon
     updateShipmentHubspotDeal({
       shipment: shipmentBody,
       freightRateShipment: currentShipment,
+    }),
+    syncShipmentPaymentLineItems({
+      shipmentId: shipmentBody.shipmentId,
+      companyId: shipmentBody.payerOrganization.organizationId,
     }),
   ]);
 

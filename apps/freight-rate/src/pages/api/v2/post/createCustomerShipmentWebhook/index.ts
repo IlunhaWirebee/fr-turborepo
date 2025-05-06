@@ -17,6 +17,7 @@ import {
   getCompanyPreviousShipmentsCount,
   getShipmentByShipmentId,
   initExtraChargeLogic,
+  syncShipmentPaymentLineItems,
   updateMileageByShipmentId,
 } from '@/lib/api-helpers/shipments';
 import { User } from '@/server/db/schema';
@@ -187,6 +188,10 @@ async function createTaiShipmentInFR({
       }),
       updateShipmentDocuments(shipmentBody.shipmentId, filteredShipmentsDocuments),
       updateShipmentStops(shipmentBody.shipmentId, shipmentBody.stops),
+      syncShipmentPaymentLineItems({
+        shipmentId: shipmentBody.shipmentId,
+        companyId: shipmentBody.payerOrganization.organizationId,
+      }),
     ]);
 
     const currentShipment = await getShipmentByShipmentId(shipmentBody.shipmentId);
