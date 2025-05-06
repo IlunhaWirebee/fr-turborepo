@@ -279,11 +279,6 @@ export const runInvoicesAndPaymentsSync = async (
     shipment,
   });
 
-  await syncShipmentPaymentLineItems({
-    shipmentId: shipment.shipmentId,
-    companyId: parseInt(companyId),
-  });
-
   if (!shipment.invoices?.length) {
     logger.info(`<runInvoicesAndPaymentsSync> ${shipmentId} - not found any shipment invoices`);
     await syncTaiDeletedPaymentsWithFR({
@@ -335,7 +330,13 @@ export const runInvoicesAndPaymentsSync = async (
     shipmentId: shipment.shipmentId,
   });
 
-  await syncTransactionsWithTaiInvoices(shipmentId);
+  await Promise.all([
+    syncTransactionsWithTaiInvoices(shipmentId),
+    syncShipmentPaymentLineItems({
+      shipmentId: shipment.shipmentId,
+      companyId: parseInt(companyId),
+    }),
+  ]);
 };
 
 const syncInvoices = async ({
