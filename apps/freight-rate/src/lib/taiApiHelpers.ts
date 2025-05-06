@@ -20,7 +20,6 @@ import {
   TaiInvoice,
   TaiShipmentPricingDetails,
 } from '@/@types/Shipments';
-import { format } from 'date-fns';
 import { findAuthCookiesFromLogin } from './helpers';
 import { logger } from './services/logsApiProvider';
 
@@ -344,27 +343,7 @@ export const taiApiHelpers = () => {
       return [];
     }
   };
-  const getAllTaiInvoices = async (invoiceStartDate: Date): Promise<TaiInvoice[]> => {
-    try {
-      const response = await axios.get(
-        `${
-          process.env.NEXT_AUTH_TAI_API_URL
-        }/PublicApi/Accounting/v2/Invoices?syncStatus=None&invoiceStartDate=${format(
-          invoiceStartDate,
-          'MM-dd-yyyy',
-        )}`,
-        {
-          headers: {
-            'x-api-key': '7f1609de-6260-3c60-0bac-87a492c2ec7b',
-          },
-        },
-      );
-      return response.data;
-    } catch (error) {
-      logger.error(`<getAllTaiInvoices> - Error fetching all invoices: ${error}`, error);
-      return [];
-    }
-  };
+
   const getTaiShipmentPricingDetails = async (
     shipmentId: number,
   ): Promise<TaiShipmentPricingDetails> => {
@@ -535,7 +514,6 @@ export const taiApiHelpers = () => {
     createTaiShipment,
     getTaiShipment,
     getTaiInvoiceByInvoiceId,
-    getAllTaiInvoices,
     getTaiShipmentInvoices,
     getTaiInvoicePayments,
     getTaiShipmentActivityLogs,
