@@ -72,7 +72,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
           parseInt(disclaimerId),
         ),
       ]);
-    } else {
+    } else if (paymentIntent) {
       await saveStripeTransaction(paymentIntent, companyId as string, shipmentId, userData);
     }
 
