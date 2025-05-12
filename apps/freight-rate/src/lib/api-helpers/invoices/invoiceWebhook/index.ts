@@ -1,7 +1,6 @@
 import { ExtraChargeEmailBody } from '@/@types/EmailTemplates';
 import { ShipmentExtraChargeTypes, ShipmentPaymentStatuses, TaiInvoice } from '@/@types/Shipments';
 import { shipmentStatuses } from '@/components/Dashboard/Shipments/ShipmentsStatus';
-import { authHelpers } from '@/lib/authHelpers';
 import { roundToTwoDigitsAfterComma } from '@/lib/helpers';
 import { sendEmailHelpers } from '@/lib/sendEmail/sendEmailHelpers';
 import {
@@ -14,6 +13,7 @@ import { extraCharges, invoices, Shipment, shipmentsPriceLineItems } from '@/ser
 import { eq } from 'drizzle-orm';
 import { logger } from '@/lib/services/logsApiProvider';
 import { initInternalShipmentUpdate } from '@/lib/api-helpers/shipments/updateShipmentTaiWebhook';
+import { getInternalUserByStaffId } from '@/lib/api-helpers/users';
 
 /**
  *
@@ -43,26 +43,27 @@ export const initExtraChargeAfterInvoiceLogic = async (
     return;
   }
 
-  const { getAuth0Token, getUserByStaffId } = authHelpers();
-
   const { shipmentId, staffId } = currentShipment;
 
-  await updateShipmentPaymentStatusByShipmentId({
-    shipmentId,
-    paymentStatus: shipmentStatuses.awaiting_payment,
-  });
+  const [userResponse] = await Promise.all([
+    getInternalUserByStaffId(staffId),
+    updateShipmentPaymentStatusByShipmentId({
+      shipmentId,
+      paymentStatus: shipmentStatuses.awaiting_payment,
+    }),
+  ]);
 
-  const tokenResponse = await getAuth0Token();
-  const { access_token } = tokenResponse.data;
-  const userResponse = await getUserByStaffId(parseInt(staffId), access_token);
-  const { customerId } = userResponse[0]?.user_metadata;
-  const { user_id } = userResponse[0];
+  if (!userResponse) {
+    logger.error(`User with staffId ${staffId} not found`, { shipmentId });
+    return;
+  }
+  const { customerId, auth0UserId } = userResponse;
 
   const extraChargesBody = {
     shipmentId: invoiceBody.shipmentId,
     companyId: customerId,
     staffId,
-    auth0UserId: user_id,
+    auth0UserId,
     additionalCharge: additionalCharge,
     status: ShipmentPaymentStatuses.PENDING,
     type: ShipmentExtraChargeTypes.AFTER_INVOICE,

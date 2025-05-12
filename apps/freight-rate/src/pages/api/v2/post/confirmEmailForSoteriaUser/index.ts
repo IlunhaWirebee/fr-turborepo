@@ -54,8 +54,9 @@ export default async (request: NextApiRequest, response: NextApiResponse<any>) =
       access_token,
     );
 
-    if (!userEmailVerifiedResponse.data.email_verified)
+    if (!userEmailVerifiedResponse.data.email_verified) {
       return response.status(200).json({ error: 'User email not verified', success: false });
+    }
 
     await clearLifetimeToken(linkLifetimeTokenResponse.id as number, signUpStaffEmailToken);
 
