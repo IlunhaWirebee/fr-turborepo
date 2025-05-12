@@ -59,6 +59,7 @@ import { logger } from '@/lib/services/logsApiProvider';
 import { sendEmailHelpers } from '@/lib/sendEmail/sendEmailHelpers';
 import { taiApiHelpers } from '@/lib/taiApiHelpers';
 import { syncTransactionsWithTaiInvoices, updateInvoiceData } from '@/lib/apiPaymentHelpers';
+import { getInternalUserByStaffId } from '@/lib/api-helpers/users';
 
 export const shipmentStatusesToChange = [shipmentStatuses.booked];
 export const afterInvoiceStatuses = [
@@ -135,16 +136,21 @@ export const initExtraChargeLogic = async (
     return;
   }
 
-  await updateShipmentPaymentStatusByShipmentId({
-    shipmentId,
-    paymentStatus: shipmentStatuses.awaiting_payment,
-  });
+  const [userResponse] = await Promise.all([
+    getInternalUserByStaffId(shipmentBody.customer.staffID.toString()),
+    updateShipmentPaymentStatusByShipmentId({
+      shipmentId,
+      paymentStatus: shipmentStatuses.awaiting_payment,
+    }),
+  ]);
 
-  const tokenResponse = await getAuth0Token();
-  const { access_token } = tokenResponse.data;
-  const userResponse = await getUserByStaffId(shipmentBody.customer.staffID, access_token);
-  const { staffId, customerId } = userResponse[0]?.user_metadata;
-  const { user_id, email } = userResponse[0];
+  if (!userResponse) {
+    logger.error(`User with staffId ${shipmentBody.customer.staffID} not found`, {
+      shipmentId,
+    });
+    return;
+  }
+  const { staffId, customerId, email, auth0UserId } = userResponse;
 
   const extraChargeType = afterInvoiceStatuses.includes(taiShipmentStatus)
     ? ShipmentExtraChargeTypes.AFTER_INVOICE
@@ -154,7 +160,7 @@ export const initExtraChargeLogic = async (
     shipmentId,
     companyId: customerId,
     staffId,
-    auth0UserId: user_id,
+    auth0UserId,
     additionalCharge: additionalCharge,
     status: ShipmentPaymentStatuses.PENDING,
     type: extraChargeType,

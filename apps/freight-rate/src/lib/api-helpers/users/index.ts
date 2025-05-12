@@ -205,3 +205,19 @@ export async function getFirstUserByCompanyId(companyId: string): Promise<User |
     logger.error(`<getFirstUserByCompanyId> with companyId - ${companyId}`, error);
   }
 }
+
+/**
+ * Gets the first user by their tai staff id.
+ * @param staffId The user tai staffId.
+ * @returns The user.
+ **/
+export async function getInternalUserByStaffId(staffId: string): Promise<User | undefined> {
+  try {
+    return await db.query.user.findFirst({
+      where: eq(user.staffId, staffId),
+    });
+  } catch (error) {
+    logger.error(`<getInternalUserByStaffId> with staffId - ${staffId}`, error);
+    return;
+  }
+}

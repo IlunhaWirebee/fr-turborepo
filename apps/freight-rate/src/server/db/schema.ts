@@ -47,6 +47,9 @@ export const user = mysqlTable(
   },
   (user) => ({
     nameIndex: index('name_idx').on(user.auth0UserId),
+    staffIdIndex: index('staffId_idx').on(user.staffId),
+    emailIndex: index('email_idx').on(user.email),
+    customerIdIndex: index('customerId_idx').on(user.customerId),
   }),
 );
 export const userRelations = relations(user, ({ one }) => ({
