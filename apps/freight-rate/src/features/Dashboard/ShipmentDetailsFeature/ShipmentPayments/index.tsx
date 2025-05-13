@@ -68,7 +68,7 @@ export const ShipmentPayments = ({
     if (!paymentDetails) {
       return 0;
     }
-    paymentDetails?.transactions.reduce((acc, item) => {
+    return paymentDetails?.transactions.reduce((acc, item) => {
       if (item.bankAccountType && item.status === StripeTransactionStatuses.Pending) {
         return acc + item.totalAmount;
       }
@@ -199,7 +199,7 @@ export const ShipmentPayments = ({
                   <AdditionalCharges
                     shipmentDetails={shipmentDetails}
                     paymentDetails={paymentDetails}
-                    isFirstPayment={paidAmount === 0 && pendingAmount === 0}
+                    isFirstPayment={!paidAmount && !pendingAmount}
                   />
                 )}
             </div>

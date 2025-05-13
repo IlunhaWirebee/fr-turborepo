@@ -191,8 +191,9 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
 
 async function insertItemCatalogValues(lineItems, insertId, companyId, staffId, auth0UserId) {
   const itemCatalogValues = lineItems.map((item: any) => {
+    const { createdAt, updatedAt, ...restItem } = item;
     return {
-      ...item,
+      ...restItem,
       quoteTableId: insertId,
       companyId,
       staffId,

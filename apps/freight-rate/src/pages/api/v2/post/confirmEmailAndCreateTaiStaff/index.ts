@@ -85,7 +85,7 @@ export default async (request: NextApiRequest, response: NextApiResponse<any>) =
       {
         user_metadata: {
           ...userResponse.user_metadata,
-          staffId: staffAccountResponse.staffId,
+          staffId: staffAccountResponse.staffId.toString(),
         },
       },
       access_token,

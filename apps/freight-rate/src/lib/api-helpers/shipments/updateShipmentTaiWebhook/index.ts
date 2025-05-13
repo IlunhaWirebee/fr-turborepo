@@ -11,6 +11,7 @@ import {
   initExtraChargeLogic,
   makeStripeRefunds,
   shipmentStatusesToChange,
+  syncShipmentPaymentLineItems,
   updateShipmentPaymentStatusByShipmentId,
 } from '@/lib/api-helpers/shipments';
 import { db } from '@/server/db';
@@ -380,6 +381,10 @@ export const initInternalShipmentUpdate = async (shipmentBody: TaiShipmentRespon
       shipment: shipmentBody,
       freightRateShipment: currentShipment,
     }),
+    syncShipmentPaymentLineItems({
+      shipmentId: shipmentBody.shipmentId,
+      companyId: shipmentBody.payerOrganization.organizationId,
+    }),
   ]);
 
   if (shipmentBody.status === shipmentStatuses.canceled) {
@@ -455,7 +460,9 @@ export const initInternalShipmentUpdate = async (shipmentBody: TaiShipmentRespon
     );
     return;
   }
-
+  logger.info(
+    `<updateShipmentWebhook> ${shipmentBody.shipmentId}:shipmentBody.totalSell ${shipmentBody.totalSell} greater than paidAmountWithActiveExtraCharges ${paidAmountWithActiveExtraCharges}`,
+  );
   if (shipmentBody.totalSell > paidAmountWithActiveExtraCharges) {
     await initExtraChargeLogic(
       shipmentBody,
