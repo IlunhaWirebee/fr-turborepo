@@ -222,7 +222,7 @@ const AdditionalChargesList = ({ extraCharges }: { extraCharges: ShipmentExtraCh
           <Fragment key={extraCharge.id}>
             <div className="flex gap-1">
               <div className="text-gray-400 flex">
-                Additional charge {filteredExtraCharges.length > 1 ? index + 1 : ''}:
+                Additional charge {!!filteredExtraCharges.length ? index + 1 : ''}:
               </div>
               {extraCharge.status === 'Pending' && (
                 <div className="text-xs flex items-center gap-1 bg-error-50 h-[22px] pl-1.5 pr-2 rounded-[16px]">

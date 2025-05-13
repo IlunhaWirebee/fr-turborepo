@@ -88,7 +88,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
     const shipmentHavePendingTransaction = !!pendingShipmentTransactions.length;
 
     const shipmentPaymentStatus =
-      activeExtraCharges.length > 1 && !isFirstShipmentPayment
+      !!activeExtraCharges.length && !isFirstShipmentPayment
         ? shipmentStatuses.awaiting_payment
         : shipmentHavePendingTransaction
         ? shipmentPaymentStatuses.pending
