@@ -33,7 +33,10 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       success: true,
     });
   } catch (error: any) {
-    logger.error(`<updateShipmentWebhook> - error`, { error, body: req.body });
+    logger.error(`<updateShipmentWebhook> - error`, {
+      error: JSON.stringify(error),
+      body: req.body,
+    });
     return res.status(500).json({ error: 'An error occurred', success: false });
   }
 };

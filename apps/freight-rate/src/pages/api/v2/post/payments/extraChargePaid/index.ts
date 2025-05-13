@@ -62,7 +62,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       taiShipmentStatus === shipmentStatuses.quoted ||
       taiShipmentStatus === shipmentStatuses.booked;
 
-    if (paymentIntent) {
+    if (paymentIntent && disclaimerId) {
       await Promise.all([
         saveStripeTransaction(paymentIntent, companyId as string, shipmentId, userData),
         updateDisclaimerAgreementById(
@@ -72,6 +72,8 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
           parseInt(disclaimerId),
         ),
       ]);
+    } else if (paymentIntent) {
+      await saveStripeTransaction(paymentIntent, companyId as string, shipmentId, userData);
     }
 
     const [activeExtraCharges, shipmentInvoices, taiShipmentData, pendingShipmentTransactions]: [
