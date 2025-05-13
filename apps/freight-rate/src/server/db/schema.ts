@@ -444,6 +444,13 @@ export const shipmentsPriceLineItemsRelations = relations(shipmentsPriceLineItem
   }),
 }));
 
+export const shipmentPriceChangesLog = mysqlTable('shipmentPriceChangesLog', {
+  id: bigint('id', { mode: 'number' }).primaryKey().autoincrement(),
+  companyId: varchar('companyId', { length: 256 }),
+  staffId: varchar('staffId', { length: 256 }),
+  shipmentId: int('shipmentId'),
+});
+
 export const staxCustomers = mysqlTable('staxCustomes', {
   id: bigint('id', { mode: 'number' }).primaryKey().autoincrement(),
   companyId: varchar('companyId', { length: 256 }).notNull(),
