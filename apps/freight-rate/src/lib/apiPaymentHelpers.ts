@@ -301,12 +301,11 @@ export const syncTransactionsWithTaiInvoices = async (shipmentId: number) => {
   const shipmentHavePendingTransaction = !!shipmentTransactionsNotAddedToInvoice.find(
     (transaction) => transaction?.status === StripeTransactionStatuses.Pending,
   );
-  const shipmentPaymentStatus =
-    activeExtraCharges.length > 1
-      ? shipmentPaymentStatuses.awaiting_payment
-      : shipmentHavePendingTransaction
-      ? shipmentPaymentStatuses.pending
-      : shipmentPaymentStatuses.paid;
+  const shipmentPaymentStatus = !!activeExtraCharges.length
+    ? shipmentPaymentStatuses.awaiting_payment
+    : shipmentHavePendingTransaction
+    ? shipmentPaymentStatuses.pending
+    : shipmentPaymentStatuses.paid;
 
   logger.info(
     `<syncTransactionsWithTaiInvoices> - update shipmentPaymentStatus to - ${shipmentPaymentStatus}`,
