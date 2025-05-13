@@ -177,10 +177,12 @@ export const initShipmentCreation = async (
       stackable: createShipmentBody.stackable,
       carrierSCAC: shipmentResponse.priceDetail.carrierSCAC,
       carrierName: shipmentResponse.priceDetail.carrierName,
+      // carrier rate items
       priceTotal: carrierRate.priceTotal,
       priceLineHaul: carrierRate.priceLineHaul,
       priceFuelSurcharge: carrierRate.priceFuelSurcharge,
       accessorialsSum: carrierRate.accessorialsSum,
+
       totalSell: shipmentResponse.priceDetail.priceTotal,
       paidAmount: createShipmentBody.amount,
       status: shipmentResponse.shipmentStatus,

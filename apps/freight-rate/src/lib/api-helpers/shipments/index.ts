@@ -1196,3 +1196,49 @@ export const syncShipmentPaymentLineItems = async ({
     logger.error(`<syncShipmentPaymentLineItems> error`, error);
   }
 };
+
+/**
+ * @description This function is used to update the extra charge logic for a shipment.
+ * @param shipmentBody TaiShipmentResponse
+ * @param currentShipment any
+ * @param userResponse User
+ * @returns Promise<void>
+ */
+export const createShipmentPaymentLineItems = async ({
+  shipmentId,
+  companyId,
+}: {
+  shipmentId: number;
+  companyId: number;
+}) => {
+  try {
+    const { getTaiShipmentPricingDetails } = taiApiHelpers();
+    const pricingDetails = await getTaiShipmentPricingDetails(shipmentId);
+
+    if (!pricingDetails) {
+      logger.error(
+        `<syncShipmentPaymentLineItems> no pricing details found for shipment ID ${shipmentId}`,
+      );
+      return;
+    }
+
+    const lineItems = pricingDetails.vendors.reduce(
+      (acc: any, item: TaiShipmentPricingDetailsVendor) => {
+        const vendorLineItems = item.charges.map((lineItem) => ({
+          description: lineItem?.accessorialName ?? lineItem?.chargeType,
+          amount: lineItem.sell,
+          shipmentId,
+          companyId,
+        }));
+
+        acc.push(...vendorLineItems);
+        return acc;
+      },
+      [],
+    );
+
+    await db.insert(shipmentsPriceLineItems).values(lineItems);
+  } catch (error) {
+    logger.error(`<createShipmentPaymentLineItems> error`, error);
+  }
+};
