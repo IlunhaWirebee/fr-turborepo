@@ -12,6 +12,7 @@ import {
   shipmentsPriceLineItems,
   ShipmentTransaction,
   shipmentTransactions,
+  User,
 } from '@/server/db/schema';
 import { and, eq, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
 import { TaiShipmentResponse } from '@/@types/TAI';
@@ -53,7 +54,6 @@ import {
   deleteFRTransaction,
   unassignTransactionFromInvoiceById,
 } from '@/lib/api-helpers/shipmentTransactions';
-import { authHelpers } from '@/lib/authHelpers';
 import { cleanAndLimitTransactionId, roundToTwoDigitsAfterComma } from '@/lib/helpers';
 import { logger } from '@/lib/services/logsApiProvider';
 import { sendEmailHelpers } from '@/lib/sendEmail/sendEmailHelpers';
@@ -116,80 +116,85 @@ export const initExtraChargeLogic = async (
   activeExtraChargesSum?: number,
   invoiceId?: number,
 ): Promise<void> => {
-  const { getAuth0Token, getUserByStaffId } = authHelpers();
-  const additionalCharge = getAdditionalChargeSum(
-    shipmentBody.totalSell,
-    currentShipmentPaidAmount,
-    activeExtraChargesSum,
-  );
+  try {
+    const additionalCharge = getAdditionalChargeSum(
+      shipmentBody.totalSell,
+      currentShipmentPaidAmount,
+      activeExtraChargesSum,
+    );
 
-  const taiShipmentStatus = shipmentBody.status;
-  const { shipmentId } = shipmentBody;
+    const taiShipmentStatus = shipmentBody.status;
+    const { shipmentId } = shipmentBody;
 
-  logger.info(`<initExtraChargeLogic> ${shipmentId}`, {
-    currentShipmentPaidAmount,
-    activeExtraChargesSum,
-    additionalCharge,
-  });
-
-  if (additionalCharge === 0 || additionalCharge < 1) {
-    return;
-  }
-
-  const [userResponse] = await Promise.all([
-    getInternalUserByStaffId(shipmentBody.customer.staffID.toString()),
-    updateShipmentPaymentStatusByShipmentId({
-      shipmentId,
-      paymentStatus: shipmentStatuses.awaiting_payment,
-    }),
-  ]);
-
-  if (!userResponse) {
-    logger.error(`User with staffId ${shipmentBody.customer.staffID} not found`, {
-      shipmentId,
+    logger.info(`<initExtraChargeLogic> ${shipmentId}`, {
+      currentShipmentPaidAmount,
+      activeExtraChargesSum,
+      additionalCharge,
     });
-    return;
+
+    if (additionalCharge === 0 || additionalCharge < 1) {
+      return;
+    }
+
+    const [userResponse] = await Promise.all([
+      getInternalUserByStaffId(shipmentBody.customer.staffID.toString()),
+      updateShipmentPaymentStatusByShipmentId({
+        shipmentId,
+        paymentStatus: shipmentStatuses.awaiting_payment,
+      }),
+    ]);
+
+    if (!userResponse) {
+      logger.error(`User with staffId ${shipmentBody.customer.staffID} not found`, {
+        shipmentId,
+      });
+      return;
+    }
+    const { staffId, customerId, email, auth0UserId } = userResponse;
+
+    const extraChargeType = afterInvoiceStatuses.includes(taiShipmentStatus)
+      ? ShipmentExtraChargeTypes.AFTER_INVOICE
+      : ShipmentExtraChargeTypes.BEFORE_INVOICE;
+
+    const extraChargesBody = {
+      shipmentId,
+      companyId: customerId,
+      staffId,
+      auth0UserId,
+      additionalCharge: additionalCharge,
+      status: ShipmentPaymentStatuses.PENDING,
+      type: extraChargeType,
+      createdFromBackOfficeShipmentCreation: isFirstChargeFromBackOffice,
+      invoiceId,
+      createdBeforeMainPayment: currentShipmentPaidAmount === 0 ? true : false,
+    };
+
+    const insertId = await createExtraCharge(extraChargesBody);
+
+    if (currentShipmentPaidAmount === 0) {
+      return;
+    }
+    await sendEmailToCustomer(
+      shipmentBody,
+      currentShipment,
+      additionalCharge,
+      userResponse,
+      insertId,
+      extraChargeType,
+    );
+    logger.info(`Send additional charge email to customer ${email}`, {
+      shipmentId: shipmentBody.shipmentId,
+      currentShipment: currentShipment,
+      additionalCharge,
+      userResponse: userResponse,
+      insertId,
+      extraChargeType,
+    });
+  } catch (error) {
+    logger.error(`<initExtraChargeLogic> ${shipmentBody.shipmentId} error`, {
+      error: JSON.stringify(error),
+    });
   }
-  const { staffId, customerId, email, auth0UserId } = userResponse;
-
-  const extraChargeType = afterInvoiceStatuses.includes(taiShipmentStatus)
-    ? ShipmentExtraChargeTypes.AFTER_INVOICE
-    : ShipmentExtraChargeTypes.BEFORE_INVOICE;
-
-  const extraChargesBody = {
-    shipmentId,
-    companyId: customerId,
-    staffId,
-    auth0UserId,
-    additionalCharge: additionalCharge,
-    status: ShipmentPaymentStatuses.PENDING,
-    type: extraChargeType,
-    createdFromBackOfficeShipmentCreation: isFirstChargeFromBackOffice,
-    invoiceId,
-    createdBeforeMainPayment: currentShipmentPaidAmount === 0 ? true : false,
-  };
-
-  const insertId = await createExtraCharge(extraChargesBody);
-
-  if (currentShipmentPaidAmount === 0) {
-    return;
-  }
-  await sendEmailToCustomer(
-    shipmentBody,
-    currentShipment,
-    additionalCharge,
-    userResponse,
-    insertId,
-    extraChargeType,
-  );
-  logger.info(`Send additional charge email to customer ${email}`, {
-    shipmentId: shipmentBody.shipmentId,
-    currentShipment: currentShipment,
-    additionalCharge,
-    userResponse: userResponse[0],
-    insertId,
-    extraChargeType,
-  });
 };
 
 /**
@@ -229,15 +234,15 @@ const sendEmailToCustomer = async (
   shipmentBody: TaiShipmentResponse,
   currentShipment: any,
   additionalCharge: number,
-  userResponse: any,
+  userResponse: User,
   extraChargeId: string,
   extraChargeType: string,
 ) => {
   const { sendExtraChargeEmail } = sendEmailHelpers();
 
-  const email = userResponse[0].email;
+  const { email, firstName, lastName } = userResponse;
 
-  const customerName = `${userResponse[0].user_metadata?.firstName} ${userResponse[0].user_metadata?.lastName}`;
+  const customerName = `${firstName} ${lastName}`;
 
   const additionalChargeSum = new Intl.NumberFormat('en-US', {
     style: 'decimal',

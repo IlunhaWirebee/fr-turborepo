@@ -9,7 +9,13 @@ import {
 } from '@/lib/api-helpers/shipments';
 import { taiApiHelpers } from '@/lib/taiApiHelpers';
 import { db } from '@/server/db';
-import { extraCharges, invoices, Shipment, shipmentsPriceLineItems } from '@/server/db/schema';
+import {
+  extraCharges,
+  invoices,
+  Shipment,
+  shipmentsPriceLineItems,
+  User,
+} from '@/server/db/schema';
 import { eq } from 'drizzle-orm';
 import { logger } from '@/lib/services/logsApiProvider';
 import { initInternalShipmentUpdate } from '@/lib/api-helpers/shipments/updateShipmentTaiWebhook';
@@ -84,11 +90,11 @@ export const initExtraChargeAfterInvoiceLogic = async (
     userResponse,
     insertId,
   );
-  logger.info(`Send additional charge email to customer ${userResponse[0].email}`, {
+  logger.info(`Send additional charge email to customer ${userResponse.email}`, {
     shipmentId: invoiceBody.shipmentId,
     currentShipment: currentShipment,
     additionalCharge,
-    userResponse: userResponse[0],
+    userResponse: userResponse,
     insertId,
   });
 };
@@ -133,14 +139,14 @@ export const sendEmailToCustomer = async (
   shipmentId: number,
   currentShipment: any,
   additionalCharge: number,
-  userResponse: any,
+  userResponse: User,
   extraChargeId: string,
 ) => {
   const { sendExtraChargeEmail } = sendEmailHelpers();
 
-  const email = userResponse[0].email;
+  const { email, firstName, lastName } = userResponse;
 
-  const customerName = `${userResponse[0].user_metadata?.firstName} ${userResponse[0].user_metadata?.lastName}`;
+  const customerName = `${firstName} ${lastName}`;
 
   const additionalChargeSum = new Intl.NumberFormat('en-US', {
     style: 'decimal',

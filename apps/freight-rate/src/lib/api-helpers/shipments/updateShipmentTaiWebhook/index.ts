@@ -460,7 +460,9 @@ export const initInternalShipmentUpdate = async (shipmentBody: TaiShipmentRespon
     );
     return;
   }
-
+  logger.info(
+    `<updateShipmentWebhook> ${shipmentBody.shipmentId}:shipmentBody.totalSell ${shipmentBody.totalSell} greater than paidAmountWithActiveExtraCharges ${paidAmountWithActiveExtraCharges}`,
+  );
   if (shipmentBody.totalSell > paidAmountWithActiveExtraCharges) {
     await initExtraChargeLogic(
       shipmentBody,
