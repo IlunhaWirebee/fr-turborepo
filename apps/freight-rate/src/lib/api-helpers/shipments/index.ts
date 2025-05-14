@@ -10,6 +10,7 @@ import {
   ShipmentInsert,
   shipments,
   shipmentsPriceLineItems,
+  shipmentsPriceLineItemsChangesLog,
   ShipmentTransaction,
   shipmentTransactions,
   User,
@@ -686,7 +687,7 @@ export const deleteAllShipmentPriceLineItems = async (shipmentId: number): Promi
     return;
   }
 
-  Promise.all([
+  await Promise.all([
     db.delete(shipmentsPriceLineItems).where(eq(shipmentsPriceLineItems.shipmentId, shipmentId)),
     db.update(shipments).set({ priceLineHaul: null }).where(eq(shipments.shipmentId, shipmentId)),
   ]);
@@ -1183,6 +1184,10 @@ export const syncShipmentPaymentLineItems = async ({
           amount: lineItem.sell,
           shipmentId,
           companyId,
+          chargeType: lineItem?.chargeType,
+          accessorialName: lineItem?.accessorialName,
+          accessorialType: lineItem?.accessorialType,
+          accessorialId: lineItem?.accessorialId,
         }));
 
         acc.push(...vendorLineItems);
@@ -1207,9 +1212,11 @@ export const syncShipmentPaymentLineItems = async ({
 export const createShipmentPaymentLineItems = async ({
   shipmentId,
   companyId,
+  isShipmentCreation,
 }: {
   shipmentId: number;
   companyId: number;
+  isShipmentCreation: boolean;
 }) => {
   try {
     const { getTaiShipmentPricingDetails } = taiApiHelpers();
@@ -1229,6 +1236,10 @@ export const createShipmentPaymentLineItems = async ({
           amount: lineItem.sell,
           shipmentId,
           companyId,
+          chargeType: lineItem?.chargeType,
+          accessorialName: lineItem?.accessorialName,
+          accessorialType: lineItem?.accessorialType,
+          accessorialId: lineItem?.accessorialId,
         }));
 
         acc.push(...vendorLineItems);
@@ -1238,6 +1249,15 @@ export const createShipmentPaymentLineItems = async ({
     );
 
     await db.insert(shipmentsPriceLineItems).values(lineItems);
+
+    if (isShipmentCreation) {
+      await db.insert(shipmentsPriceLineItemsChangesLog).values(
+        lineItems.map((lineItem) => ({
+          versionId: 1,
+          ...lineItem,
+        })),
+      );
+    }
   } catch (error) {
     logger.error(`<createShipmentPaymentLineItems> error`, error);
   }

@@ -424,6 +424,10 @@ export const shipmentsPriceLineItems = mysqlTable(
     invoiceLineItemId: int('invoiceLineItemId'),
     description: varchar('description', { length: 256 }),
     amount: double('amount'),
+    chargeType: varchar('chargeType', { length: 256 }),
+    accessorialType: varchar('accessorialType', { length: 256 }),
+    accessorialId: int('accessorialId'),
+    accessorialName: varchar('accessorialName', { length: 256 }),
     createdAt: timestamp('created_at')
       .default(sql`CURRENT_TIMESTAMP`)
       .notNull(),
@@ -444,12 +448,43 @@ export const shipmentsPriceLineItemsRelations = relations(shipmentsPriceLineItem
   }),
 }));
 
-export const shipmentPriceChangesLog = mysqlTable('shipmentPriceChangesLog', {
-  id: bigint('id', { mode: 'number' }).primaryKey().autoincrement(),
-  companyId: varchar('companyId', { length: 256 }),
-  staffId: varchar('staffId', { length: 256 }),
-  shipmentId: int('shipmentId'),
-});
+export const shipmentsPriceLineItemsChangesLog = mysqlTable(
+  'shipmentsPriceLineItemsChangesLog',
+  {
+    id: bigint('id', { mode: 'number' }).primaryKey().autoincrement(),
+    versionId: int('versionId').notNull().default(1),
+    companyId: int('companyId'),
+    shipmentId: int('shipmentId'),
+    invoiceLineItemId: int('invoiceLineItemId'),
+    description: varchar('description', { length: 256 }),
+    amount: double('amount'),
+    chargeType: varchar('chargeType', { length: 256 }),
+    accessorialType: varchar('accessorialType', { length: 256 }),
+    accessorialId: int('accessorialId'),
+    accessorialName: varchar('accessorialName', { length: 256 }),
+    createdAt: timestamp('created_at')
+      .default(sql`CURRENT_TIMESTAMP`)
+      .notNull(),
+    updatedAt: timestamp('updatedAt').onUpdateNow(),
+  },
+  (shipmentsPriceLineItems) => ({
+    companyIdIndex: index('companyId_idx').on(shipmentsPriceLineItems.companyId),
+    shipmentIdIndex: index('shipmentId_idx').on(shipmentsPriceLineItems.shipmentId),
+    invoiceLineItemIdIndex: index('invoiceLineItemId_idx').on(
+      shipmentsPriceLineItems.invoiceLineItemId,
+    ),
+  }),
+);
+
+export const shipmentsPriceLineItemsChangesLogRelations = relations(
+  shipmentsPriceLineItemsChangesLog,
+  ({ one }) => ({
+    shipmentsPriceLineItems: one(shipments, {
+      fields: [shipmentsPriceLineItemsChangesLog.shipmentId],
+      references: [shipments.shipmentId],
+    }),
+  }),
+);
 
 export const staxCustomers = mysqlTable('staxCustomes', {
   id: bigint('id', { mode: 'number' }).primaryKey().autoincrement(),
