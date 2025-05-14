@@ -18,7 +18,6 @@ import {
   initExtraChargeAfterInvoiceLogic,
   saveInvoice,
   setInvoiceAsFullyPaid,
-  syncShipmentPaymentLineItemsFromInvoicesByShipmentId,
   updateInternalShipment,
 } from '@/lib/api-helpers/invoices/invoiceWebhook';
 import {
@@ -104,11 +103,6 @@ export const initInvoiceCreationLogic = async (invoiceBody: TaiInvoice): Promise
     await updateInternalShipment(invoiceBody.shipmentId, invoiceBody.invoiceId);
 
     await saveInvoice(invoiceBody);
-
-    syncShipmentPaymentLineItemsFromInvoicesByShipmentId(
-      invoiceBody.shipmentId,
-      invoiceBody.payerOrganization.organizationId,
-    );
 
     await runInvoicesAndPaymentsSync(invoiceBody.shipmentId, true);
 

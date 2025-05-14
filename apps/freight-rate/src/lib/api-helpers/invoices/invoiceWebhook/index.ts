@@ -3,19 +3,10 @@ import { ShipmentExtraChargeTypes, ShipmentPaymentStatuses, TaiInvoice } from '@
 import { shipmentStatuses } from '@/components/Dashboard/Shipments/ShipmentsStatus';
 import { roundToTwoDigitsAfterComma } from '@/lib/helpers';
 import { sendEmailHelpers } from '@/lib/sendEmail/sendEmailHelpers';
-import {
-  deleteAllShipmentPriceLineItems,
-  updateShipmentPaymentStatusByShipmentId,
-} from '@/lib/api-helpers/shipments';
+import { updateShipmentPaymentStatusByShipmentId } from '@/lib/api-helpers/shipments';
 import { taiApiHelpers } from '@/lib/taiApiHelpers';
 import { db } from '@/server/db';
-import {
-  extraCharges,
-  invoices,
-  Shipment,
-  shipmentsPriceLineItems,
-  User,
-} from '@/server/db/schema';
+import { extraCharges, invoices, Shipment, User } from '@/server/db/schema';
 import { eq } from 'drizzle-orm';
 import { logger } from '@/lib/services/logsApiProvider';
 import { initInternalShipmentUpdate } from '@/lib/api-helpers/shipments/updateShipmentTaiWebhook';
@@ -181,95 +172,6 @@ export async function updateInternalShipment(shipmentId: number, invoiceId?: num
   const shipmentDetails = await getTaiShipment(shipmentId);
   return await initInternalShipmentUpdate({ ...shipmentDetails, invoiceId });
 }
-
-/**
- * @description This function is used to sync the shipment payment line items.
- * It will check if the shipment already exists in the database.
- * If it does, it will update the shipment. If it doesn't, it will create a new shipment.
- * @param shipmentId number
- * @param companyId number
- * @returns Promise<void>
- */
-export const syncShipmentPaymentLineItemsFromInvoicesByShipmentId = async (
-  shipmentId: number,
-  companyId: number,
-) => {
-  try {
-    const { getTaiShipmentInvoices } = taiApiHelpers();
-    await deleteAllShipmentPriceLineItems(shipmentId);
-    const taiInvoices = await getTaiShipmentInvoices(shipmentId);
-
-    const lineItems = taiInvoices
-      .map((invoice) => invoice.lineItems)
-      .reduce((acc, lineItems) => {
-        return acc.concat(lineItems);
-      }, []);
-
-    if (!lineItems.length) {
-      return;
-    }
-
-    const values = lineItems.map((item) => {
-      return {
-        companyId,
-        shipmentId,
-        invoiceLineItemId: item.invoiceLineItemId,
-        description: item.description,
-        amount: item.amount,
-      };
-    });
-
-    await db.insert(shipmentsPriceLineItems).values(values);
-  } catch (error) {
-    logger.error(`<syncShipmentPaymentLineItemsByShipmentId> ${shipmentId} error`, error);
-  }
-};
-/**
- * @description This function is used to sync the shipment payment line items.
- * @param shipmentId number
- * @param companyId number
- * @param taiInvoices TaiInvoice[]
- * @description This function is used to sync the shipment payment line items.
- * @returns Promise<void>
- */
-export const syncShipmentPaymentLineItemsWithTaiInvoices = async ({
-  shipmentId,
-  companyId,
-  taiInvoices,
-}: {
-  shipmentId: number;
-  companyId: number;
-  taiInvoices: TaiInvoice[];
-}) => {
-  try {
-    await deleteAllShipmentPriceLineItems(shipmentId);
-
-    const lineItems = taiInvoices
-      .map((invoice) => invoice.lineItems)
-      .reduce((acc, lineItems) => {
-        return acc.concat(lineItems);
-      }, []);
-
-    if (!lineItems.length) {
-      logger.info('No line items found for the shipment', { shipmentId });
-      return;
-    }
-
-    const values = lineItems.map((item) => {
-      return {
-        companyId,
-        shipmentId,
-        invoiceLineItemId: item.invoiceLineItemId,
-        description: item.description,
-        amount: item.amount,
-      };
-    });
-
-    await db.insert(shipmentsPriceLineItems).values(values);
-  } catch (error) {
-    logger.error(`<syncShipmentPaymentLineItemsWithTaiInvoices> ${shipmentId} error`, error);
-  }
-};
 
 /**
  * @description This function is used to set the invoice as fully paid.

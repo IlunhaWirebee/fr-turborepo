@@ -13,11 +13,11 @@ import {
 
 import {
   createInternalShipment,
+  createShipmentPaymentLineItems,
   CUSTOM_REFERENCE_NUMBER_3,
   getCompanyPreviousShipmentsCount,
   getShipmentByShipmentId,
   initExtraChargeLogic,
-  syncShipmentPaymentLineItems,
   updateMileageByShipmentId,
 } from '@/lib/api-helpers/shipments';
 import { User } from '@/server/db/schema';
@@ -188,7 +188,7 @@ async function createTaiShipmentInFR({
       }),
       updateShipmentDocuments(shipmentBody.shipmentId, filteredShipmentsDocuments),
       updateShipmentStops(shipmentBody.shipmentId, shipmentBody.stops),
-      syncShipmentPaymentLineItems({
+      createShipmentPaymentLineItems({
         shipmentId: shipmentBody.shipmentId,
         companyId: shipmentBody.payerOrganization.organizationId,
       }),
