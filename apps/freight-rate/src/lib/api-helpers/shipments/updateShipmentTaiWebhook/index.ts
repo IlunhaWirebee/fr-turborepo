@@ -11,7 +11,6 @@ import {
   initExtraChargeLogic,
   makeStripeRefunds,
   shipmentStatusesToChange,
-  syncShipmentPaymentLineItems,
   updateShipmentPaymentStatusByShipmentId,
 } from '@/lib/api-helpers/shipments';
 import { db } from '@/server/db';
@@ -40,6 +39,7 @@ import { updateShipmentHubspotDeal } from '@/lib/hubspotApiHelpers';
 import { updateShipmentDocuments } from '@/lib/api-helpers/shipmentDocuments';
 import { updateShipmentStops } from '@/lib/api-helpers/shipmentStops';
 import { updateItemCatalogWithShipmentBody } from '@/lib/api-helpers/itemCatalog';
+import { syncShipmentPaymentLineItems } from '@/lib/api-helpers/paymentLineItems';
 
 /**
  * If shipment amount is decreased, and there are any active extra charges - decrease them

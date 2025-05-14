@@ -13,7 +13,6 @@ import {
 
 import {
   createInternalShipment,
-  createShipmentPaymentLineItems,
   CUSTOM_REFERENCE_NUMBER_3,
   getCompanyPreviousShipmentsCount,
   getShipmentByShipmentId,
@@ -29,6 +28,7 @@ import { updateShipmentDocuments } from '@/lib/api-helpers/shipmentDocuments';
 import { updateShipmentStops } from '@/lib/api-helpers/shipmentStops';
 import { insertItemCatalogFromShipmentBody } from '@/lib/api-helpers/itemCatalog';
 import { taiApiHelpers } from '@/lib/taiApiHelpers';
+import { createShipmentPaymentLineItems } from '@/lib/api-helpers/paymentLineItems';
 
 const BACK_OFFICE_ROLE = 'backOffice';
 

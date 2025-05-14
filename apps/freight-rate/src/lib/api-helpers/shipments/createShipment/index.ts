@@ -19,11 +19,11 @@ import { insertShipmentDocuments } from '@/lib/api-helpers/shipmentDocuments';
 import { insertItemCatalogFromShipmentBody } from '@/lib/api-helpers/itemCatalog';
 import {
   createInternalShipment,
-  createShipmentPaymentLineItems,
   CUSTOM_REFERENCE_NUMBER_3,
   getCompanyPreviousShipmentsCount,
 } from '@/lib/api-helpers/shipments';
 import { updateQuoteItemById } from '@/lib/api-helpers/quoteItems';
+import { createShipmentPaymentLineItems } from '@/lib/api-helpers/paymentLineItems';
 
 export const PALLET_TYPE_NAME = 'Pallet';
 export const PALLET_TYPE_VALUE = '120';
