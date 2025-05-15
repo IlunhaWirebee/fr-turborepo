@@ -17,7 +17,6 @@ import {
   getCompanyPreviousShipmentsCount,
   getShipmentByShipmentId,
   initExtraChargeLogic,
-  syncShipmentPaymentLineItems,
   updateMileageByShipmentId,
 } from '@/lib/api-helpers/shipments';
 import { User } from '@/server/db/schema';
@@ -29,6 +28,7 @@ import { updateShipmentDocuments } from '@/lib/api-helpers/shipmentDocuments';
 import { updateShipmentStops } from '@/lib/api-helpers/shipmentStops';
 import { insertItemCatalogFromShipmentBody } from '@/lib/api-helpers/itemCatalog';
 import { taiApiHelpers } from '@/lib/taiApiHelpers';
+import { createShipmentPaymentLineItems } from '@/lib/api-helpers/paymentLineItems';
 
 const BACK_OFFICE_ROLE = 'backOffice';
 
@@ -188,7 +188,7 @@ async function createTaiShipmentInFR({
       }),
       updateShipmentDocuments(shipmentBody.shipmentId, filteredShipmentsDocuments),
       updateShipmentStops(shipmentBody.shipmentId, shipmentBody.stops),
-      syncShipmentPaymentLineItems({
+      createShipmentPaymentLineItems({
         shipmentId: shipmentBody.shipmentId,
         companyId: shipmentBody.payerOrganization.organizationId,
       }),

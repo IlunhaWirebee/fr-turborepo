@@ -9,9 +9,6 @@ import {
 } from '@/lib/api-helpers/stripe';
 import { sendEmailHelpers } from '@/lib/sendEmail/sendEmailHelpers';
 import { taiApiHelpers } from '@/lib/taiApiHelpers';
-import { db } from '@/server/db';
-import { quoteItems } from '@/server/db/schema';
-import { eq } from 'drizzle-orm';
 import { logger } from '@/lib/services/logsApiProvider';
 import Stripe from 'stripe';
 import { StripePaymentTypes } from '@/@types/Payments';
@@ -25,6 +22,8 @@ import {
   CUSTOM_REFERENCE_NUMBER_3,
   getCompanyPreviousShipmentsCount,
 } from '@/lib/api-helpers/shipments';
+import { updateQuoteItemById } from '@/lib/api-helpers/quoteItems';
+import { createShipmentPaymentLineItems } from '@/lib/api-helpers/paymentLineItems';
 
 export const PALLET_TYPE_NAME = 'Pallet';
 export const PALLET_TYPE_VALUE = '120';
@@ -177,10 +176,9 @@ export const initShipmentCreation = async (
       stackable: createShipmentBody.stackable,
       carrierSCAC: shipmentResponse.priceDetail.carrierSCAC,
       carrierName: shipmentResponse.priceDetail.carrierName,
+      // carrier rate items
       priceTotal: carrierRate.priceTotal,
-      priceLineHaul: carrierRate.priceLineHaul,
-      priceFuelSurcharge: carrierRate.priceFuelSurcharge,
-      accessorialsSum: carrierRate.accessorialsSum,
+
       totalSell: shipmentResponse.priceDetail.priceTotal,
       paidAmount: createShipmentBody.amount,
       status: shipmentResponse.shipmentStatus,
@@ -229,10 +227,16 @@ export const initShipmentCreation = async (
         auth0UserId,
       }),
       updateShipmentStops(shipmentResponse.shipmentID, createShipmentBody.stops),
-      db
-        .update(quoteItems)
-        .set({ shipmentId: shipmentResponse.shipmentID })
-        .where(eq(quoteItems.id, quoteId)),
+      createShipmentPaymentLineItems({
+        shipmentId: shipmentResponse.shipmentID,
+        companyId: parseInt(companyId),
+      }),
+      updateQuoteItemById({
+        id: quoteId,
+        body: {
+          shipmentId: shipmentResponse.shipmentID,
+        },
+      }),
     ]);
     logger.info('Shipment successfully created in freight rate', {
       shipmentId: shipmentResponse.shipmentID,

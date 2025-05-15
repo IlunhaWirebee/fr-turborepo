@@ -36,7 +36,6 @@ import {
   ShipmentPriceLineItem,
   TaiInvoice,
   TaiInvoicePaymentResponse,
-  TaiShipmentPricingDetailsVendor,
 } from '@/@types/Shipments';
 import { updateInternalShipment } from '@/lib/api-helpers/invoices/invoiceWebhook';
 import {
@@ -60,6 +59,11 @@ import { sendEmailHelpers } from '@/lib/sendEmail/sendEmailHelpers';
 import { taiApiHelpers } from '@/lib/taiApiHelpers';
 import { syncTransactionsWithTaiInvoices, updateInvoiceData } from '@/lib/apiPaymentHelpers';
 import { getInternalUserByStaffId } from '@/lib/api-helpers/users';
+import {
+  getLastShipmentPriceLineItemsHistoryDiff,
+  LastShipmentPriceLineItemsHistoryDiff,
+  syncShipmentPaymentLineItems,
+} from '@/lib/api-helpers/paymentLineItems';
 
 export const shipmentStatusesToChange = [shipmentStatuses.booked];
 export const afterInvoiceStatuses = [
@@ -136,8 +140,11 @@ export const initExtraChargeLogic = async (
       return;
     }
 
-    const [userResponse] = await Promise.all([
+    const [userResponse, lastLineItemsHistoryDiff] = await Promise.all([
       getInternalUserByStaffId(shipmentBody.customer.staffID.toString()),
+      getLastShipmentPriceLineItemsHistoryDiff({
+        shipmentId,
+      }),
       updateShipmentPaymentStatusByShipmentId({
         shipmentId,
         paymentStatus: shipmentStatuses.awaiting_payment,
@@ -181,6 +188,7 @@ export const initExtraChargeLogic = async (
       userResponse,
       insertId,
       extraChargeType,
+      lastLineItemsHistoryDiff,
     );
     logger.info(`Send additional charge email to customer ${email}`, {
       shipmentId: shipmentBody.shipmentId,
@@ -237,6 +245,7 @@ const sendEmailToCustomer = async (
   userResponse: User,
   extraChargeId: string,
   extraChargeType: string,
+  lastLineItemsHistoryDiff: LastShipmentPriceLineItemsHistoryDiff[],
 ) => {
   const { sendExtraChargeEmail } = sendEmailHelpers();
 
@@ -259,6 +268,7 @@ const sendEmailToCustomer = async (
     dropOffLocation: currentShipment.dropOffLocation,
     paymentPageLink: `${process.env.NEXT_PUBLIC_API_ENDPOINT_URL}/dashboard/all-shipments/${shipmentBody.shipmentId}?extraCharge=${extraChargeId}&type=${extraChargeType}`,
     isBeforeInvoicing: extraChargeType === 'beforeInvoice' ? true : false,
+    lastLineItemsHistoryDiff,
   };
 
   await sendExtraChargeEmail(extraChargeBody);
@@ -686,7 +696,7 @@ export const deleteAllShipmentPriceLineItems = async (shipmentId: number): Promi
     return;
   }
 
-  Promise.all([
+  await Promise.all([
     db.delete(shipmentsPriceLineItems).where(eq(shipmentsPriceLineItems.shipmentId, shipmentId)),
     db.update(shipments).set({ priceLineHaul: null }).where(eq(shipments.shipmentId, shipmentId)),
   ]);
@@ -1148,51 +1158,5 @@ export const getShipmentsListByCompanyId = async (companyId: string): Promise<Sh
     });
   } catch (error) {
     logger.error(`<getShipmentsListByCompanyId> company ID ${companyId} error`, error);
-  }
-};
-
-/**
- * @description This function is used to sync the shipment payment line items.
- * @param shipmentId number
- * @param companyId number
- * @returns Promise<void>
- */
-export const syncShipmentPaymentLineItems = async ({
-  shipmentId,
-  companyId,
-}: {
-  shipmentId: number;
-  companyId: number;
-}) => {
-  try {
-    const { getTaiShipmentPricingDetails } = taiApiHelpers();
-    await deleteAllShipmentPriceLineItems(shipmentId);
-    const pricingDetails = await getTaiShipmentPricingDetails(shipmentId);
-
-    if (!pricingDetails) {
-      logger.error(
-        `<syncShipmentPaymentLineItems> no pricing details found for shipment ID ${shipmentId}`,
-      );
-      return;
-    }
-
-    const lineItems = pricingDetails.vendors.reduce(
-      (acc: any, item: TaiShipmentPricingDetailsVendor) => {
-        const vendorLineItems = item.charges.map((lineItem) => ({
-          description: lineItem?.accessorialName ?? lineItem?.chargeType,
-          amount: lineItem.sell,
-          shipmentId,
-          companyId,
-        }));
-
-        acc.push(...vendorLineItems);
-        return acc;
-      },
-      [],
-    );
-
-    await db.insert(shipmentsPriceLineItems).values(lineItems);
-  } catch (error) {
-    logger.error(`<syncShipmentPaymentLineItems> error`, error);
   }
 };
