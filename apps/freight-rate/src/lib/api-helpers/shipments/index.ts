@@ -61,6 +61,7 @@ import { syncTransactionsWithTaiInvoices, updateInvoiceData } from '@/lib/apiPay
 import { getInternalUserByStaffId } from '@/lib/api-helpers/users';
 import {
   getLastShipmentPriceLineItemsHistoryDiff,
+  LastShipmentPriceLineItemsHistoryDiff,
   syncShipmentPaymentLineItems,
 } from '@/lib/api-helpers/paymentLineItems';
 
@@ -149,7 +150,6 @@ export const initExtraChargeLogic = async (
         paymentStatus: shipmentStatuses.awaiting_payment,
       }),
     ]);
-    logger.info('lastLineItemsHistoryDiff', lastLineItemsHistoryDiff);
 
     if (!userResponse) {
       logger.error(`User with staffId ${shipmentBody.customer.staffID} not found`, {
@@ -188,6 +188,7 @@ export const initExtraChargeLogic = async (
       userResponse,
       insertId,
       extraChargeType,
+      lastLineItemsHistoryDiff,
     );
     logger.info(`Send additional charge email to customer ${email}`, {
       shipmentId: shipmentBody.shipmentId,
@@ -244,6 +245,7 @@ const sendEmailToCustomer = async (
   userResponse: User,
   extraChargeId: string,
   extraChargeType: string,
+  lastLineItemsHistoryDiff: LastShipmentPriceLineItemsHistoryDiff[],
 ) => {
   const { sendExtraChargeEmail } = sendEmailHelpers();
 
@@ -266,6 +268,7 @@ const sendEmailToCustomer = async (
     dropOffLocation: currentShipment.dropOffLocation,
     paymentPageLink: `${process.env.NEXT_PUBLIC_API_ENDPOINT_URL}/dashboard/all-shipments/${shipmentBody.shipmentId}?extraCharge=${extraChargeId}&type=${extraChargeType}`,
     isBeforeInvoicing: extraChargeType === 'beforeInvoice' ? true : false,
+    lastLineItemsHistoryDiff,
   };
 
   await sendExtraChargeEmail(extraChargeBody);

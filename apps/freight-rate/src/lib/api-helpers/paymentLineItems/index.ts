@@ -210,7 +210,16 @@ export async function updateShipmentPriceLineItems({
     );
   }
 }
-
+export interface LastShipmentPriceLineItemsHistoryDiff {
+  invoiceLineItemId: number;
+  description: string;
+  amount: number;
+  chargeType: string;
+  accessorialName: string;
+  accessorialType: string;
+  accessorialId: number;
+  amountDiff: number;
+}
 /**
  * Get the last shipment price line items history diff.
  * @param {number} shipmentId - The ID of the shipment.
@@ -220,17 +229,7 @@ export const getLastShipmentPriceLineItemsHistoryDiff = async ({
   shipmentId,
 }: {
   shipmentId: number;
-}): Promise<
-  {
-    invoiceLineItemId: number;
-    description: string;
-    amount: number;
-    chargeType: string;
-    accessorialName: string;
-    accessorialType: string;
-    accessorialId: number;
-  }[]
-> => {
+}): Promise<LastShipmentPriceLineItemsHistoryDiff[]> => {
   try {
     const [{ maxVersion }] = await db
       .select({ maxVersion: sql`COALESCE(MAX(versionId), 0)` })
@@ -286,24 +285,51 @@ export const getLastShipmentPriceLineItemsHistoryDiff = async ({
       );
       return;
     }
-    const diff = lastVersionItems.filter(
-      (item) =>
-        !beforeLastVersionItems.some(
-          (beforeItem) =>
-            item.description === beforeItem.description &&
-            item.amount === beforeItem.amount &&
-            item.chargeType === beforeItem.chargeType &&
-            item.accessorialName === beforeItem.accessorialName &&
-            item.accessorialType === beforeItem.accessorialType &&
-            item.accessorialId === beforeItem.accessorialId,
-        ),
-    );
+    let lineItemsPriceDiff = [];
+    const diff = lastVersionItems.filter((item) => {
+      const diffRes = !beforeLastVersionItems.some(
+        (beforeItem) =>
+          item.description === beforeItem.description &&
+          item.amount === beforeItem.amount &&
+          item.chargeType === beforeItem.chargeType &&
+          item.accessorialName === beforeItem.accessorialName &&
+          item.accessorialType === beforeItem.accessorialType &&
+          item.accessorialId === beforeItem.accessorialId,
+      );
+      const itemsExisted = beforeLastVersionItems.some(
+        (beforeItem) => item.description === beforeItem.description,
+      );
+
+      if (diffRes && itemsExisted) {
+        lineItemsPriceDiff = [
+          ...lineItemsPriceDiff,
+          {
+            ...item,
+            amountDiff:
+              item.amount -
+              beforeLastVersionItems.find(
+                (beforeItem) => item.description === beforeItem.description,
+              )?.amount,
+          },
+        ];
+      }
+      if (diffRes && !itemsExisted) {
+        lineItemsPriceDiff = [
+          ...lineItemsPriceDiff,
+          {
+            ...item,
+            amountDiff: item.amount,
+          },
+        ];
+      }
+      return diffRes;
+    });
     logger.info(`<getLastShipmentPriceLineItemsHistoryDiff> ${shipmentId} - line items diff`, {
       lastVersionItems,
       beforeLastVersionItems,
       diff,
     });
-    return diff;
+    return lineItemsPriceDiff;
   } catch (error) {
     logger.error(
       `<getLastShipmentPriceLineItemsHistoryDiff> ${shipmentId} - error while getting line items`,

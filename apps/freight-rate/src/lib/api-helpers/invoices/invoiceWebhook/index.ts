@@ -11,6 +11,10 @@ import { eq } from 'drizzle-orm';
 import { logger } from '@/lib/services/logsApiProvider';
 import { initInternalShipmentUpdate } from '@/lib/api-helpers/shipments/updateShipmentTaiWebhook';
 import { getInternalUserByStaffId } from '@/lib/api-helpers/users';
+import {
+  getLastShipmentPriceLineItemsHistoryDiff,
+  LastShipmentPriceLineItemsHistoryDiff,
+} from '@/lib/api-helpers/paymentLineItems';
 
 /**
  *
@@ -42,8 +46,11 @@ export const initExtraChargeAfterInvoiceLogic = async (
 
   const { shipmentId, staffId } = currentShipment;
 
-  const [userResponse] = await Promise.all([
+  const [userResponse, lastLineItemsHistoryDiff] = await Promise.all([
     getInternalUserByStaffId(staffId),
+    getLastShipmentPriceLineItemsHistoryDiff({
+      shipmentId,
+    }),
     updateShipmentPaymentStatusByShipmentId({
       shipmentId,
       paymentStatus: shipmentStatuses.awaiting_payment,
@@ -80,6 +87,7 @@ export const initExtraChargeAfterInvoiceLogic = async (
     additionalCharge,
     userResponse,
     insertId,
+    lastLineItemsHistoryDiff,
   );
   logger.info(`Send additional charge email to customer ${userResponse.email}`, {
     shipmentId: invoiceBody.shipmentId,
@@ -124,6 +132,7 @@ export const saveInvoice = async (invoiceResponse: TaiInvoice) => {
  * @param additionalCharge number
  * @param userResponse any
  * @param extraChargeId string
+ * @param lastLineItemsHistoryDiff LastShipmentPriceLineItemsHistoryDiff[]
  * @returns Promise<void>
  */
 export const sendEmailToCustomer = async (
@@ -132,6 +141,7 @@ export const sendEmailToCustomer = async (
   additionalCharge: number,
   userResponse: User,
   extraChargeId: string,
+  lastLineItemsHistoryDiff: LastShipmentPriceLineItemsHistoryDiff[],
 ) => {
   const { sendExtraChargeEmail } = sendEmailHelpers();
 
@@ -154,6 +164,7 @@ export const sendEmailToCustomer = async (
     dropOffLocation: currentShipment.dropOffLocation,
     paymentPageLink: `${process.env.NEXT_PUBLIC_API_ENDPOINT_URL}/dashboard/all-shipments/${shipmentId}?extraCharge=${extraChargeId}&type=afterInvoice`,
     isBeforeInvoicing: false,
+    lastLineItemsHistoryDiff,
   };
 
   await sendExtraChargeEmail(extraChargeBody);
