@@ -9,7 +9,7 @@ import { HeadingH4 } from '@/components/Typography/HeadingH4';
 import { Button } from '@/components/Shared/Button';
 import { SelectPaymentMethod } from '@/components/Dashboard/Payments/SelectPaymentMethod';
 import { userState } from '@/states/user';
-import { useRecoilValue } from 'recoil';
+import { useRecoilValue, useSetRecoilState } from 'recoil';
 import { PaymentsListEmptyState } from '@/components/Dashboard/Payments/PaymentsListEmptyState';
 import { PaymentsListSkeleton } from '@/components/Dashboard/Payments/PaymentsListSkeleton';
 import { cn } from '@/lib/utils';
@@ -27,6 +27,7 @@ import {
   choosePaymentMethod,
   useExtraChargeModal,
 } from '@/features/Dashboard/ShipmentDetailsFeature/ShipmentPayments/ExtraChargeModal/useExtraChargeModal';
+import { payAdditionalChargeButtonState } from '@/states/shipment';
 
 export const ExtraChargeModal = ({
   modalState,
@@ -37,7 +38,6 @@ export const ExtraChargeModal = ({
   taiShipmentStatus,
   allChargesAmount,
   shipmentCustomerId,
-  setIsTransactionProcessing,
   disclaimerId,
 }) => {
   const { getAllCustomerPaymentMethods } = usePayments();
@@ -52,7 +52,7 @@ export const ExtraChargeModal = ({
     modalTab,
     setModalTab,
     router,
-  } = useExtraChargeModal({ setIsTransactionProcessing, setModalState });
+  } = useExtraChargeModal({ setModalState });
 
   return (
     <>
@@ -79,7 +79,6 @@ export const ExtraChargeModal = ({
             defaultPaymentMethod={defaultPaymentMethod}
             paymentMethods={paymentMethods}
             stripeCustomerId={stripeCustomerId}
-            setIsTransactionProcessing={setIsTransactionProcessing}
             disclaimerId={disclaimerId}
           >
             <SelectPaymentMethodBody
@@ -158,12 +157,12 @@ const SelectExistingPaymentMethod = ({
   stripeCustomerId,
   paymentMethods,
   defaultPaymentMethod,
-  setIsTransactionProcessing,
   disclaimerId,
   children,
 }) => {
-  const { extraChargePaid } = useExtraChargePayment({ setIsTransactionProcessing });
+  const { extraChargePaid } = useExtraChargePayment();
   const { createPaymentIntent } = usePayments();
+  const setButtonState = useSetRecoilState(payAdditionalChargeButtonState);
 
   const isFirstShipmentPayment = paidAmount === 0;
 
@@ -184,6 +183,7 @@ const SelectExistingPaymentMethod = ({
           if (!window.Stripe) {
             return;
           }
+          setButtonState({ isLoading: true });
 
           const stripePaymentMethodType = getStripePaymentMethodType(
             values['paymentMethod'],
@@ -229,11 +229,11 @@ const SelectExistingPaymentMethod = ({
             disclaimerId,
           };
 
-          extraChargePaid(extraChargePaidWithStripeBody);
+          await extraChargePaid(extraChargePaidWithStripeBody);
           closeModal();
-          setIsTransactionProcessing(true);
         } catch (error: AxiosError | any) {
           logErrorToMyService('Error from Extra Charge Modal', { error: JSON.stringify(error) });
+          setButtonState({ isLoading: false });
 
           if (error?.response?.data.error === 'StripeCardError') {
             setFieldError(

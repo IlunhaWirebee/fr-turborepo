@@ -6,7 +6,7 @@ import { useRouter } from 'next/router';
 export const choosePaymentMethod = 'choosePaymentMethod';
 export const addNewPaymentMethod = 'addNewPaymentMethod';
 
-export const useExtraChargeModal = ({ setIsTransactionProcessing, setModalState }) => {
+export const useExtraChargeModal = ({ setModalState }) => {
   const router = useRouter();
 
   const [modalTab, setModalTab] = useState(choosePaymentMethod);
@@ -20,18 +20,11 @@ export const useExtraChargeModal = ({ setIsTransactionProcessing, setModalState 
   }, [setModalState, removeQueryParametersWithoutScroll]);
 
   const mainModalOnClose = useCallback(() => {
-    setIsTransactionProcessing(false);
     refreshPaymentMethods();
     setModalTab(choosePaymentMethod);
     setModalState(false);
     removeQueryParametersWithoutScroll(router, ['extraCharge', 'type']);
-  }, [
-    setModalTab,
-    setModalState,
-    removeQueryParametersWithoutScroll,
-    refreshPaymentMethods,
-    setIsTransactionProcessing,
-  ]);
+  }, [setModalTab, setModalState, removeQueryParametersWithoutScroll, refreshPaymentMethods]);
 
   return {
     mainModalOnClose,
