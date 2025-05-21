@@ -1,4 +1,5 @@
 import { TaiShipmentPricingDetails, TaiShipmentPricingDetailsVendor } from '@/@types/Shipments';
+import { roundToTwoDigitsAfterComma } from '@/lib/helpers';
 import { logger } from '@/lib/services/logsApiProvider';
 import { taiApiHelpers } from '@/lib/taiApiHelpers';
 import { db } from '@/server/db';
@@ -305,11 +306,12 @@ export const getLastShipmentPriceLineItemsHistoryDiff = async ({
           ...lineItemsPriceDiff,
           {
             ...item,
-            amountDiff:
+            amountDiff: roundToTwoDigitsAfterComma(
               item.amount -
-              beforeLastVersionItems.find(
-                (beforeItem) => item.description === beforeItem.description,
-              )?.amount,
+                beforeLastVersionItems.find(
+                  (beforeItem) => item.description === beforeItem.description,
+                )?.amount,
+            ),
           },
         ];
       }
