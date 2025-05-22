@@ -293,7 +293,7 @@ export const taiApiHelpers = () => {
         `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Shipping/v2/Shipments/${shipmentId}`,
         {
           headers: {
-            'x-api-key': process.env.NEXT_PRIVATE_AUTH_TAI_API_KEY,
+            'x-api-key': process.env.NEXT_PRIVATE_AUTH_TAI_SOTERIA_API_KEY,
           },
         },
       );
