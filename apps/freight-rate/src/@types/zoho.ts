@@ -19,6 +19,7 @@ export interface ZohoContact {
   Email: string;
   Fax?: string;
   TAI_Sync_message?: string;
+  TAI_Customer_Id?: string;
   TAI?: string;
   Record_Origin: string;
   Owner?: string;
