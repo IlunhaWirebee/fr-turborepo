@@ -58,6 +58,7 @@ export const createZohoAccountsOnLogin = async ({ auth0UserId }: { auth0UserId: 
       values: {
         TAI: ZohoTAIEnum.Synced,
         TAI_Sync_message: 'Successful',
+        TAI_Customer_Id: user?.customerId,
       },
     });
     logger.info(
@@ -96,6 +97,7 @@ export const createZohoAccountsOnLogin = async ({ auth0UserId }: { auth0UserId: 
       Account_Name: zohoAccount.Account_Name,
       TAI: ZohoTAIEnum.Synced,
       TAI_Sync_message: 'Successful',
+      TAI_Customer_Id: user?.customerId,
       Record_Origin: 'Sign in',
     });
     await updateUserByAuth0Id({
@@ -140,6 +142,7 @@ export const createZohoAccountsOnLogin = async ({ auth0UserId }: { auth0UserId: 
       values: {
         TAI: ZohoTAIEnum.Synced,
         TAI_Sync_message: 'Successful',
+        TAI_Customer_Id: user?.customerId,
       },
     }),
     updateUserByAuth0Id({

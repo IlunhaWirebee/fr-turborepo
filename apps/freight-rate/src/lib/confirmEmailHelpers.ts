@@ -291,6 +291,7 @@ export const confirmEmailHelpers = () => {
       properties: {
         tai: HubspotPropertyValueEnum.Synced,
         tai_sync_message: 'Successful',
+        tai_customer_id: taiCompanyStaffResponse.companyId.toString(),
       },
       hubspotClient,
     });
@@ -301,6 +302,7 @@ export const confirmEmailHelpers = () => {
         values: {
           TAI: ZohoTAIEnum.Synced,
           TAI_Sync_message: 'Successful',
+          TAI_Customer_Id: taiCompanyStaffResponse.companyId.toString(),
         },
       });
     }
