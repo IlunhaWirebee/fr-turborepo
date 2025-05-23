@@ -251,6 +251,7 @@ export const PlacesAutocomplete = ({
               const firstItemText = `${hiddenPredictionsFirstItemAddress.city}, ${hiddenPredictionsFirstItemAddress.stateCode}, ${hiddenPredictionsFirstItemAddress.postalCode}`;
 
               if (firstItemText.trim() === values[name].trim()) {
+                selectPrediction(hiddenPredictions[0]);
                 return;
               }
 

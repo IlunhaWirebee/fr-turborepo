@@ -39,7 +39,6 @@ export default function GetAQuoteFeature({ query }) {
   const { defaultUnits } = useRecoilValue(unitsState);
   const initialDataLoading = user && query?.quoteId;
   const [isDataLoading, setIsDataLoading] = useState(initialDataLoading);
-
   const [currentTabStep, setCurrentTabStep] = useState(1);
   const [quotes, setQuotes] = useState<ShippingQuote[]>();
   const [quotesEmptyState, setQuotesEmptyState] = useState<boolean>(false);
@@ -48,6 +47,7 @@ export default function GetAQuoteFeature({ query }) {
     state: false,
     type: '',
   });
+
   const [validationSchema, setValidationSchema] = useState<Yup.ObjectSchema<{}> | undefined>(
     Yup.object({
       shipmentType: Yup.string().required('Required'),
@@ -195,6 +195,8 @@ export default function GetAQuoteFeature({ query }) {
                         submitForm,
                       );
                       useGetLineItemFromUrl(query, values, setValues);
+                      console.log('values', values);
+                      console.log('errors', errors);
 
                       return (
                         <>

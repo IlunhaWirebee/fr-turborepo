@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { PlacesAutocomplete } from '@/components/PlacesAutocomplete';
 import { GoogleMap, Marker } from '@react-google-maps/api';
+import { useFormikContext } from 'formik';
 
 export const LocationMap = ({ name, label, onChange, initialValues }) => {
+  const { setFieldValue } = useFormikContext();
   const [selected, setSelected] = useState<{ lat: number; lng: number } | null>(
     initialValues
       ? {
@@ -14,7 +16,7 @@ export const LocationMap = ({ name, label, onChange, initialValues }) => {
 
   useEffect(() => {
     initialValues &&
-      onChange(`${name}Positions`, { lat: initialValues.lat, lng: initialValues.lng });
+      setFieldValue(`${name}Positions`, { lat: initialValues.lat, lng: initialValues.lng });
   }, []);
 
   const defaultMapOptions = {
@@ -27,15 +29,18 @@ export const LocationMap = ({ name, label, onChange, initialValues }) => {
       <div className="block">
         <div>
           <PlacesAutocomplete
-            setSelected={(data: any) => {
+            setSelected={async (data: any) => {
               const { zipString, zipCode, lat, lng, city, state } = data;
               if (lat && lng) {
                 setSelected({ lat: parseFloat(lat), lng: parseFloat(lng) });
               }
-              onChange(name, zipString);
-              onChange(`${name}Zip`, zipCode);
-              onChange(`${name}City`, city);
-              onChange(`${name}State`, state);
+
+              await Promise.all([
+                setFieldValue(name, zipString),
+                setFieldValue(`${name}Zip`, zipCode),
+                setFieldValue(`${name}City`, city),
+                setFieldValue(`${name}State`, state),
+              ]);
             }}
             onClear={() => setSelected(null)}
             label={label}
