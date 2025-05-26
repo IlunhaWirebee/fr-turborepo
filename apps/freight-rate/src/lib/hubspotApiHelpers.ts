@@ -177,6 +177,19 @@ export async function updateHubspotContactAction({
     properties,
   });
 }
+export async function updateHubspotCompanyAction({
+  companyId,
+  properties,
+  hubspotClient,
+}: {
+  companyId: string;
+  properties: Record<string, string>;
+  hubspotClient: HubspotClient;
+}): Promise<void> {
+  await hubspotClient.crm.companies.basicApi.update(companyId, {
+    properties,
+  });
+}
 
 export async function createHubspotCompanyForContact({
   contactId,
