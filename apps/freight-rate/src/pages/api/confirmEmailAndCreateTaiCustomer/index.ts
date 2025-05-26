@@ -138,7 +138,12 @@ export default async (request: NextApiRequest, response: NextApiResponse<any>) =
       ...(user_metadata.affiliateId && { affiliate: user_metadata.affiliateId }),
     };
 
-    logger.info('createAccountsInTai', { createTaiAccountsBody });
+    logger.info('createAccountsInTai', {
+      createTaiAccountsBody: {
+        ...createTaiAccountsBody,
+        password: '********',
+      },
+    });
 
     const taiAccountIds = await createAccountsInTai({
       ...createTaiAccountsBody,
