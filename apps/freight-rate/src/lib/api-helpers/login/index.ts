@@ -6,6 +6,7 @@ import {
   createZohoContact,
   getZohoAccountByAccountName,
   getZohoContactByEmail,
+  updateZohoAccount,
   updateZohoContact,
 } from '@/lib/api-helpers/zoho/helpers';
 
@@ -53,14 +54,22 @@ export const createZohoAccountsOnLogin = async ({ auth0UserId }: { auth0UserId: 
         zohoEnrichedFrom: ZohoEnrichedFrom.Login,
       },
     });
-    await updateZohoContact({
-      contactId: zohoContact.id,
-      values: {
-        TAI: ZohoTAIEnum.Synced,
-        TAI_Sync_message: 'Successful',
-        TAI_Customer_Id: user?.customerId,
-      },
-    });
+    await Promise.all([
+      updateZohoContact({
+        contactId: zohoContact.id,
+        values: {
+          TAI: ZohoTAIEnum.Synced,
+          TAI_Sync_message: 'Successful',
+          TAI_Staff_Id: parseInt(user?.staffId),
+        },
+      }),
+      updateZohoAccount({
+        accountId: zohoAccount,
+        values: {
+          TAI_Customer_Id: parseInt(user?.customerId),
+        },
+      }),
+    ]);
     logger.info(
       `<createZohoAccountsOnLogin> Updated user with Zoho account and contact ids for email - ${user.email}`,
       {
@@ -97,7 +106,7 @@ export const createZohoAccountsOnLogin = async ({ auth0UserId }: { auth0UserId: 
       Account_Name: zohoAccount.Account_Name,
       TAI: ZohoTAIEnum.Synced,
       TAI_Sync_message: 'Successful',
-      TAI_Customer_Id: user?.customerId,
+      TAI_Staff_Id: parseInt(user?.staffId),
       Record_Origin: 'Sign in',
     });
     await updateUserByAuth0Id({
@@ -142,7 +151,13 @@ export const createZohoAccountsOnLogin = async ({ auth0UserId }: { auth0UserId: 
       values: {
         TAI: ZohoTAIEnum.Synced,
         TAI_Sync_message: 'Successful',
-        TAI_Customer_Id: user?.customerId,
+        TAI_Staff_Id: parseInt(user?.staffId),
+      },
+    }),
+    updateZohoAccount({
+      accountId: zohoIds.zohoAccountId,
+      values: {
+        TAI_Customer_Id: parseInt(user?.customerId),
       },
     }),
     updateUserByAuth0Id({
