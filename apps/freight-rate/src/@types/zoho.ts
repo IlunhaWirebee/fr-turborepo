@@ -9,6 +9,7 @@ export interface ZohoAccount {
   Phone: string;
   Email: string;
   Fax?: string;
+  TAI_Customer_Id?: number;
 }
 export interface ZohoContact {
   id?: string;
@@ -19,6 +20,7 @@ export interface ZohoContact {
   Email: string;
   Fax?: string;
   TAI_Sync_message?: string;
+  TAI_Staff_Id?: number;
   TAI?: string;
   Record_Origin: string;
   Owner?: string;

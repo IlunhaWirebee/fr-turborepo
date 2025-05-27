@@ -104,7 +104,9 @@ const sendStaffEmailVerification = async ({
     const publicKey = fromBase64(process.env.NEXT_PRIVATE_ENCRYPTING_PUBLIC_KEY || '');
     const lifetimeToken = crypto.randomBytes(16).toString('hex');
 
-    const stringToEncrypt = `email=${email}&lifetimeToken=${lifetimeToken}&auth0UserId=${auth0UserId}&staffId=${staffId}&password=${password}`;
+    const preparedEmail = email.toLowerCase();
+
+    const stringToEncrypt = `email=${preparedEmail}&lifetimeToken=${lifetimeToken}&auth0UserId=${auth0UserId}&staffId=${staffId}&password=${password}`;
 
     const hashedData = encryptString(stringToEncrypt, publicKey);
 
@@ -113,10 +115,10 @@ const sendStaffEmailVerification = async ({
       process.env.NEXT_PUBLIC_API_ENDPOINT_URL
     }/staff/email-confirmed?token=${encodeURIComponent(hashedData)}`;
 
-    await saveLifetimeToken(email, lifetimeToken, signUpStaffEmailToken);
+    await saveLifetimeToken(preparedEmail, lifetimeToken, signUpStaffEmailToken);
 
     // send template to client with sendgrid
-    await sendStaffEmailVerification(email, successfulPageUrl, password, companyName);
+    await sendStaffEmailVerification(preparedEmail, successfulPageUrl, password, companyName);
 
     return;
   } catch (error: any) {

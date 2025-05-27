@@ -3,6 +3,7 @@ import { StripePaymentTypes } from '@/@types/Payments';
 import { fetcher } from '@/lib/fetcher';
 import { ApiService } from '@/lib/services';
 import { alertState } from '@/states';
+import { payAdditionalChargeButtonState } from '@/states/shipment';
 import { userState } from '@/states/user';
 import { useState } from 'react';
 import { useRecoilState, useSetRecoilState } from 'recoil';
@@ -192,31 +193,34 @@ export const useRefreshPaymentMethods = () => {
   };
   return { refreshPaymentMethods };
 };
-export const useExtraChargePayment = ({ setIsTransactionProcessing }) => {
+export const useExtraChargePayment = () => {
   const { cache } = useSWRConfig();
   const setAlertState = useSetRecoilState(alertState);
+  const setButtonState = useSetRecoilState(payAdditionalChargeButtonState);
 
   const extraChargePaid = async (body: ExtraChargePaidBody) => {
-    ApiService.post('/api/v2/post/payments/extraChargePaid', body)
-      .then(() => {
-        cache.delete(`/api/v2/get/getAllShipmentDetails/${body.shipmentId}`);
-        cache.delete(`/api/v2/get/getShipmentPaymentsDetails/${body.shipmentId}`);
-        cache.delete(`/api/v2/get/getShipmentActivityLogs/${body.shipmentId}`);
+    try {
+      setButtonState({ isLoading: true });
+      await ApiService.post('/api/v2/post/payments/extraChargePaid', body);
 
-        mutate(`/api/v2/get/getAllShipmentDetails/${body.shipmentId}`);
-        mutate(`/api/v2/get/getShipmentPaymentsDetails/${body.shipmentId}`);
-        mutate(`/api/v2/get/getShipmentActivityLogs/${body.shipmentId}`);
-      })
-      .catch((error) => {
-        console.error('error', error);
-        setAlertState({
-          show: true,
-          text: 'An error occurred while updating shipment.',
-        });
-      })
-      .finally(() => {
-        setIsTransactionProcessing(false);
+      cache.delete(`/api/v2/get/getAllShipmentDetails/${body.shipmentId}`);
+      cache.delete(`/api/v2/get/getShipmentPaymentsDetails/${body.shipmentId}`);
+      cache.delete(`/api/v2/get/getShipmentActivityLogs/${body.shipmentId}`);
+
+      await Promise.all([
+        mutate(`/api/v2/get/getAllShipmentDetails/${body.shipmentId}`),
+        mutate(`/api/v2/get/getShipmentPaymentsDetails/${body.shipmentId}`),
+        mutate(`/api/v2/get/getShipmentActivityLogs/${body.shipmentId}`),
+      ]);
+      setButtonState({ isLoading: false });
+    } catch (error) {
+      console.error('error', error);
+      setAlertState({
+        show: true,
+        text: 'An error occurred while updating shipment.',
       });
+      setButtonState({ isLoading: false });
+    }
   };
 
   return { extraChargePaid };
