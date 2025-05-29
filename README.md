@@ -67,3 +67,9 @@ To develop an apps, run the following command:
 ```
 turbo run dev --filter=freight-rate
 ```
+
+### Infra Preview
+
+```bash
+turbo run infra:preview
+```
