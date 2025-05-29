@@ -1,9 +1,8 @@
 import { Auth0_TokenUserData } from '@/@types/main';
-import { apiHelpers } from '@/lib/apiHelpers';
-import { db } from '@/server/db';
-import { itemCatalog } from '@/server/db/schema';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
+import { authHelpers } from '@/lib/authHelpers';
+import { insertItemCatalog } from '@/lib/api-helpers/itemCatalog';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   if (req.method !== 'POST') {
@@ -40,7 +39,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       return res.status(400).json({ error: 'Invalid request', success: false });
     }
 
-    const { authMiddleware } = apiHelpers();
+    const { authMiddleware } = authHelpers();
 
     const userData: Auth0_TokenUserData = await authMiddleware(req, res);
 
@@ -66,7 +65,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       packingGroup,
     };
 
-    await db.insert(itemCatalog).values(body);
+    await insertItemCatalog(body);
 
     return res.status(200).json({
       success: true,

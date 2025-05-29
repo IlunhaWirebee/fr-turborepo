@@ -1,7 +1,6 @@
 import { serverErrorsConstants } from '@/constants/server';
-import { apiHelpers } from '@/lib/apiHelpers';
 import { authHelpers } from '@/lib/authHelpers';
-import axios, { AxiosError } from 'axios';
+import { AxiosError } from 'axios';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
 
@@ -11,20 +10,10 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   }
 
   try {
-    const { authMiddleware } = apiHelpers();
-    const { getAuth0Token, resetPassword } = authHelpers();
+    const { getAuth0Token, resetPassword, authMiddleware } = authHelpers();
     const { currentPassword, newPassword } = req.body;
 
     const userDataFromToken: any = await authMiddleware(req, res);
-
-    await axios.post(`https://${process.env.NEXT_PUBLIC_AUTH_DOMAIN}/oauth/token`, {
-      username: userDataFromToken.email,
-      password: currentPassword,
-      grant_type: 'password',
-      client_id: process.env.NEXT_PUBLIC_AUTH_CLIENT_ID,
-      responseType: 'token id_token',
-      scope: 'offline_access',
-    });
 
     // // get auth0 token
     const tokenResponse = await getAuth0Token();

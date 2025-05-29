@@ -20,8 +20,7 @@ export const CompanyDetailsScreen = () => {
   const { user } = useRecoilValue(userState);
 
   const { isLoading, initialValues } = useGetCompanyData();
-  const { updateContactData, updateCompanyLogo, deleteCompanyLogo, getAccountingProfileData } =
-    useUpdateContactData();
+  const { updateContactData, getAccountingProfileData } = useUpdateContactData();
   const { accountingProfileData } = getAccountingProfileData();
   useLoadGoogleMapsScript();
 
@@ -222,7 +221,6 @@ export const CompanyDetailsScreen = () => {
                 <div className="flex justify-end">
                   <Button
                     type="submit"
-                    className=""
                     variant={'tertiary'}
                     disabled={isSubmitting || isLoading || user?.isAdminUser === 'false'}
                     isLoading={isSubmitting}

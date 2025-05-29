@@ -23,7 +23,7 @@ const PagesStructureSlot = ({ children }: { children: ReactNode }) => {
       <div className="flex flex-col h-full flex-1 relative bg-gray-50">
         <Header whiteBg />
         <AlertLine />
-        <div className="">{children}</div>
+        <div>{children}</div>
       </div>
       <Footer />
     </>
@@ -48,7 +48,7 @@ export const DashboardMainSectionSlot = ({
   );
 };
 
-const AlertLine = () => {
+export const AlertLine = () => {
   const alertStateValue = useRecoilValue(alertState);
   const setAlertState = useSetRecoilState(alertState);
   const [styles, setStyles] = useState({ height: 0, opacity: 0, visiblity: 'hidden' });

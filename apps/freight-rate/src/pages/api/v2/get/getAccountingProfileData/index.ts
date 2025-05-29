@@ -1,8 +1,8 @@
 import { Auth0_TokenUserData } from '@/@types/main';
-import { apiHelpers } from '@/lib/apiHelpers';
 import { taiApiHelpers } from '@/lib/taiApiHelpers';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
+import { authHelpers } from '@/lib/authHelpers';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   if (req.method !== 'GET') {
@@ -10,7 +10,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   }
 
   try {
-    const { authMiddleware } = apiHelpers();
+    const { authMiddleware } = authHelpers();
     const { taiPrivateApiMiddleware } = taiApiHelpers();
 
     const userData: Auth0_TokenUserData = await authMiddleware(req, res);
@@ -27,7 +27,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       accountingProfileData: taiAccountingProfileData.data,
     });
   } catch (error: any) {
-    logger.error('Error', error);
+    logger.error('<taiAccountingProfileData> Error', error);
     if (error.message === 'unauthorized') {
       return res.status(401).json({ error: 'Unauthorized', success: false });
     }

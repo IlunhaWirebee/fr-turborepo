@@ -1,10 +1,10 @@
 import { Auth0_TokenUserData } from '@/@types/main';
-import { apiHelpers } from '@/lib/apiHelpers';
-import { db } from '@/server/db';
-import { itemCatalog, quoteItems, rateQuotes } from '@/server/db/schema';
-import { eq } from 'drizzle-orm';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
+import { authHelpers } from '@/lib/authHelpers';
+import { deleteRateQuoteByQuoteTableId, insertRateQuote } from '@/lib/api-helpers/rateQuotes';
+import { deleteItemCatalogByQuoteTableId, insertItemCatalog } from '@/lib/api-helpers/itemCatalog';
+import { insertQuoteItem, updateQuoteItemById } from '@/lib/api-helpers/quoteItems';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   if (req.method !== 'POST') {
@@ -79,7 +79,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       return res.status(400).json({ error: 'Invalid request', success: false });
     }
 
-    const { authMiddleware } = apiHelpers();
+    const { authMiddleware } = authHelpers();
 
     const userData: Auth0_TokenUserData = await authMiddleware(req, res);
 
@@ -149,30 +149,32 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
     };
 
     if (!id) {
-      const { insertId } = await db.insert(quoteItems).values(quoteItemsBody);
+      const insertId = await insertQuoteItem(quoteItemsBody);
       if (!insertId) {
         throw new Error('Error while creating quote');
       }
 
       await insertItemCatalogValues(lineItems, insertId, companyId, staffId, auth0UserId);
-
-      await db.insert(rateQuotes).values({ ...rateQuoteValues, quoteTableId: Number(insertId) });
+      await insertRateQuote({ ...rateQuoteValues, quoteTableId: Number(insertId) });
       return res.status(200).json({
         success: true,
         id: insertId,
       });
     }
 
-    await db
-      .update(quoteItems)
-      .set({ ...quoteItemsBody, updatedAt: new Date() })
-      .where(eq(quoteItems.id, id));
-
-    await db.delete(itemCatalog).where(eq(itemCatalog.quoteTableId, id));
-    await db.delete(rateQuotes).where(eq(rateQuotes.quoteTableId, id));
+    await Promise.all([
+      updateQuoteItemById({
+        id,
+        body: {
+          ...quoteItemsBody,
+        },
+      }),
+      deleteItemCatalogByQuoteTableId(id),
+      deleteRateQuoteByQuoteTableId(id),
+    ]);
 
     await insertItemCatalogValues(lineItems, id, companyId, staffId, auth0UserId);
-    await db.insert(rateQuotes).values({ ...rateQuoteValues, quoteTableId: Number(id) });
+    await insertRateQuote({ ...rateQuoteValues, quoteTableId: Number(id) });
 
     return res.status(200).json({
       success: true,
@@ -189,8 +191,9 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
 
 async function insertItemCatalogValues(lineItems, insertId, companyId, staffId, auth0UserId) {
   const itemCatalogValues = lineItems.map((item: any) => {
+    const { createdAt, updatedAt, ...restItem } = item;
     return {
-      ...item,
+      ...restItem,
       quoteTableId: insertId,
       companyId,
       staffId,
@@ -199,5 +202,5 @@ async function insertItemCatalogValues(lineItems, insertId, companyId, staffId, 
       packaging: item.packaging.includes('120') ? '120' : item.packaging,
     };
   });
-  await db.insert(itemCatalog).values(itemCatalogValues);
+  await insertItemCatalog(itemCatalogValues);
 }

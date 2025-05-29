@@ -9,7 +9,10 @@ import { DWOLLA_PROCESSED_STATUS } from '@/constants/dwolla';
 import { StripePaymentTypes } from '@/@types/Payments';
 import { StripeTransactionStatuses } from '@/constants/stripe';
 import { shipmentPaymentStatuses } from '@/components/Dashboard/Shipments/ShipmentsStatus';
-import { getAllShipmentTransactionsNotAddedToInvoiceByShipmentId } from '@/lib/api-helpers/shipmentTransactions';
+import {
+  getAllShipmentTransactionsNotAddedToInvoiceByShipmentId,
+  getRefundedTransactionByTransactionId,
+} from '@/lib/api-helpers/shipmentTransactions';
 import { updateShipmentPaymentStatusByShipmentId } from '@/lib/api-helpers/shipments';
 import { getActiveExtraChargesByShipmentId } from '@/lib/api-helpers/extraCharges';
 
@@ -44,7 +47,11 @@ export async function initTransactionsInTaiInvoice(
     maxAppliedAmount,
   );
 
-  const getAmountToInsert = (availableAmount, invoiceAmount, totalAmountApplied) => {
+  const getAmountToInsert = (
+    availableAmount: number,
+    invoiceAmount: number,
+    totalAmountApplied: number,
+  ) => {
     const invoiceAvailableAmount = roundToTwoDigitsAfterComma(invoiceAmount - totalAmountApplied);
     if (availableAmount >= invoiceAvailableAmount) {
       return invoiceAvailableAmount;
@@ -87,8 +94,7 @@ export async function initTransactionsInTaiInvoice(
       if (
         currentTransaction.status === StripeTransactionStatuses.Pending ||
         currentTransaction.totalRefunded ||
-        currentTransaction.status === StripeTransactionStatuses.Failed ||
-        !!currentTransaction.refundedTransactionInternalId
+        currentTransaction.status === StripeTransactionStatuses.Failed
       ) {
         logger.warn('<initTransactionsInTaiInvoice> - transaction is pending, refunded or failed');
         return;
@@ -101,14 +107,22 @@ export async function initTransactionsInTaiInvoice(
         { insertedAmount },
       );
 
-      const availableAmountToInsert = roundToTwoDigitsAfterComma(
-        currentTransaction.totalAmount - insertedAmount,
-      );
+      const availableAmountToInsert = await getTransactionAvailableAmountToInsert({
+        transaction,
+        insertedAmount,
+      });
 
       logger.info(
         `<initTransactionsInTaiInvoice> - availableAmountToInsert, shipment id = ${invoiceBody.shipmentId}`,
         { availableAmountToInsert },
       );
+
+      if (availableAmountToInsert <= 0) {
+        logger.warn(
+          `<initTransactionsInTaiInvoice> - availableAmountToInsert <= 0 - (${availableAmountToInsert}), shipment id = ${invoiceBody.shipmentId}`,
+        );
+        return;
+      }
 
       const amountToInsert = getAmountToInsert(
         availableAmountToInsert,
@@ -287,12 +301,11 @@ export const syncTransactionsWithTaiInvoices = async (shipmentId: number) => {
   const shipmentHavePendingTransaction = !!shipmentTransactionsNotAddedToInvoice.find(
     (transaction) => transaction?.status === StripeTransactionStatuses.Pending,
   );
-  const shipmentPaymentStatus =
-    activeExtraCharges.length > 1
-      ? shipmentPaymentStatuses.awaiting_payment
-      : shipmentHavePendingTransaction
-        ? shipmentPaymentStatuses.pending
-        : shipmentPaymentStatuses.paid;
+  const shipmentPaymentStatus = !!activeExtraCharges.length
+    ? shipmentPaymentStatuses.awaiting_payment
+    : shipmentHavePendingTransaction
+    ? shipmentPaymentStatuses.pending
+    : shipmentPaymentStatuses.paid;
 
   logger.info(
     `<syncTransactionsWithTaiInvoices> - update shipmentPaymentStatus to - ${shipmentPaymentStatus}`,
@@ -318,4 +331,44 @@ export const syncTransactionsWithTaiInvoices = async (shipmentId: number) => {
       await initTransactionsInTaiInvoice(shipmentTransactionsNotAddedToInvoice, invoice);
     });
   }, Promise.resolve());
+};
+
+/**
+ * Calculates the available amount to insert for a transaction.
+ * This function considers the transaction's status, refunded transactions, and the inserted amount.
+ *
+ * @param {Object} params - The parameters for calculating the available amount.
+ * @param {ShipmentTransaction} params.transaction - The transaction object.
+ * @param {number} params.insertedAmount - The amount that has already been inserted.
+ * @returns {Promise<number>} A promise that resolves to the available amount to insert.
+ **/
+export const getTransactionAvailableAmountToInsert = async ({
+  transaction,
+  insertedAmount,
+}: {
+  transaction: ShipmentTransaction;
+  insertedAmount: number;
+}) => {
+  if (!transaction) {
+    return 0;
+  }
+  if (transaction.isAddedToTaiInvoice || transaction.isPaymentFromTai) {
+    return 0;
+  }
+  if (!transaction.refundedTransactionInternalId) {
+    return roundToTwoDigitsAfterComma(transaction.totalAmount - insertedAmount);
+  }
+  const currentRefundedTransaction = await getRefundedTransactionByTransactionId(
+    transaction.transactionId,
+  );
+  if (!currentRefundedTransaction) {
+    return roundToTwoDigitsAfterComma(transaction.totalAmount - insertedAmount);
+  }
+  const availableTransactionAmount = roundToTwoDigitsAfterComma(
+    transaction.totalAmount - currentRefundedTransaction.totalRefunded,
+  );
+  if (!availableTransactionAmount) {
+    return 0;
+  }
+  return roundToTwoDigitsAfterComma(availableTransactionAmount - insertedAmount);
 };

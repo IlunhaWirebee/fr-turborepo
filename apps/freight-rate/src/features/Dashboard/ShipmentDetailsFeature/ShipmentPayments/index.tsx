@@ -6,13 +6,13 @@ import {
   ShipmentPaymentDetails,
   ShipmentPriceLineItem,
 } from '@/@types/Shipments';
-import { Fragment } from 'react';
+import { Fragment, useMemo } from 'react';
 import { shipmentStatuses } from '@/components/Dashboard/Shipments/ShipmentsStatus';
 import { RefundAlert } from './Refund';
 import { AdditionalCharges } from './AdditionalCharges';
 import { Transactions } from './Transactions';
 import { UnpaidAdditionalCharges } from './UnpaidAdditionalCharges';
-import { DWOLLA_PENDING_STATUS, DWOLLA_PROCESSED_STATUS } from '@/constants/dwolla';
+import { DWOLLA_PROCESSED_STATUS } from '@/constants/dwolla';
 import {
   Accordion,
   AccordionContent,
@@ -21,12 +21,14 @@ import {
 } from '@/components/Shared/Accordion';
 import { Amount } from '@/components/Shared/Amount';
 import { StripeTransactionStatuses } from '@/constants/stripe';
+import { OverpaidAmount } from '@/features/Dashboard/ShipmentDetailsFeature/ShipmentPayments/OverpaidAmount';
 
 interface ShipmentPaymentsProps {
   isShipmentLoading: boolean;
   shipmentDetails: ShipmentDetails | undefined;
   paymentDetails: ShipmentPaymentDetails | undefined;
   isPaymentDetailsLoading: boolean;
+  mutateShipmentPayments?: () => void;
 }
 
 const canceledStatuses = [shipmentStatuses.pendingCancellation, shipmentStatuses.canceled];
@@ -36,41 +38,49 @@ export const ShipmentPayments = ({
   shipmentDetails,
   paymentDetails,
   isPaymentDetailsLoading,
+  mutateShipmentPayments,
 }: ShipmentPaymentsProps) => {
-  const paidAmount = paymentDetails?.transactions.reduce((acc, item) => {
-    if (item.dwollaFoundingSourceId && item.status !== DWOLLA_PROCESSED_STATUS) {
-      return acc;
+  const paidAmount = useMemo(() => {
+    if (!paymentDetails) {
+      return 0;
     }
-    if (item.bankAccountType && item.status === StripeTransactionStatuses.Pending) {
-      return acc;
-    }
-    if (item.status === StripeTransactionStatuses.Failed) {
-      return acc;
-    }
-    if (item.totalAmount === item.totalRefunded) {
-      return acc;
-    }
-    if (!item.totalAmount && item.totalRefunded) {
-      return acc - item.totalRefunded;
-    }
-    return acc + item.totalAmount;
-  }, 0);
-  const pendingAmount = paymentDetails?.transactions.reduce((acc, item) => {
-    if (item.dwollaFoundingSourceId && item.status === DWOLLA_PENDING_STATUS) {
+    return paymentDetails.transactions.reduce((acc, item) => {
+      if (item.dwollaFoundingSourceId && item.status !== DWOLLA_PROCESSED_STATUS) {
+        return acc;
+      }
+      if (item.bankAccountType && item.status === StripeTransactionStatuses.Pending) {
+        return acc;
+      }
+      if (item.status === StripeTransactionStatuses.Failed) {
+        return acc;
+      }
+      if (item.totalAmount === item.totalRefunded) {
+        return acc;
+      }
+      if (!item.totalAmount && item.totalRefunded) {
+        return acc - item.totalRefunded;
+      }
       return acc + item.totalAmount;
+    }, 0);
+  }, [paymentDetails]);
+
+  const pendingAmount = useMemo(() => {
+    if (!paymentDetails) {
+      return 0;
     }
-    if (item.bankAccountType && item.status === StripeTransactionStatuses.Pending) {
-      return acc + item.totalAmount;
-    }
-    if (item.status === StripeTransactionStatuses.Failed) {
+    return paymentDetails?.transactions.reduce((acc, item) => {
+      if (item.bankAccountType && item.status === StripeTransactionStatuses.Pending) {
+        return acc + item.totalAmount;
+      }
+      if (item.status === StripeTransactionStatuses.Failed) {
+        return acc;
+      }
       return acc;
-    }
-    return acc;
-  }, 0);
+    }, 0);
+  }, [paymentDetails]);
 
   return (
     <>
-      {' '}
       <Accordion type="multiple" defaultValue={['payments', '']}>
         <AccordionItem
           value={`payments`}
@@ -85,7 +95,7 @@ export const ShipmentPayments = ({
             </div>
           </AccordionTrigger>
           <AccordionContent className="pt-0 w-full" childrenClassName="pb-0">
-            <div className="">
+            <div>
               <div className="grid md:grid-cols-1">
                 {isShipmentLoading ||
                   (isPaymentDetailsLoading && (
@@ -122,7 +132,7 @@ export const ShipmentPayments = ({
                           )}
                           <div>
                             <div className="w-full h-[1px] bg-gray-200 my-4"></div>
-                            <TotalBlock priceTotal={shipmentDetails.totalSell} />
+                            <TotalBlock priceTotal={paymentDetails.totalSell} />
                             <div className="w-full h-[1px] bg-gray-200 my-4"></div>
                             <div className="flex justify-between items-center">
                               <span className="text-sm font-normal text-gray-900">Paid:</span>
@@ -159,11 +169,15 @@ export const ShipmentPayments = ({
                     </>
                   )}
               </div>
-              {!!shipmentDetails && paymentDetails && !isPaymentDetailsLoading && (
+              <OverpaidAmount paidAmount={paidAmount} totalAmount={shipmentDetails?.totalSell} />
+              {!!shipmentDetails && paymentDetails && !isPaymentDetailsLoading ? (
                 <>
                   <Transactions
                     transactions={paymentDetails.transactions}
                     shipmentStatus={shipmentDetails.status}
+                    paidAmount={paidAmount}
+                    totalAmount={shipmentDetails.totalSell}
+                    mutateShipmentPayments={mutateShipmentPayments}
                   />
                   {canceledStatuses.includes(shipmentDetails.status) && (
                     <RefundAlert
@@ -174,7 +188,10 @@ export const ShipmentPayments = ({
                     />
                   )}
                 </>
+              ) : (
+                ''
               )}
+
               {!!paymentDetails?.extraCharges.length &&
                 shipmentDetails &&
                 !canceledStatuses.includes(shipmentDetails.status) &&
@@ -182,7 +199,7 @@ export const ShipmentPayments = ({
                   <AdditionalCharges
                     shipmentDetails={shipmentDetails}
                     paymentDetails={paymentDetails}
-                    isFirstPayment={paidAmount === 0 && pendingAmount === 0}
+                    isFirstPayment={!paidAmount && !pendingAmount}
                   />
                 )}
             </div>
@@ -205,7 +222,7 @@ const AdditionalChargesList = ({ extraCharges }: { extraCharges: ShipmentExtraCh
           <Fragment key={extraCharge.id}>
             <div className="flex gap-1">
               <div className="text-gray-400 flex">
-                Additional charge {filteredExtraCharges.length > 1 ? index + 1 : ''}:
+                Additional charge {!!filteredExtraCharges.length ? index + 1 : ''}:
               </div>
               {extraCharge.status === 'Pending' && (
                 <div className="text-xs flex items-center gap-1 bg-error-50 h-[22px] pl-1.5 pr-2 rounded-[16px]">

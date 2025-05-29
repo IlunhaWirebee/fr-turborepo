@@ -1,4 +1,5 @@
 import { StripeCustomerCreation } from '@/@types/Payments';
+import { roundToTwoDigitsAfterComma } from '@/lib/helpers';
 import stripeInstance from 'stripe';
 
 const stripe = new stripeInstance(process.env.NEXT_PRIVATE_STRIPE_SECRET_KEY || '', {});
@@ -82,5 +83,12 @@ export async function deleteStripePaymentMethod(paymentMethodId: string) {
 export async function createStripeRefund(chargeId: string) {
   return await stripe.refunds.create({
     charge: chargeId,
+  });
+}
+export async function createStripeDetailedRefund(chargeId: string, amount: number, reason: any) {
+  return await stripe.refunds.create({
+    charge: chargeId,
+    amount: roundToTwoDigitsAfterComma(amount * 100),
+    reason,
   });
 }

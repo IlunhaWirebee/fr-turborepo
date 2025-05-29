@@ -1,9 +1,7 @@
-import { apiHelpers } from '@/lib/apiHelpers';
-import { db } from '@/server/db';
-import { quoteItems } from '@/server/db/schema';
-import { and, eq, isNull } from 'drizzle-orm';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
+import { authHelpers } from '@/lib/authHelpers';
+import { getQuoteItemWithItemCatalogByQuoteId } from '@/lib/api-helpers/quoteItems';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   const quoteId = req.query.id;
@@ -13,33 +11,11 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   }
 
   try {
-    const { authMiddleware } = apiHelpers();
+    const { authMiddleware } = authHelpers();
 
     await authMiddleware(req, res);
 
-    const quote = await db.query.quoteItems.findMany({
-      with: {
-        itemCatalog: {
-          columns: {
-            id: true,
-            itemDescription: true,
-            nmfc: true,
-            weight: true,
-            quantity: true,
-            packaging: true,
-            length: true,
-            width: true,
-            height: true,
-            freightClass: true,
-            hazardousMaterials: true,
-            UNNumber: true,
-            packingGroup: true,
-            quoteLineItem: true,
-          },
-        },
-      },
-      where: and(eq(quoteItems.id, Number(quoteId)), isNull(quoteItems.shipmentId)),
-    });
+    const quote = await getQuoteItemWithItemCatalogByQuoteId(parseInt(quoteId as string));
 
     return res.status(200).json({ success: true, quote: quote });
   } catch (error: any) {

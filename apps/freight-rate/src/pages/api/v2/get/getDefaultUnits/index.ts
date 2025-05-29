@@ -1,10 +1,8 @@
 import { Auth0_TokenUserData } from '@/@types/main';
-import { apiHelpers } from '@/lib/apiHelpers';
-import { db } from '@/server/db';
-import { defaultCompanyUnits } from '@/server/db/schema';
-import { eq } from 'drizzle-orm';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
+import { authHelpers } from '@/lib/authHelpers';
+import { getDefaultCompanyUnitsByCompanyId } from '@/lib/api-helpers/defaultCompanyUnits';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   if (req.method !== 'GET') {
@@ -12,17 +10,18 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   }
 
   try {
-    const { authMiddleware } = apiHelpers();
+    const { authMiddleware } = authHelpers();
 
     const userData: Auth0_TokenUserData = await authMiddleware(req, res);
     const companyId = userData.customerId;
 
-    const defaultUnits = await db
-      .select()
-      .from(defaultCompanyUnits)
-      .where(eq(defaultCompanyUnits.companyId, companyId));
+    const defaultUnitsResponse = await getDefaultCompanyUnitsByCompanyId(companyId);
 
-    return res.status(200).json({ success: true, defaultUnits: defaultUnits[0]?.defaultUnits });
+    if (!defaultUnitsResponse) {
+      return res.status(200).json({ success: true, defaultUnits: null });
+    }
+
+    return res.status(200).json({ success: true, defaultUnits: defaultUnitsResponse.defaultUnits });
   } catch (error: any) {
     logger.error('Get default units error', error);
     if (error.message.toLowerCase() === 'unauthorized') {

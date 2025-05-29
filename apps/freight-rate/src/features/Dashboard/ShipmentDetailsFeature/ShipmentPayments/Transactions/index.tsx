@@ -1,27 +1,34 @@
-import { ShipmentTransaction } from '@/@types/Shipments';
 import { DwollaPaymentData, StripePaymentData } from '@/components/Shared/PaymentData';
 import { format } from 'date-fns';
 import { shipmentPaymentStatuses } from '@/components/Dashboard/Shipments/ShipmentsStatus';
 import { Landmark, TimerIcon, X } from 'lucide-react';
 import {
-  DWOLLA_CANCELLED_STATUS,
-  DWOLLA_FAILED_STATUS,
-  DWOLLA_PENDING_STATUS,
   DWOLLA_PROCESSED_STATUS,
+  PAYMENT_CANCELLED_STATUS,
+  PAYMENT_FAILED_STATUS,
 } from '@/constants/dwolla';
-import { Fragment } from 'react';
+import { Fragment, useMemo } from 'react';
 import { Amount } from '@/components/Shared/Amount';
 import { Check } from '@/components/Shared/Icons';
 import { StripePaymentTypes } from '@/@types/Payments';
 import { StripeTransactionStatuses } from '@/constants/stripe';
 import { cn } from '@/lib/utils';
+import { ShipmentTransaction } from '@/server/db/schema';
+import { roundToTwoDigitsAfterComma } from '@/lib/helpers';
+import { RefundButton } from '@/features/Dashboard/ShipmentDetailsFeature/ShipmentPayments/Refund';
 
 export const Transactions = ({
   transactions,
   shipmentStatus,
+  paidAmount,
+  totalAmount,
+  mutateShipmentPayments,
 }: {
   transactions: ShipmentTransaction[];
   shipmentStatus: string;
+  paidAmount: number | undefined;
+  totalAmount: number | undefined;
+  mutateShipmentPayments: () => void;
 }) => {
   if (!transactions.length) {
     return null;
@@ -33,9 +40,16 @@ export const Transactions = ({
           {transactions.map((transaction) => {
             return (
               <Fragment key={transaction.id}>
-                {transaction.stripeCustomerId && <StripeTransaction transaction={transaction} />}
+                {transaction.stripeCustomerId && (
+                  <StripeTransaction
+                    transaction={transaction}
+                    paidAmount={paidAmount}
+                    totalAmount={totalAmount}
+                    mutateShipmentPayments={mutateShipmentPayments}
+                  />
+                )}
                 {transaction.dwollaFoundingSourceId && transaction.dwollaBankAccNum && (
-                  <DwollaTransaction transaction={transaction} shipmentStatus={shipmentStatus} />
+                  <DwollaTransaction transaction={transaction} />
                 )}
                 {transaction.isPaymentFromTai && (
                   <TaiTransaction transaction={transaction} shipmentStatus={shipmentStatus} />
@@ -49,7 +63,25 @@ export const Transactions = ({
   );
 };
 
-const StripeTransaction = ({ transaction }: { transaction: ShipmentTransaction }) => {
+const StripeTransaction = ({
+  transaction,
+  paidAmount,
+  totalAmount,
+  mutateShipmentPayments,
+}: {
+  transaction: ShipmentTransaction;
+  paidAmount: number;
+  totalAmount: number;
+  mutateShipmentPayments: () => void;
+}) => {
+  const overpaidAmount = useMemo(() => {
+    const shipmentTotal = totalAmount || 0;
+    if (shipmentTotal >= paidAmount) {
+      return 0;
+    }
+    return roundToTwoDigitsAfterComma(paidAmount - shipmentTotal);
+  }, [paidAmount, totalAmount]);
+
   return (
     <div
       className="flex justify-between py-4 border-b border-b-gray-200 last:border-none sm:flex-row flex-col gap-2 sm:gap-0"
@@ -89,6 +121,15 @@ const StripeTransaction = ({ transaction }: { transaction: ShipmentTransaction }
           {format(new Date(transaction.transactionDate), 'MM/dd/yyyy')}
         </div>
         <StripeTransactionAmount transaction={transaction} />
+        {!transaction.isPaymentFromTai ? (
+          <RefundButton
+            transaction={transaction}
+            overpaidAmount={overpaidAmount}
+            mutateShipmentPayments={mutateShipmentPayments}
+          />
+        ) : (
+          ''
+        )}
       </div>
     </div>
   );
@@ -119,7 +160,9 @@ const StripeTransactionStatus = ({ transaction }: { transaction: ShipmentTransac
           <div className="text-xs flex items-center gap-1 bg-blue-light-50 h-[22px] pl-1.5 pr-2 rounded-[16px]">
             <Check className="w-3 h-3 text-blue-light-700" />
             <span className="text-blue-light-700 font-medium">
-              {shipmentPaymentStatuses.refunded}
+              {transaction.status === StripeTransactionStatuses.PendingRefund
+                ? shipmentPaymentStatuses.pending_refund
+                : shipmentPaymentStatuses.refunded}
             </span>
           </div>
         </div>
@@ -167,13 +210,7 @@ const StripeTransactionStatus = ({ transaction }: { transaction: ShipmentTransac
     </div>
   );
 };
-const DwollaTransaction = ({
-  transaction,
-  shipmentStatus,
-}: {
-  transaction: ShipmentTransaction;
-  shipmentStatus: string;
-}) => {
+const DwollaTransaction = ({ transaction }: { transaction: ShipmentTransaction }) => {
   return (
     <>
       <div
@@ -285,26 +322,20 @@ const TaiTransaction = ({ transaction, shipmentStatus }) => {
 const DwollaPaymentStatus = ({ status }) => {
   return (
     <>
-      {status === DWOLLA_PENDING_STATUS && (
-        <div className="text-xs flex items-center gap-1 bg-orange-50 h-[22px] pl-1.5 pr-2 rounded-[16px]">
-          <TimerIcon className="w-3 h-3 text-orange-600" />
-          <span className="text-orange-600 font-medium capitalize">{DWOLLA_PENDING_STATUS}</span>
-        </div>
-      )}
       {status === DWOLLA_PROCESSED_STATUS && (
         <div className="text-xs flex items-center gap-1 bg-success-50 h-[22px] pl-1.5 pr-2 rounded-[16px]">
           <Check className="w-3 h-3 text-success-700" />
           <span className="text-success-700 font-medium">{shipmentPaymentStatuses.paid}</span>
         </div>
       )}
-      {status === DWOLLA_CANCELLED_STATUS && (
+      {status === PAYMENT_CANCELLED_STATUS && (
         <div className="text-xs flex items-center gap-1 bg-text-orange-50 h-[22px] pl-1.5 pr-2 rounded-[16px]">
-          <span className="text-orange-600 font-medium capitalize">{DWOLLA_CANCELLED_STATUS}</span>
+          <span className="text-orange-600 font-medium capitalize">{PAYMENT_CANCELLED_STATUS}</span>
         </div>
       )}
-      {status === DWOLLA_FAILED_STATUS && (
+      {status === PAYMENT_FAILED_STATUS && (
         <div className="text-xs flex items-center gap-1 bg-text-red-50 h-[22px] pl-1.5 pr-2 rounded-[16px]">
-          <span className="text-red-600 font-medium capitalize">{DWOLLA_FAILED_STATUS}</span>
+          <span className="text-red-600 font-medium capitalize">{PAYMENT_FAILED_STATUS}</span>
         </div>
       )}
     </>

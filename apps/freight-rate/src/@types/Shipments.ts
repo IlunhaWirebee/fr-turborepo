@@ -1,4 +1,12 @@
-import { CreateShipmentBody, ShipmentStop } from './TAI';
+import {
+  ExtraCharge,
+  ItemCatalog,
+  Shipment,
+  ShipmentsDocuments,
+  ShipmentStops,
+  ShipmentTransaction,
+} from '@/server/db/schema';
+import { CreateTaiShipmentBody, TaiShipmentStop } from './TAI';
 
 export interface ShipmentsResponse {
   id: number;
@@ -99,11 +107,11 @@ export interface ShipmentDetails {
     attachmentType: string;
     attachmentUrl: string;
   }[];
-  shipmentStops: ShipmentStop[];
+  shipmentStops: TaiShipmentStop[];
   transactions: ShipmentTransaction[];
   paymentStatus: string;
   extraCharges: ShipmentExtraCharge[] | [];
-  initialTaiShipmentJson: CreateShipmentBody;
+  initialTaiShipmentJson: CreateTaiShipmentBody;
   podSignedBy: string;
   customerPONumber: string;
   shipperReferenceNumber: string;
@@ -112,6 +120,7 @@ export interface ShipmentPaymentDetails {
   transactions: ShipmentTransaction[];
   paymentStatus: string;
   paidAmount: number;
+  totalSell: number;
   firstPaidAmount: number;
   extraCharges: ShipmentExtraCharge[] | [];
   priceLineItems: ShipmentPriceLineItem[] | [];
@@ -139,34 +148,6 @@ export interface ShipmentExtraCharge {
   createdFromBackOfficeShipmentCreation: boolean;
   createdBeforeMainPayment: boolean;
   createdBasedOnFailedPayment: boolean;
-}
-export interface ShipmentTransaction {
-  id: number;
-  companyId: string;
-  shipmentId: number;
-  transactionId: string;
-  transactionDate: string;
-  PaymentMethodId: string;
-  method: string;
-  lastFour: string;
-  cardType: string;
-  expMonth: number;
-  expYear: number;
-  totalAmount: number;
-  totalRefunded: number | null;
-  isCreatedFromTaiAfterSync: boolean;
-  isPaymentFromTai: boolean;
-  createdAt: string;
-  status: string | null;
-  dwollaFoundingSourceId?: string;
-  stripeCustomerId: string;
-  dwollaBankUrl: string;
-  dwollaBankType: string;
-  dwollaBankAccNum: string;
-  dwollaBankName: string;
-  bankAccountType: string;
-  bankAccountLast4: string;
-  bankAccountName: string;
 }
 
 export interface TaiInvoice {
@@ -352,4 +333,59 @@ export interface TaiInvoicePaymentResponse {
     shipmentId: number;
     amountApplied: number;
   }[];
+}
+export interface ShipmentDetailedResponse extends Shipment {
+  itemCatalog: ItemCatalog[];
+  transactions: ShipmentTransaction[];
+  shipmentsDocuments: {
+    attachmentType: ShipmentsDocuments['attachmentType'];
+    attachmentUrl: ShipmentsDocuments['attachmentUrl'];
+    createdAt: ShipmentsDocuments['createdAt'];
+  }[];
+  shipmentStops: ShipmentStops[];
+
+  extraCharges: {
+    id: ExtraCharge['id'];
+    additionalCharge: ExtraCharge['additionalCharge'];
+    status: ExtraCharge['status'];
+    type: ExtraCharge['type'];
+    createdFromBackOfficeShipmentCreation: ExtraCharge['createdFromBackOfficeShipmentCreation'];
+  }[];
+}
+
+export interface ShipmentList extends Shipment {
+  itemCatalog: {
+    packaging: ItemCatalog['packaging'];
+    quantity: ItemCatalog['quantity'];
+    weight: ItemCatalog['weight'];
+  }[];
+  shipmentStops: {
+    stopType: ShipmentStops['stopType'];
+    city: ShipmentStops['city'];
+    state: ShipmentStops['state'];
+    zipCode: ShipmentStops['zipCode'];
+  }[];
+}
+export interface TaiShipmentPricingDetails {
+  shipmentId: number;
+  payerOrganization: string;
+  payerOrganizationId: number;
+  totalBuy: number;
+  totalSell: number;
+  vendors: TaiShipmentPricingDetailsVendor[];
+}
+export interface TaiShipmentPricingDetailsVendor {
+  vendorId: number;
+  name: string;
+  vendorType: string;
+  transitType: string;
+  charges: TaiShipmentPricingDetailsCharge[];
+}
+export interface TaiShipmentPricingDetailsCharge {
+  chargeType: string;
+  buy: number;
+  sell: number;
+  accessorialId?: number;
+  accessorialName?: string;
+  accessorialType?: string;
 }

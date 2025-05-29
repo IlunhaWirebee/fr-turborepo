@@ -7,17 +7,17 @@ import { serverErrorsConstants } from '@/constants/server';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
 import { confirmEmailHelpers } from '@/lib/confirmEmailHelpers';
-import { createUserRecordInPS, getUserByEmail } from '@/lib/api-helpers/users';
+import { createUserRecord, getUserByEmail } from '@/lib/api-helpers/users';
 
 export default async (request: NextApiRequest, response: NextApiResponse<any>) => {
   if (request.method !== 'POST') {
     return response.status(405).json({ error: 'Method not allowed', success: false });
   }
-  logger.info('confirmEmailAndCreateTaiCustomer request headers', request.headers);
+
   try {
     const { token, savedQuoteItem } = request.body;
 
-    logger.info('confirmEmailAndCreateTaiCustomer request body', request.body);
+    logger.info('<confirmEmailAndCreateTaiCustomer> request body', request.body);
 
     const {
       getAuth0Token,
@@ -50,16 +50,23 @@ export default async (request: NextApiRequest, response: NextApiResponse<any>) =
 
     const { email, lifetimeToken } = decryptedData;
 
-    if (!email || !lifetimeToken)
+    if (!email || !lifetimeToken) {
+      logger.warn('<confirmEmailAndCreateTaiCustomer> Email or lifetime token not found', {
+        token,
+      });
       return response.status(200).json({
         error: 'Email or password not found',
         errorCode: serverErrorsConstants.linkInvalid,
         success: false,
       });
+    }
 
     const linkLifetimeTokenResponse = await checkIfTokenExistsInDb(lifetimeToken, signUpEmailToken);
 
     if (!linkLifetimeTokenResponse.success) {
+      logger.warn('<confirmEmailAndCreateTaiCustomer> Token not found in db', {
+        linkLifetimeTokenResponse,
+      });
       return response.status(200).json(linkLifetimeTokenResponse);
     }
 
@@ -71,6 +78,10 @@ export default async (request: NextApiRequest, response: NextApiResponse<any>) =
     ]);
 
     if (!taiStaffResponse.data) {
+      logger.warn(
+        '<confirmEmailAndCreateTaiCustomer> Tai staff response is empty',
+        taiStaffResponse,
+      );
       return response.status(200).json({ error: `Please enter valid email`, success: false });
     }
 
@@ -81,6 +92,10 @@ export default async (request: NextApiRequest, response: NextApiResponse<any>) =
     );
 
     if (!userEmailVerifiedResponse.data.email_verified) {
+      logger.warn(
+        '<confirmEmailAndCreateTaiCustomer> User email not verified',
+        userEmailVerifiedResponse.data,
+      );
       return response.status(200).json({ error: 'User email not verified', success: false });
     }
 
@@ -123,7 +138,12 @@ export default async (request: NextApiRequest, response: NextApiResponse<any>) =
       ...(user_metadata.affiliateId && { affiliate: user_metadata.affiliateId }),
     };
 
-    logger.info('createAccountsInTai', { createTaiAccountsBody });
+    logger.info('createAccountsInTai', {
+      createTaiAccountsBody: {
+        ...createTaiAccountsBody,
+        password: '********',
+      },
+    });
 
     const taiAccountIds = await createAccountsInTai({
       ...createTaiAccountsBody,
@@ -132,6 +152,9 @@ export default async (request: NextApiRequest, response: NextApiResponse<any>) =
     });
 
     if (!taiAccountIds.companyId || !taiAccountIds.staffId) {
+      logger.warn('<confirmEmailAndCreateTaiCustomer> Tai account ids not found after creating', {
+        taiAccountIds,
+      });
       return response.status(200).json({
         error: 'An error occurred',
         errorCode: serverErrorsConstants.serverError,
@@ -155,17 +178,17 @@ export default async (request: NextApiRequest, response: NextApiResponse<any>) =
     };
 
     await Promise.all([
-      createUserRecordInPS(userData, password, email),
+      createUserRecord(userData, password, email),
       setDefaultOptionsToCustomer(taiCustomerId),
       clearLifetimeToken(linkLifetimeTokenResponse.id as number, signUpEmailToken),
       saveQuoteItemIfItExist(savedQuoteItem, taiCustomerId, taiStaffId, userData, access_token),
     ]);
 
-    logger.info(`User ${email} created in TAI and Freight Rate`);
+    logger.info(`<confirmEmailAndCreateTaiCustomer> User ${email} created in TAI and Freight Rate`);
 
     return response.status(200).json({ email: email, success: true });
   } catch (error: any) {
-    logger.error('error', error);
+    logger.error('<confirmEmailAndCreateTaiCustomer> error', error);
     return response.status(200).json({
       error: 'An error occurred',
       errorCode: serverErrorsConstants.serverError,

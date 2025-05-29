@@ -1,3 +1,6 @@
+import { StripePaymentTypes } from '@/@types/Payments';
+import Stripe from 'stripe';
+
 export interface CreateCustomerAndStuffBody {
   userName: string;
   companyName: string;
@@ -399,11 +402,8 @@ export interface TaiShipmentResponse {
   dimensionUnits: string;
   serviceLevel: string;
   importExport: string | null;
-  shipmentReferenceNumbers: {
-    referenceType: string;
-    value: string;
-  }[];
-  stops: ShipmentStop[];
+  shipmentReferenceNumbers: ShipmentReferenceNumbers[];
+  stops: TaiShipmentStop[];
   commodities: ShipmentCommodities[];
   accessorialCodes: {
     code: string;
@@ -419,7 +419,12 @@ export interface TaiShipmentResponse {
   invoiceId?: number;
 }
 
-export interface CreateShipmentBody {
+export interface ShipmentReferenceNumbers {
+  referenceType: string;
+  value: string;
+}
+
+export interface CreateTaiShipmentBody {
   customerReferenceNumber: string;
   shipmentId: number;
   mileage: number;
@@ -439,9 +444,8 @@ export interface CreateShipmentBody {
   serviceLevel: string;
   importExport: string;
   shipmentReferenceNumbers: string[];
-  stops: ShipmentStop[];
+  stops: TaiShipmentStop[];
   commodities: ShipmentCommodities[];
-
   accessorialCodes: {
     code: string;
     name: string;
@@ -473,7 +477,7 @@ interface ShipmentCommodities {
   harmonizedCode: string;
   hazardClasses: string[];
 }
-export interface ShipmentStop {
+export interface TaiShipmentStop {
   shipmentStopId: number;
   companyName: string;
   streetAddress: string;
@@ -565,4 +569,14 @@ export interface UpdateTaiCompanyBody {
   enabled: number;
   parentId: string;
   invoiceAddress: any;
+}
+export interface CreateShipmentBody {
+  shipmentBody: any;
+  quoteId: number;
+  carrierRate: CreateShipmentCarrierRate;
+  paymentIntent: Stripe.PaymentIntent;
+  getQuoteRateRequest: any;
+  getQuoteRateResponse: any;
+  stripePaymentType?: StripePaymentTypes;
+  disclaimerId?: number;
 }

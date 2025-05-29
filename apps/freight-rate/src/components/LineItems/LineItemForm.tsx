@@ -57,7 +57,7 @@ export const LineItemForm = ({
           ''
         )}
       </div>
-      <ItemsGrid className="">
+      <ItemsGrid>
         {user ? (
           <div className="col-start-1 xl:col-end-3 mb-4 relative">
             <LineItemsAutocomplete
@@ -112,7 +112,7 @@ export const LineItemForm = ({
           values={packagingItems}
           selectValueClassName="text-gray-900"
         ></FormSelect>
-        <div className="">
+        <div>
           <div className="text-sm font-medium leading-none text-gray-700 mb-2 block">
             Dimension (LxWxH),{' '}
             <span className="font-bold">{units === inLbFormWeightUnitsValue ? 'in' : 'cm'}</span>
@@ -147,7 +147,7 @@ export const LineItemForm = ({
           </div>
         </div>
         <div className="grid md:grid-cols-3 gap-2 xl:col-start-3 xl:col-end-5">
-          <div className="">
+          <div>
             <Label
               htmlFor="number"
               className="text-sm font-medium leading-none text-gray-700 mb-2 block"

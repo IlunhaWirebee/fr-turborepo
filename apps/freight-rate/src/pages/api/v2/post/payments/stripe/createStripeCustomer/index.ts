@@ -1,11 +1,13 @@
 import { Auth0_TokenUserData } from '@/@types/main';
-import { apiHelpers } from '@/lib/apiHelpers';
 import { createStripeCustomer } from '@/lib/api-helpers/stripe';
-import { db } from '@/server/db';
-import { stripeCustomers, user } from '@/server/db/schema';
-import { eq } from 'drizzle-orm';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
+import { authHelpers } from '@/lib/authHelpers';
+import {
+  createFreightRateStripeCustomer,
+  getStripeCustomerByCompanyId,
+} from '@/lib/api-helpers/stripe/stripeCustomers';
+import { getFirstUserByCompanyId } from '@/lib/api-helpers/users';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   if (req.method !== 'POST') {
@@ -15,7 +17,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   try {
     const customerBody = req.body;
 
-    const { authMiddleware } = apiHelpers();
+    const { authMiddleware } = authHelpers();
 
     const userData: Auth0_TokenUserData = await authMiddleware(req, res);
 
@@ -31,8 +33,8 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
     }
 
     const [existingStripeCustomer, freightRateUser] = await Promise.all([
-      db.select().from(stripeCustomers).where(eq(stripeCustomers.companyId, customerId)),
-      db.query.user.findFirst({ where: eq(user.customerId, customerId) }),
+      getStripeCustomerByCompanyId(customerId),
+      getFirstUserByCompanyId(customerId),
     ]);
 
     logger.info('Create stripe customer', {
@@ -41,11 +43,11 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       freightRateUser,
     });
 
-    if (existingStripeCustomer.length) {
+    if (existingStripeCustomer) {
       return res.status(200).json({
         error: 'Company already exist',
         success: true,
-        stripeCustomerId: existingStripeCustomer[0].stripeCustomerId,
+        stripeCustomerId: existingStripeCustomer.stripeCustomerId,
       });
     }
 
@@ -67,7 +69,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       stripeCustomerId: response.id,
     };
 
-    await db.insert(stripeCustomers).values(frStripeCustomer);
+    await createFreightRateStripeCustomer(frStripeCustomer);
 
     return res.status(200).json({
       success: true,

@@ -8,8 +8,8 @@ export interface ExtraChargePaidBody {
   paymentIntent?: Stripe.PaymentIntent | null;
   taiShipmentStatus: string;
   isFirstShipmentPayment: boolean;
-  dwollaTransactionId?: string;
   shipmentCustomerId: number;
+  disclaimerId?: string;
 }
 
 export interface CreatePaymentIntentBody {
@@ -17,10 +17,4 @@ export interface CreatePaymentIntentBody {
   total: number;
   stripeCustomerId: string;
   shipmentId?: number;
-}
-export interface CreateDwollaTransferBody {
-  fundingSourceId: string;
-  amount: number;
-  shipmentId: string;
-  extraChargeId: string;
 }

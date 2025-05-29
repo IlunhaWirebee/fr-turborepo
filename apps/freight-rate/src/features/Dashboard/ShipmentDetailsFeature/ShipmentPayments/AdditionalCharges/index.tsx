@@ -8,6 +8,8 @@ import { useAdditionalCharge } from '@/hooks/useAdditionalCharge';
 import { PaymentDisclaimerModal } from '@/features/GetAQuoteFeature/components/FourthTabStep/PaymentDisclaimerModal';
 import { useCallback, useState } from 'react';
 import { Alert } from '@/components/Shared/Alert';
+import { useRecoilValue } from 'recoil';
+import { payAdditionalChargeButtonState } from '@/states/shipment';
 
 export const AdditionalCharges = ({
   shipmentDetails,
@@ -25,13 +27,16 @@ export const AdditionalCharges = ({
   ];
   const router = useRouter();
 
-  const { extraChargeModal, setExtraChargeModalState, allChargesAmount } = useAdditionalCharge(
-    shipmentDetails.extraCharges,
-  );
+  const {
+    extraChargeModal,
+    setExtraChargeModalState,
+    allChargesAmount,
+    disclaimerId,
+    setDisclaimerId,
+  } = useAdditionalCharge(paymentDetails.extraCharges);
   const [disclaimerModalState, setPaymentDisclaimerModalState] = useState(false);
-  const [isTransactionProcessing, setIsTransactionProcessing] = useState(false);
 
-  const pendingCharge = shipmentDetails.extraCharges.find((item: any) => item.status === 'Pending');
+  const pendingCharge = paymentDetails.extraCharges.find((item: any) => item.status === 'Pending');
   const pendingAmountToPay = pendingCharge?.additionalCharge || 0;
 
   const isAfterInvoice = shipmentDetails.shipmentsDocuments.find(
@@ -79,31 +84,11 @@ export const AdditionalCharges = ({
                 </li>
               )}
             </ul>
-            {isFirstPayment ? (
-              <Button
-                variant={'primary-indigo'}
-                className="mt-3"
-                onClick={() => {
-                  setPaymentDisclaimerModalState(true);
-                }}
-                isLoading={isTransactionProcessing}
-                disabled={isTransactionProcessing}
-              >
-                Make Payment
-                <ArrowNarrowRight className="w-4 h-4" />
-              </Button>
-            ) : (
-              <Button
-                variant={'primary-indigo'}
-                className="mt-3"
-                onClick={openAdditionalChargeModal}
-                isLoading={isTransactionProcessing}
-                disabled={isTransactionProcessing}
-              >
-                Pay additional charge
-                <ArrowNarrowRight className="w-4 h-4" />
-              </Button>
-            )}
+            <PayAdditionalChargeButton
+              isFirstPayment={isFirstPayment}
+              setPaymentDisclaimerModalState={setPaymentDisclaimerModalState}
+              openAdditionalChargeModal={openAdditionalChargeModal}
+            />
           </div>
         </Alert>
       </div>
@@ -117,15 +102,60 @@ export const AdditionalCharges = ({
         taiShipmentStatus={shipmentDetails.taiStatus}
         allChargesAmount={allChargesAmount}
         shipmentCustomerId={shipmentDetails.companyId}
-        setIsTransactionProcessing={setIsTransactionProcessing}
+        disclaimerId={disclaimerId}
       />
       <PaymentDisclaimerModal
+        shipmentId={shipmentDetails.shipmentId}
+        shipmentAmount={pendingAmountToPay}
         modalState={disclaimerModalState}
         onCloseModal={() => {
           setPaymentDisclaimerModalState(false);
         }}
-        onAccept={openAdditionalChargeModal}
+        onAccept={(disclaimerId) => {
+          setDisclaimerId(disclaimerId);
+          openAdditionalChargeModal();
+        }}
       />
     </>
+  );
+};
+
+const PayAdditionalChargeButton = ({
+  isFirstPayment,
+  setPaymentDisclaimerModalState,
+  openAdditionalChargeModal,
+}: {
+  isFirstPayment: boolean;
+  setPaymentDisclaimerModalState: (state: boolean) => void;
+  openAdditionalChargeModal: () => void;
+}) => {
+  const buttonState = useRecoilValue(payAdditionalChargeButtonState);
+  if (isFirstPayment) {
+    return (
+      <Button
+        variant={'primary-indigo'}
+        className="mt-3"
+        onClick={() => {
+          setPaymentDisclaimerModalState(true);
+        }}
+        isLoading={buttonState.isLoading}
+        disabled={buttonState.isLoading}
+      >
+        Make Payment
+        <ArrowNarrowRight className="w-4 h-4" />
+      </Button>
+    );
+  }
+  return (
+    <Button
+      variant={'primary-indigo'}
+      className="mt-3"
+      onClick={openAdditionalChargeModal}
+      isLoading={buttonState.isLoading}
+      disabled={buttonState.isLoading}
+    >
+      Pay additional charge
+      <ArrowNarrowRight className="w-4 h-4" />
+    </Button>
   );
 };

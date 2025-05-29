@@ -9,7 +9,7 @@ import { taiApiHelpers } from '@/lib/taiApiHelpers';
 import { logger } from '@/lib/services/logsApiProvider';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { Auth0_UserProfileType } from '@/@types/main';
-import { createUserRecordInPS } from '@/lib/api-helpers/users';
+import { createUserRecord } from '@/lib/api-helpers/users';
 import { createZohoAccountsOnLogin } from '@/lib/api-helpers/login';
 
 export default async (request: NextApiRequest, response: NextApiResponse<any>) => {
@@ -36,12 +36,14 @@ export default async (request: NextApiRequest, response: NextApiResponse<any>) =
     const { email, lifetimeToken, auth0UserId, staffId, staffPassword } =
       getDataFromDecryptedString(decryptedString);
 
-    if (!email || !lifetimeToken || !auth0UserId)
+    if (!email || !lifetimeToken || !auth0UserId) {
+      logger.error(`<confirmEmailAndCreateTaiStaff> Invalid link`);
       return response.status(200).json({
         error: 'Invalid link',
         errorCode: serverErrorsConstants.linkInvalid,
         success: false,
       });
+    }
 
     const linkLifetimeTokenResponse = await checkIfTokenExistsInDb(
       lifetimeToken,
@@ -53,7 +55,7 @@ export default async (request: NextApiRequest, response: NextApiResponse<any>) =
     }
 
     // Check if the email exists in the database
-    const userEmailsResponse = await getAuth0UsersByEmail(email, access_token);
+    const userEmailsResponse = await getAuth0UsersByEmail(email.toLowerCase(), access_token);
 
     // verify user email in auth0
     const userEmailVerifiedResponse = await activateUserVerifiedStatus(
@@ -85,7 +87,7 @@ export default async (request: NextApiRequest, response: NextApiResponse<any>) =
       {
         user_metadata: {
           ...userResponse.user_metadata,
-          staffId: staffAccountResponse.staffId,
+          staffId: staffAccountResponse.staffId.toString(),
         },
       },
       access_token,
@@ -98,7 +100,7 @@ export default async (request: NextApiRequest, response: NextApiResponse<any>) =
       },
     };
 
-    await createUserRecordInPS(newUserData, password, email);
+    await createUserRecord(newUserData, password, email);
 
     await createZohoAccountsOnLogin({
       auth0UserId: userResponse.user_id,
@@ -108,7 +110,7 @@ export default async (request: NextApiRequest, response: NextApiResponse<any>) =
 
     return response.status(200).json({ email: email, password: staffPassword, success: true });
   } catch (error: any) {
-    logger.error('error', error);
+    logger.error(`<confirmEmailAndCreateTaiStaff> Error: ${error.message}`);
     return response.status(200).json({
       error: 'An error occurred',
       errorCode: serverErrorsConstants.serverError,

@@ -86,24 +86,7 @@ export const useUpdateContactData = () => {
       console.error(e);
     }
   };
-  const deleteCompanyLogo = async (companyId: string) => {
-    try {
-      const response = await ApiService.post('/api/v2/post/deleteCompanyLogo', {
-        companyId,
-      });
-      if (!response?.success) {
-        return;
-      }
 
-      return response;
-    } catch (e) {
-      setAlertState({
-        text: 'Server error. Please try again later.',
-        show: true,
-      });
-      console.error(e);
-    }
-  };
   const updateCompanyName = async (companyName: string) => {
     try {
       return await ApiService.post('/api/v2/post/updateCompanyName', {
@@ -117,7 +100,6 @@ export const useUpdateContactData = () => {
   return {
     updateContactData,
     updateCompanyLogo,
-    deleteCompanyLogo,
     getAccountingProfileData,
     updateCompanyName,
   };

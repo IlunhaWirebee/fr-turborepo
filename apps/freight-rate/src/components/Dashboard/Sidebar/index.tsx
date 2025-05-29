@@ -120,7 +120,7 @@ export const Sidebar = ({ isAdminPortal }: { isAdminPortal?: boolean }) => {
                   <SidebarItem
                     page={{
                       name: 'Admin portal',
-                      route: '/admin-portal/customers',
+                      route: '/admin-portal/all-shipments/?page=1&filterBy=all',
                       icon: LayoutDashboard,
                     }}
                     pathname={pathname}

@@ -90,6 +90,7 @@ const AllShipmentsFeatureTable = () => {
           search={(search as string) || ''}
           searchParams={{ search, page, perPage, filterBy }}
           pathname="/admin-portal/all-shipments"
+          placeholder="Search by id, company id"
         />
       </div>
       {isLoading && <TableSkeleton list={Array.from(Array(10).keys())} />}

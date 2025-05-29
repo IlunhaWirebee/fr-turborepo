@@ -1,7 +1,8 @@
 import { sendEmailHelpers } from '@/lib/sendEmail/sendEmailHelpers';
 import { logger } from '@/lib/services/logsApiProvider';
+import { NextApiRequest, NextApiResponse } from 'next';
 
-export default async (request, response) => {
+export default async (request: NextApiRequest, response: NextApiResponse<any>) => {
   if (request.method !== 'POST') {
     return response.status(405).json({ error: 'Method not allowed', success: false });
   }
@@ -10,11 +11,16 @@ export default async (request, response) => {
   try {
     // send template to client with sendgrid
     const receiverEmail = 'info@freightplatform.com';
-    sendContactForm(receiverEmail, { email, firstName, lastName, message, phone });
+    await sendContactForm(receiverEmail, { email, firstName, lastName, message, phone });
 
     return response.status(200).json({ success: true });
   } catch (error: any) {
-    logger.error('Send contact form error', error);
+    logger.error(
+      `<sendContactForm> email: ${email}, full name: ${
+        firstName + ' ' + lastName
+      }, message: ${message}`,
+      error,
+    );
     return response.status(500).json({ error: 'An error occurred', success: false });
   }
 };

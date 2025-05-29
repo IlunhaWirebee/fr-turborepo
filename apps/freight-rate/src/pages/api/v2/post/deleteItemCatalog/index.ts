@@ -1,9 +1,7 @@
-import { apiHelpers } from '@/lib/apiHelpers';
-import { db } from '@/server/db';
-import { itemCatalog } from '@/server/db/schema';
-import { eq } from 'drizzle-orm';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
+import { authHelpers } from '@/lib/authHelpers';
+import { deleteItemCatalogById } from '@/lib/api-helpers/itemCatalog';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   if (req.method !== 'POST') {
@@ -17,11 +15,11 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       return res.status(400).json({ error: 'Invalid request', success: false });
     }
 
-    const { authMiddleware } = apiHelpers();
+    const { authMiddleware } = authHelpers();
 
     await authMiddleware(req, res);
 
-    await db.delete(itemCatalog).where(eq(itemCatalog.id, id));
+    await deleteItemCatalogById(id);
 
     return res.status(200).json({
       success: true,

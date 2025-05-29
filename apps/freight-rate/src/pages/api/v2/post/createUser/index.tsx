@@ -1,5 +1,4 @@
 import { Auth0_TokenUserData, Auth0_UserProfileType } from '@/@types/main';
-import { apiHelpers } from '@/lib/apiHelpers';
 import { authHelpers } from '@/lib/authHelpers';
 import { generatePassword } from '@/lib/helpers';
 import { NextApiRequest, NextApiResponse } from 'next';
@@ -9,7 +8,7 @@ import { signUpStaffEmailToken } from '@/server/db/schema';
 import crypto from 'crypto';
 import { apiDrizzleHelpers } from '@/lib/apiDrizzleHelpers';
 import { logger } from '@/lib/services/logsApiProvider';
-import { createUserRecordInPS } from '@/lib/api-helpers/users';
+import { createUserRecord } from '@/lib/api-helpers/users';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   if (req.method !== 'POST') {
@@ -17,9 +16,11 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   }
 
   try {
+    const SOTERIA_EMAIL_DOMAIN = '@soterialogistics.com';
+
     const { email, firstName, lastName, role } = req.body;
 
-    const { authMiddleware } = apiHelpers();
+    const { authMiddleware } = authHelpers();
     const { getAuth0Token, getAuth0UserByUserId, createUserInAuth0 } = authHelpers();
 
     const userData: Auth0_TokenUserData = await authMiddleware(req, res);
@@ -38,7 +39,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
         .json({ error: 'You do not have permission to this endpoint', success: false });
     }
     const generatedPassword = generatePassword();
-    const body = {
+    const body: any = {
       email,
       password: generatedPassword,
       user_metadata: {
@@ -52,9 +53,15 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       },
     };
 
+    const isGodUser = email.includes(SOTERIA_EMAIL_DOMAIN);
+
+    if (isGodUser) {
+      body.user_metadata.isGodUser = 'true';
+    }
+
     const user = await createUserInAuth0(body, access_token);
 
-    await createUserRecordInPS(user, generatedPassword, email);
+    await createUserRecord(user, generatedPassword, email);
     await sendStaffEmailVerification({
       email,
       password: generatedPassword,
@@ -97,7 +104,9 @@ const sendStaffEmailVerification = async ({
     const publicKey = fromBase64(process.env.NEXT_PRIVATE_ENCRYPTING_PUBLIC_KEY || '');
     const lifetimeToken = crypto.randomBytes(16).toString('hex');
 
-    const stringToEncrypt = `email=${email}&lifetimeToken=${lifetimeToken}&auth0UserId=${auth0UserId}&staffId=${staffId}&password=${password}`;
+    const preparedEmail = email.toLowerCase();
+
+    const stringToEncrypt = `email=${preparedEmail}&lifetimeToken=${lifetimeToken}&auth0UserId=${auth0UserId}&staffId=${staffId}&password=${password}`;
 
     const hashedData = encryptString(stringToEncrypt, publicKey);
 
@@ -106,10 +115,10 @@ const sendStaffEmailVerification = async ({
       process.env.NEXT_PUBLIC_API_ENDPOINT_URL
     }/staff/email-confirmed?token=${encodeURIComponent(hashedData)}`;
 
-    await saveLifetimeToken(email, lifetimeToken, signUpStaffEmailToken);
+    await saveLifetimeToken(preparedEmail, lifetimeToken, signUpStaffEmailToken);
 
     // send template to client with sendgrid
-    await sendStaffEmailVerification(email, successfulPageUrl, password, companyName);
+    await sendStaffEmailVerification(preparedEmail, successfulPageUrl, password, companyName);
 
     return;
   } catch (error: any) {

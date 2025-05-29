@@ -1,9 +1,9 @@
-import { apiHelpers } from '@/lib/apiHelpers';
-import { db } from '@/server/db';
-import { itemCatalog, quoteItems, rateQuotes } from '@/server/db/schema';
-import { eq } from 'drizzle-orm';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
+import { authHelpers } from '@/lib/authHelpers';
+import { deleteQuoteById } from '@/lib/api-helpers/quoteItems';
+import { deleteItemCatalogByQuoteTableId } from '@/lib/api-helpers/itemCatalog';
+import { deleteRateQuoteByQuoteTableId } from '@/lib/api-helpers/rateQuotes';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   if (req.method !== 'POST') {
@@ -17,14 +17,14 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       return res.status(400).json({ error: 'Invalid request', success: false });
     }
 
-    const { authMiddleware } = apiHelpers();
+    const { authMiddleware } = authHelpers();
 
     await authMiddleware(req, res);
 
     await Promise.all([
-      db.delete(quoteItems).where(eq(quoteItems.id, id)),
-      db.delete(itemCatalog).where(eq(itemCatalog.quoteTableId, id)),
-      db.delete(rateQuotes).where(eq(rateQuotes.quoteTableId, id)),
+      deleteQuoteById(id),
+      deleteItemCatalogByQuoteTableId(id),
+      deleteRateQuoteByQuoteTableId(id),
     ]);
 
     return res.status(200).json({

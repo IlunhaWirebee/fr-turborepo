@@ -116,6 +116,50 @@ export const updateZohoContact = async ({
 };
 
 /**
+ * Updates a Zoho account.
+ *
+ * @param accountId The ID of the account to update.
+ * @param values The values to update.
+ * @returns The response from the Zoho API or undefined in case of error.
+ *
+ **/
+export const updateZohoAccount = async ({
+  accountId,
+  values,
+}: {
+  accountId: string;
+  values: Partial<ZohoAccount>;
+}): Promise<CreateZohoRecordResponse | undefined> => {
+  const zohoAccessToken = await getZohoAccessToken();
+  try {
+    const { data } = await axios.put(
+      `${ZOHO_API_URL}/crm/v7/Accounts/${accountId}`,
+      {
+        data: [values],
+      },
+      {
+        headers: {
+          Authorization: `Zoho-oauthtoken ${zohoAccessToken}`,
+        },
+      },
+    );
+
+    logger.info(`<updateZohoAccount> updated Zoho account with accountId - ${accountId}`, {
+      response: data,
+      payload: values,
+    });
+
+    return data?.data?.[0];
+  } catch (error) {
+    logger.error(
+      `<updateZohoAccount> error updating Zoho account with accountId - ${accountId}`,
+      error,
+    );
+    return;
+  }
+};
+
+/**
  * Creates a new Zoho account and contact.
  * If the lead already exists, it will convert the lead into a contact.
  *

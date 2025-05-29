@@ -53,22 +53,10 @@ export const getLocationHelpers = () => {
     return { data: locationResponse.data };
   };
 
-  const validateStreetAddressType = async (address: AddressForSmartyStreets): Promise<any[]> => {
-    const { data } = await axios.post(
-      `https://us-street.api.smarty.com/street-address?${buildQueryParams({
-        'auth-id': process.env.NEXT_PRIVATE_SMARTY_STREETS_AUTH_ID,
-        'auth-token': process.env.NEXT_PRIVATE_SMARTY_STREETS_AUTH_TOKEN,
-      })}`,
-      [{ ...address, candidates: 10 }],
-    );
-
-    return data;
-  };
   return {
     getGeocodingDataByLatLng,
     getZipCode,
     getLocationByZip,
     getDistanceMatrix,
-    validateStreetAddressType,
   };
 };

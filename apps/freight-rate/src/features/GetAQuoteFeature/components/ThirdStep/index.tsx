@@ -32,7 +32,12 @@ import { HeadingH4 } from '@/components/Typography/HeadingH4';
 import { Modal } from '@/components/Shared/Modal';
 import { Fragment } from 'react';
 
-export function ThirdTabStep({ setCurrentTabStep, setQuotes, setQuotesLoading }) {
+export function ThirdTabStep({
+  setCurrentTabStep,
+  setQuotes,
+  setQuotesLoading,
+  setQuotesResponseError,
+}) {
   const { values } = useFormikContext<{ values: FormikValues }>();
   const pickupDate = values['pickUpDate'];
 
@@ -47,6 +52,7 @@ export function ThirdTabStep({ setCurrentTabStep, setQuotes, setQuotesLoading })
             setCurrentTabStep={setCurrentTabStep}
             setQuotes={setQuotes}
             setQuotesLoading={setQuotesLoading}
+            setQuotesResponseError={setQuotesResponseError}
           />
         </QuotesGridContent>
         <div className="relative h-full lg:row-auto row-start-1">
@@ -57,7 +63,13 @@ export function ThirdTabStep({ setCurrentTabStep, setQuotes, setQuotesLoading })
   );
 }
 
-const ShipmentsDetails = ({ pickupDate, setCurrentTabStep, setQuotes, setQuotesLoading }) => {
+const ShipmentsDetails = ({
+  pickupDate,
+  setCurrentTabStep,
+  setQuotes,
+  setQuotesLoading,
+  setQuotesResponseError,
+}) => {
   const { setFieldValue, values }: any = useFormikContext();
   const parentFormikValues: any = values;
 
@@ -72,6 +84,7 @@ const ShipmentsDetails = ({ pickupDate, setCurrentTabStep, setQuotes, setQuotesL
   } = useThirdFromStep({
     setQuotes,
     setQuotesLoading,
+    setQuotesResponseError,
     setCurrentTabStep,
     setParentFormikValue,
     parentFormikValues,
@@ -85,24 +98,13 @@ const ShipmentsDetails = ({ pickupDate, setCurrentTabStep, setQuotes, setQuotesL
       }}
       validationSchema={thirdFormStepSchema}
       onSubmit={async (values, { setFieldValue }) => {
-        console.log('values', values);
         await onFormSubmit({
           values,
           setFieldValue,
         });
       }}
     >
-      {({
-        setValues,
-        values,
-        setFieldValue,
-        isSubmitting,
-        setFieldError,
-        setFieldTouched,
-        errors,
-      }) => {
-        console.log('values', values);
-        console.log('errors', errors);
+      {({ setValues, values, setFieldValue, isSubmitting }) => {
         return (
           <>
             <Form
@@ -173,7 +175,7 @@ const ShipmentsDetails = ({ pickupDate, setCurrentTabStep, setQuotes, setQuotesL
                       <AddressBookAutocomplete
                         setFieldValue={setFieldValue}
                         name="companyNameFrom"
-                        label="Company name"
+                        label="Location Name"
                         selectedZipCode={values.zipCodeFrom}
                         initialState={values?.companyNameFrom}
                         setSelectedAddress={async (item) => {
@@ -315,7 +317,7 @@ const ShipmentsDetails = ({ pickupDate, setCurrentTabStep, setQuotes, setQuotesL
                       <AddressBookAutocomplete
                         setFieldValue={setFieldValue}
                         name="companyNameTo"
-                        label="Company name"
+                        label="Location Name"
                         selectedZipCode={values.zipCodeTo}
                         initialState={values?.companyNameTo}
                         setSelectedAddress={(item) => {

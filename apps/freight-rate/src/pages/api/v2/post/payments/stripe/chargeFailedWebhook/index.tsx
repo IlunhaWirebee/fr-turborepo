@@ -4,7 +4,7 @@ import { logger } from '@/lib/services/logsApiProvider';
 import { StripeTransactionStatuses } from '@/constants/stripe';
 import {
   getShipmentTransactionByTransactionId,
-  updateShipmentTransactionStatusByTransactionId,
+  updateShipmentTransactionById,
 } from '@/lib/api-helpers/shipmentTransactions';
 import {
   createExtraChargeForFailedTransaction,
@@ -62,12 +62,6 @@ const handleFailedPaymentWebhook = async (payload: any) => {
     // wait for 15 seconds to make sure the transaction is saved in the fr database
     await new Promise((resolve) => setTimeout(resolve, 15_000));
 
-    // update transaction status to failed
-    await updateShipmentTransactionStatusByTransactionId({
-      transactionId: chargeId,
-      status: StripeTransactionStatuses.Failed,
-    });
-
     // define whether the transaction is main or extra charge
     const shipmentTransaction = await getShipmentTransactionByTransactionId(chargeId);
 
@@ -77,6 +71,14 @@ const handleFailedPaymentWebhook = async (payload: any) => {
       );
       return;
     }
+
+    // update transaction status to failed
+    await updateShipmentTransactionById({
+      internalTransactionId: shipmentTransaction.id,
+      values: {
+        status: StripeTransactionStatuses.Failed,
+      },
+    });
 
     const shipmentId = shipmentTransaction.shipmentId as number;
     const shipmentExtraCharges = await getExtraChargesByShipmentId(shipmentId);

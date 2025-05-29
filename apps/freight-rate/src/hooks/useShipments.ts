@@ -1,5 +1,5 @@
 import { ShipmentCreationLoadingType } from '@/@types/QuoteForm';
-import { CreateShipmentBody } from '@/@types/TAI';
+import { CreateTaiShipmentBody } from '@/@types/TAI';
 import { accessorialsList } from '@/constants/Accessorials';
 import { FIRST_PICKUP, LAST_DROP } from '@/constants/dashboard';
 import { fetcher } from '@/lib/fetcher';
@@ -34,7 +34,6 @@ export const useShipments = () => {
     paymentIntent,
     setShipmentLoadingState,
     setShipmentLoadingType,
-    dwollaTransactionId,
     stripePaymentType,
   }: {
     formData: any;
@@ -42,7 +41,6 @@ export const useShipments = () => {
     paymentIntent: any;
     setShipmentLoadingState: (val: boolean) => void;
     setShipmentLoadingType: (val: ShipmentCreationLoadingType) => void;
-    dwollaTransactionId?: string;
     stripePaymentType?: string;
   }) => {
     function getPackagingType(packagingNumber, units) {
@@ -94,7 +92,7 @@ export const useShipments = () => {
       };
     });
 
-    const shipmentBody: CreateShipmentBody = {
+    const shipmentBody: CreateTaiShipmentBody = {
       customerReferenceNumber: '',
       shipmentId: 0,
       tariffDescription: formData.carrierItem.tariffDescription,
@@ -201,7 +199,7 @@ export const useShipments = () => {
           stripePaymentType,
           getQuoteRateRequest: formData.getQuoteRateRequest,
           getQuoteRateResponse: formData.getQuoteRateResponse,
-          dwollaTransactionId,
+          disclaimerId: formData.disclaimerId,
         },
         {
           timeout: 60000,

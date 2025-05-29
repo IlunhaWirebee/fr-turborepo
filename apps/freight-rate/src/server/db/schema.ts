@@ -1,6 +1,6 @@
 import { TaiInvoice } from '@/@types/Shipments';
 import { TaiShipmentResponse } from '@/@types/TAI';
-import { InferSelectModel, relations, sql } from 'drizzle-orm';
+import { InferInsertModel, InferSelectModel, relations, sql } from 'drizzle-orm';
 import {
   bigint,
   index,
@@ -47,6 +47,9 @@ export const user = mysqlTable(
   },
   (user) => ({
     nameIndex: index('name_idx').on(user.auth0UserId),
+    staffIdIndex: index('staffId_idx').on(user.staffId),
+    emailIndex: index('email_idx').on(user.email),
+    customerIdIndex: index('customerId_idx').on(user.customerId),
   }),
 );
 export const userRelations = relations(user, ({ one }) => ({
@@ -309,6 +312,7 @@ export const shipments = mysqlTable(
     initialTaiShipmentJson: json('initialTaiShipmentJson').$type<TaiShipmentResponse>(),
     createdByRole: varchar('createdByRole', { length: 256 }),
     hubspotDealId: varchar('hubspotDealId', { length: 256 }),
+    createdShipmentNumberPosition: int('createdShipmentNumberPosition'),
     createdAt: timestamp('created_at')
       .default(sql`CURRENT_TIMESTAMP`)
       .notNull(),
@@ -420,6 +424,10 @@ export const shipmentsPriceLineItems = mysqlTable(
     invoiceLineItemId: int('invoiceLineItemId'),
     description: varchar('description', { length: 256 }),
     amount: double('amount'),
+    chargeType: varchar('chargeType', { length: 256 }),
+    accessorialType: varchar('accessorialType', { length: 256 }),
+    accessorialId: int('accessorialId'),
+    accessorialName: varchar('accessorialName', { length: 256 }),
     createdAt: timestamp('created_at')
       .default(sql`CURRENT_TIMESTAMP`)
       .notNull(),
@@ -439,6 +447,44 @@ export const shipmentsPriceLineItemsRelations = relations(shipmentsPriceLineItem
     references: [shipments.shipmentId],
   }),
 }));
+
+export const shipmentsPriceLineItemsChangesLog = mysqlTable(
+  'shipmentsPriceLineItemsChangesLog',
+  {
+    id: bigint('id', { mode: 'number' }).primaryKey().autoincrement(),
+    versionId: int('versionId').notNull().default(1),
+    companyId: int('companyId'),
+    shipmentId: int('shipmentId'),
+    invoiceLineItemId: int('invoiceLineItemId'),
+    description: varchar('description', { length: 256 }),
+    amount: double('amount'),
+    chargeType: varchar('chargeType', { length: 256 }),
+    accessorialType: varchar('accessorialType', { length: 256 }),
+    accessorialId: int('accessorialId'),
+    accessorialName: varchar('accessorialName', { length: 256 }),
+    createdAt: timestamp('created_at')
+      .default(sql`CURRENT_TIMESTAMP`)
+      .notNull(),
+    updatedAt: timestamp('updatedAt').onUpdateNow(),
+  },
+  (shipmentsPriceLineItems) => ({
+    companyIdIndex: index('companyId_idx').on(shipmentsPriceLineItems.companyId),
+    shipmentIdIndex: index('shipmentId_idx').on(shipmentsPriceLineItems.shipmentId),
+    invoiceLineItemIdIndex: index('invoiceLineItemId_idx').on(
+      shipmentsPriceLineItems.invoiceLineItemId,
+    ),
+  }),
+);
+
+export const shipmentsPriceLineItemsChangesLogRelations = relations(
+  shipmentsPriceLineItemsChangesLog,
+  ({ one }) => ({
+    shipmentsPriceLineItems: one(shipments, {
+      fields: [shipmentsPriceLineItemsChangesLog.shipmentId],
+      references: [shipments.shipmentId],
+    }),
+  }),
+);
 
 export const staxCustomers = mysqlTable('staxCustomes', {
   id: bigint('id', { mode: 'number' }).primaryKey().autoincrement(),
@@ -609,7 +655,7 @@ export const shipmentTransactions = mysqlTable(
     bankAccountType: varchar('bankAccountType', { length: 256 }),
     bankAccountLast4: varchar('bankAccountLast4', { length: 256 }),
     bankAccountName: varchar('bankAccountName', { length: 256 }),
-    refundedTransactionInternalId: varchar('refundedTransactionInternalId', { length: 256 }),
+    refundedTransactionInternalId: int('refundedTransactionInternalId'),
     taiInvoicePaymentLineItemId: int('taiInvoicePaymentLineItemId'),
     createdAt: timestamp('created_at')
       .default(sql`CURRENT_TIMESTAMP`)
@@ -706,16 +752,93 @@ export const shiplifyLocations = mysqlTable(
   }),
 );
 
+export const disclaimerAgreements = mysqlTable(
+  'disclaimerAgreements',
+  {
+    id: bigint('id', { mode: 'number' }).primaryKey().autoincrement(),
+    companyId: int('companyId').notNull(),
+    staffId: int('staffId'),
+    auth0UserId: varchar('auth0UserId', { length: 256 }),
+    shipmentId: int('shipmentId'),
+    firstName: varchar('firstName', { length: 256 }),
+    lastName: varchar('lastName', { length: 256 }),
+    companyName: varchar('companyName', { length: 256 }),
+    shipmentAmount: double('orderAmount'),
+    paymentAttemptId: varchar('paymentAttemptId', { length: 256 }),
+    disclaimerTextShown: text('disclaimerTextShown'),
+    checkboxLabelShown: text('checkboxLabelShown'),
+    userAgent: text('userAgent'),
+    ipAddress: varchar('ipAddress', { length: 256 }),
+    createdAt: timestamp('created_at')
+      .default(sql`CURRENT_TIMESTAMP`)
+      .notNull(),
+    updatedAt: timestamp('updatedAt').onUpdateNow(),
+  },
+  (disclaimerAgreements) => ({
+    companyIdIndex: index('companyId_idx').on(disclaimerAgreements.companyId),
+    shipmentIdIndex: index('shipmentId_idx').on(disclaimerAgreements.shipmentId),
+    paymentAttemptIdIndex: index('paymentAttemptId_idx').on(disclaimerAgreements.paymentAttemptId),
+    auth0UserIdIndex: index('auth0UserId_idx').on(disclaimerAgreements.auth0UserId),
+  }),
+);
+
 export type User = InferSelectModel<typeof user>;
+export type UserInsert = InferInsertModel<typeof user>;
+
+export type ResetUserPassword = InferSelectModel<typeof resetUserPassword>;
+export type ResetUserPasswordInsert = InferInsertModel<typeof resetUserPassword>;
 
 export type Shipment = InferSelectModel<typeof shipments>;
+export type ShipmentInsert = InferInsertModel<typeof shipments>;
 
 export type ExtraCharge = InferSelectModel<typeof extraCharges>;
+export type ExtraChargeInsert = InferInsertModel<typeof extraCharges>;
 
 export type ShipmentTransaction = InferSelectModel<typeof shipmentTransactions>;
+export type ShipmentTransactionInsert = InferInsertModel<typeof shipmentTransactions>;
 
 export type DwollaCustomer = InferSelectModel<typeof dwollaCustomers>;
 
+export type StripeCustomer = InferSelectModel<typeof stripeCustomers>;
+export type StripeCustomerInsert = InferInsertModel<typeof stripeCustomers>;
+
 export type FreightRateShiplifyLocation = InferSelectModel<typeof shiplifyLocations>;
+export type FreightRateShiplifyLocationInsert = InferInsertModel<typeof shiplifyLocations>;
 
 export type Invoice = InferSelectModel<typeof invoices>;
+export type InvoiceInsert = InferInsertModel<typeof invoices>;
+
+export type DisclaimerAgreement = InferSelectModel<typeof disclaimerAgreements>;
+export type DisclaimerAgreementInsert = InferInsertModel<typeof disclaimerAgreements>;
+
+export type ShipmentStops = InferSelectModel<typeof shipmentStops>;
+export type ShipmentStopsInsert = InferInsertModel<typeof shipmentStops>;
+
+export type ItemCatalog = InferSelectModel<typeof itemCatalog>;
+export type ItemCatalogInsert = InferInsertModel<typeof itemCatalog>;
+
+export type QuoteItems = InferSelectModel<typeof quoteItems>;
+export type QuoteItemsInsert = InferInsertModel<typeof quoteItems>;
+
+export type RateQuotes = InferSelectModel<typeof rateQuotes>;
+export type RateQuotesInsert = InferInsertModel<typeof rateQuotes>;
+
+export type ShipmentsDocuments = InferSelectModel<typeof shipmentsDocuments>;
+export type ShipmentsDocumentsInsert = InferInsertModel<typeof shipmentsDocuments>;
+
+export type ShipmentsPriceLineItems = InferSelectModel<typeof shipmentsPriceLineItems>;
+export type ShipmentsPriceLineItemsInsert = InferInsertModel<typeof shipmentsPriceLineItems>;
+
+export type SignUpEmailToken = InferSelectModel<typeof signUpEmailToken>;
+export type SignUpStaffEmailToken = InferSelectModel<typeof signUpStaffEmailToken>;
+
+export type AddressBook = InferSelectModel<typeof addressBook>;
+export type AddressBookInsert = InferInsertModel<typeof addressBook>;
+
+export type DefaultCompanyUnits = InferSelectModel<typeof defaultCompanyUnits>;
+export type DefaultCompanyUnitsInsert = InferInsertModel<typeof defaultCompanyUnits>;
+
+export type ShipmentCancellationRequests = InferSelectModel<typeof shipmentCancellationRequests>;
+export type ShipmentCancellationRequestsInsert = InferInsertModel<
+  typeof shipmentCancellationRequests
+>;

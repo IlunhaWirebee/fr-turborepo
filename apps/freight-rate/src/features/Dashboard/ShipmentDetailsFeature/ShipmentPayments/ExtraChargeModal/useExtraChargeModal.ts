@@ -1,23 +1,18 @@
-import { useAddDwollaFS } from '@/hooks/usePayments';
+import { useRefreshPaymentMethods } from '@/hooks/usePayments';
 import { removeQueryParametersWithoutScroll } from '@/lib/helpers';
 import { useCallback, useState } from 'react';
-import { useRecoilState } from 'recoil';
 import { useRouter } from 'next/router';
-import { addDwollaFoundingSourceFormStep } from '@/states/payment';
 
 export const choosePaymentMethod = 'choosePaymentMethod';
 export const addNewPaymentMethod = 'addNewPaymentMethod';
 
-export const useExtraChargeModal = ({ setIsTransactionProcessing, setModalState }) => {
+export const useExtraChargeModal = ({ setModalState }) => {
   const router = useRouter();
 
   const [modalTab, setModalTab] = useState(choosePaymentMethod);
   const [lastAddedPM, setLastAddedPM] = useState('');
 
-  const [dwollaFoundingSourceFormStep, setDwollaFoundingSourceFormStep] = useRecoilState(
-    addDwollaFoundingSourceFormStep,
-  );
-  const { refreshPaymentMethods } = useAddDwollaFS();
+  const { refreshPaymentMethods } = useRefreshPaymentMethods();
 
   const closeModal = useCallback(() => {
     removeQueryParametersWithoutScroll(router, ['extraCharge', 'type']);
@@ -25,26 +20,11 @@ export const useExtraChargeModal = ({ setIsTransactionProcessing, setModalState 
   }, [setModalState, removeQueryParametersWithoutScroll]);
 
   const mainModalOnClose = useCallback(() => {
-    setIsTransactionProcessing(false);
-    if (dwollaFoundingSourceFormStep === 1) {
-      setModalTab(choosePaymentMethod);
-      setModalState(false);
-      removeQueryParametersWithoutScroll(router, ['extraCharge', 'type']);
-      return;
-    }
     refreshPaymentMethods();
-    setDwollaFoundingSourceFormStep(1);
     setModalTab(choosePaymentMethod);
     setModalState(false);
     removeQueryParametersWithoutScroll(router, ['extraCharge', 'type']);
-  }, [
-    setModalTab,
-    setModalState,
-    removeQueryParametersWithoutScroll,
-    refreshPaymentMethods,
-    setDwollaFoundingSourceFormStep,
-    setIsTransactionProcessing,
-  ]);
+  }, [setModalTab, setModalState, removeQueryParametersWithoutScroll, refreshPaymentMethods]);
 
   return {
     mainModalOnClose,

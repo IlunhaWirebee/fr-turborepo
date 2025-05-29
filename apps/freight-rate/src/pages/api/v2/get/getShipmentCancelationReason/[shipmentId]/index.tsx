@@ -1,10 +1,8 @@
 import { Auth0_TokenUserData } from '@/@types/main';
-import { apiHelpers } from '@/lib/apiHelpers';
-import { db } from '@/server/db';
-import { shipmentCancellationRequests } from '@/server/db/schema';
-import { and, eq } from 'drizzle-orm';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
+import { authHelpers } from '@/lib/authHelpers';
+import { getShipmentCancellationRequestsByShipmentId } from '@/lib/api-helpers/shipmentCancellationRequests';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   if (req.method !== 'GET') {
@@ -12,29 +10,23 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   }
 
   try {
-    const { authMiddleware } = apiHelpers();
+    const { authMiddleware } = authHelpers();
 
     const userData: Auth0_TokenUserData = await authMiddleware(req, res);
-    const companyId = userData.customerId;
+
     const { shipmentId } = req.query;
 
-    const response = await db
-      .select()
-      .from(shipmentCancellationRequests)
-      .where(
-        and(
-          eq(shipmentCancellationRequests.shipmentId, parseInt(shipmentId as string)),
-          eq(shipmentCancellationRequests.companyId, companyId),
-        ),
-      );
+    const response = await getShipmentCancellationRequestsByShipmentId(
+      parseInt(shipmentId as string),
+    );
 
-    if (response.length === 0) {
+    if (!response) {
       return res.status(200).json({ message: 'Shipment not found', success: false, reason: null });
     }
 
-    return res.status(200).json({ success: true, reason: response[0].reason });
+    return res.status(200).json({ success: true, reason: response.reason });
   } catch (error: any) {
-    logger.error('Get shipment cancelation request error', error);
+    logger.error('Get shipment cancellation request error', error);
 
     if (error.message.toLowerCase() === 'unauthorized') {
       return res.status(401).json({ error: 'Unauthorized', success: false });

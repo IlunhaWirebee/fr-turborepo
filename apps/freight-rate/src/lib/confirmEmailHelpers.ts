@@ -7,10 +7,11 @@ import { logger } from '@/lib/services/logsApiProvider';
 import {
   getHubspotClient,
   notifyHubspotContactErrorAction,
+  updateHubspotCompanyAction,
   updateHubspotContactAction,
 } from '@/lib/hubspotApiHelpers';
 import { HubspotPropertyValueEnum } from '@/@types/hubspot';
-import { updateZohoContact } from '@/lib/api-helpers/zoho/helpers';
+import { updateZohoAccount, updateZohoContact } from '@/lib/api-helpers/zoho/helpers';
 import { ZohoTAIEnum } from '@/@types/zoho';
 
 interface CreateTaiAccountsBody {
@@ -263,7 +264,7 @@ export const confirmEmailHelpers = () => {
   async function createAccountsInTai(
     createTaiAccountsBody: CreateTaiAccountsBody,
   ): Promise<CreateAccountsInTaiResponse> {
-    const { hubspotContactId } = createTaiAccountsBody;
+    const { hubspotContactId, hubspotCompanyId } = createTaiAccountsBody;
     const hubspotClient = getHubspotClient();
     const taiCompanyStaffResponse = await createCompanyAndStaffInTai(createTaiAccountsBody);
     if (taiCompanyStaffResponse?.error) {
@@ -286,22 +287,54 @@ export const confirmEmailHelpers = () => {
       }
       throw new Error(taiCompanyStaffResponse.error);
     }
-    await updateHubspotContactAction({
-      contactId: hubspotContactId,
-      properties: {
-        tai: HubspotPropertyValueEnum.Synced,
-        tai_sync_message: 'Successful',
-      },
-      hubspotClient,
+    await Promise.all([
+      updateHubspotContactAction({
+        contactId: hubspotContactId,
+        properties: {
+          tai: HubspotPropertyValueEnum.Synced,
+          tai_sync_message: 'Successful',
+          tai_staff_id: taiCompanyStaffResponse.staffId.toString(),
+        },
+        hubspotClient,
+      }),
+      updateHubspotCompanyAction({
+        companyId: hubspotCompanyId,
+        properties: {
+          tai_customer_id: taiCompanyStaffResponse.companyId.toString(),
+        },
+        hubspotClient,
+      }),
+    ]).catch((error) => {
+      logger.error(`Error updating Hubspot contact and company: ${error.message}`, {
+        hubspotContactId,
+        hubspotCompanyId,
+        taiCompanyStaffResponse,
+      });
     });
+
     logger.info(`Sending to hubspot to update contact id: ${hubspotContactId}`);
     if (createTaiAccountsBody.zohoContactId && createTaiAccountsBody.zohoAccountId) {
-      updateZohoContact({
-        contactId: createTaiAccountsBody.zohoContactId,
-        values: {
-          TAI: ZohoTAIEnum.Synced,
-          TAI_Sync_message: 'Successful',
-        },
+      Promise.all([
+        updateZohoContact({
+          contactId: createTaiAccountsBody.zohoContactId,
+          values: {
+            TAI: ZohoTAIEnum.Synced,
+            TAI_Sync_message: 'Successful',
+            TAI_Staff_Id: taiCompanyStaffResponse.staffId,
+          },
+        }),
+        updateZohoAccount({
+          accountId: createTaiAccountsBody.zohoAccountId,
+          values: {
+            TAI_Customer_Id: taiCompanyStaffResponse.companyId,
+          },
+        }),
+      ]).catch((error) => {
+        logger.error(`Error updating Zoho contact and account: ${error.message}`, {
+          zohoContactId: createTaiAccountsBody.zohoContactId,
+          zohoAccountId: createTaiAccountsBody.zohoAccountId,
+          taiCompanyStaffResponse,
+        });
       });
     }
     return taiCompanyStaffResponse;

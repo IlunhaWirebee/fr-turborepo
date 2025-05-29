@@ -1,19 +1,20 @@
 import { ExtraChargeEmailBody } from '@/@types/EmailTemplates';
 import { ShipmentExtraChargeTypes, ShipmentPaymentStatuses, TaiInvoice } from '@/@types/Shipments';
 import { shipmentStatuses } from '@/components/Dashboard/Shipments/ShipmentsStatus';
-import { authHelpers } from '@/lib/authHelpers';
 import { roundToTwoDigitsAfterComma } from '@/lib/helpers';
 import { sendEmailHelpers } from '@/lib/sendEmail/sendEmailHelpers';
-import {
-  deleteAllShipmentPriceLineItems,
-  updateShipmentPaymentStatusByShipmentId,
-} from '@/lib/api-helpers/shipments';
+import { updateShipmentPaymentStatusByShipmentId } from '@/lib/api-helpers/shipments';
 import { taiApiHelpers } from '@/lib/taiApiHelpers';
 import { db } from '@/server/db';
-import { extraCharges, invoices, Shipment, shipmentsPriceLineItems } from '@/server/db/schema';
+import { extraCharges, invoices, Shipment, User } from '@/server/db/schema';
 import { eq } from 'drizzle-orm';
 import { logger } from '@/lib/services/logsApiProvider';
 import { initInternalShipmentUpdate } from '@/lib/api-helpers/shipments/updateShipmentTaiWebhook';
+import { getInternalUserByStaffId } from '@/lib/api-helpers/users';
+import {
+  getLastShipmentPriceLineItemsHistoryDiff,
+  LastShipmentPriceLineItemsHistoryDiff,
+} from '@/lib/api-helpers/paymentLineItems';
 
 /**
  *
@@ -43,26 +44,30 @@ export const initExtraChargeAfterInvoiceLogic = async (
     return;
   }
 
-  const { getAuth0Token, getUserByStaffId } = authHelpers();
-
   const { shipmentId, staffId } = currentShipment;
 
-  await updateShipmentPaymentStatusByShipmentId({
-    shipmentId,
-    paymentStatus: shipmentStatuses.awaiting_payment,
-  });
+  const [userResponse, lastLineItemsHistoryDiff] = await Promise.all([
+    getInternalUserByStaffId(staffId),
+    getLastShipmentPriceLineItemsHistoryDiff({
+      shipmentId,
+    }),
+    updateShipmentPaymentStatusByShipmentId({
+      shipmentId,
+      paymentStatus: shipmentStatuses.awaiting_payment,
+    }),
+  ]);
 
-  const tokenResponse = await getAuth0Token();
-  const { access_token } = tokenResponse.data;
-  const userResponse = await getUserByStaffId(parseInt(staffId), access_token);
-  const { customerId } = userResponse[0]?.user_metadata;
-  const { user_id } = userResponse[0];
+  if (!userResponse) {
+    logger.error(`User with staffId ${staffId} not found`, { shipmentId });
+    return;
+  }
+  const { customerId, auth0UserId } = userResponse;
 
   const extraChargesBody = {
     shipmentId: invoiceBody.shipmentId,
     companyId: customerId,
     staffId,
-    auth0UserId: user_id,
+    auth0UserId,
     additionalCharge: additionalCharge,
     status: ShipmentPaymentStatuses.PENDING,
     type: ShipmentExtraChargeTypes.AFTER_INVOICE,
@@ -82,12 +87,13 @@ export const initExtraChargeAfterInvoiceLogic = async (
     additionalCharge,
     userResponse,
     insertId,
+    lastLineItemsHistoryDiff,
   );
-  logger.info(`Send additional charge email to customer ${userResponse[0].email}`, {
+  logger.info(`Send additional charge email to customer ${userResponse.email}`, {
     shipmentId: invoiceBody.shipmentId,
     currentShipment: currentShipment,
     additionalCharge,
-    userResponse: userResponse[0],
+    userResponse: userResponse,
     insertId,
   });
 };
@@ -126,20 +132,22 @@ export const saveInvoice = async (invoiceResponse: TaiInvoice) => {
  * @param additionalCharge number
  * @param userResponse any
  * @param extraChargeId string
+ * @param lastLineItemsHistoryDiff LastShipmentPriceLineItemsHistoryDiff[]
  * @returns Promise<void>
  */
 export const sendEmailToCustomer = async (
   shipmentId: number,
   currentShipment: any,
   additionalCharge: number,
-  userResponse: any,
+  userResponse: User,
   extraChargeId: string,
+  lastLineItemsHistoryDiff: LastShipmentPriceLineItemsHistoryDiff[],
 ) => {
   const { sendExtraChargeEmail } = sendEmailHelpers();
 
-  const email = userResponse[0].email;
+  const { email, firstName, lastName } = userResponse;
 
-  const customerName = `${userResponse[0].user_metadata?.firstName} ${userResponse[0].user_metadata?.lastName}`;
+  const customerName = `${firstName} ${lastName}`;
 
   const additionalChargeSum = new Intl.NumberFormat('en-US', {
     style: 'decimal',
@@ -156,6 +164,7 @@ export const sendEmailToCustomer = async (
     dropOffLocation: currentShipment.dropOffLocation,
     paymentPageLink: `${process.env.NEXT_PUBLIC_API_ENDPOINT_URL}/dashboard/all-shipments/${shipmentId}?extraCharge=${extraChargeId}&type=afterInvoice`,
     isBeforeInvoicing: false,
+    lastLineItemsHistoryDiff,
   };
 
   await sendExtraChargeEmail(extraChargeBody);
@@ -174,38 +183,6 @@ export async function updateInternalShipment(shipmentId: number, invoiceId?: num
   const shipmentDetails = await getTaiShipment(shipmentId);
   return await initInternalShipmentUpdate({ ...shipmentDetails, invoiceId });
 }
-
-/**
- * @description This function is used to sync the shipment payment line items.
- * It will check if the shipment already exists in the database.
- * If it does, it will update the shipment. If it doesn't, it will create a new shipment.
- * @param shipmentId number
- * @param companyId number
- * @returns Promise<void>
- */
-export const syncShipmentPaymentLineItems = async (shipmentId: number, companyId: number) => {
-  const { getTaiShipmentInvoices } = taiApiHelpers();
-  await deleteAllShipmentPriceLineItems(shipmentId);
-  const taiInvoices = await getTaiShipmentInvoices(shipmentId);
-
-  const lineItems = taiInvoices
-    .map((invoice) => invoice.lineItems)
-    .reduce((acc, lineItems) => {
-      return acc.concat(lineItems);
-    }, []);
-
-  const values = lineItems.map((item) => {
-    return {
-      companyId,
-      shipmentId,
-      invoiceLineItemId: item.invoiceLineItemId,
-      description: item.description,
-      amount: item.amount,
-    };
-  });
-
-  await db.insert(shipmentsPriceLineItems).values(values);
-};
 
 /**
  * @description This function is used to set the invoice as fully paid.

@@ -19,18 +19,19 @@ import { unitsState } from '@/states/company';
 import { useRecoilState, useRecoilValue } from 'recoil';
 import { useGetDefaultUnitsForQuoteForm } from '@/hooks/useItemCatalog';
 import { userState } from '@/states/user';
-import { DashboardMainSlot } from '@/components/Dashboard/MainSlot';
+import { AlertLine } from '@/components/Dashboard/MainSlot';
 import { FourthTabStep } from './components/FourthTabStep';
 import { getAQuoteLoginModalState } from '@/states';
 import { LoginForm } from '../LoginFeature';
 import { HeadingH1 } from '@/components/Typography/HeadingH1';
-import { axiosTimeoutError } from './components/Constants';
-import { Button } from '@/components/Shared/Button';
 import { useGetDwollaUnNotifiedCustomer } from '@/hooks/usePayments';
+import { QuotePreloader } from '@/features/GetAQuoteFeature/components/QuotePreloader';
+import { Header } from '@/components/Header';
+import { Footer } from '@/components/Footer';
 
-interface QuotesResponseError {
+export interface QuotesResponseError {
   state: boolean;
-  type: 'ECONNABORTED' | 'SERVER_ERROR' | '';
+  type: 'ECONNABORTED' | 'SERVER_ERROR' | string;
 }
 
 export default function GetAQuoteFeature({ query }) {
@@ -92,173 +93,190 @@ export default function GetAQuoteFeature({ query }) {
 
   return (
     <>
-      <DashboardMainSlot>
-        <Head>
-          <meta name="robots" content="noindex" />
-        </Head>
+      <div className="min-h-screen flex flex-col justify-between">
+        <div className="flex flex-col h-full flex-1 relative bg-gray-50">
+          <Header
+            whiteBg
+            onGetAQuoteClick={() => {
+              setCurrentTabStep(1);
+            }}
+          />
+          <AlertLine />
+          <div>
+            <div className="bg-gray-50">
+              <Container className="md:px-8 sm:px-0 px-0">
+                <div className="py-12">
+                  <div className="md:pl-0 pl-4">
+                    <h1 className="text-gray-900 text-3xl font-semibold mb-1">
+                      Get Instant Quotes
+                    </h1>
+                    <Paragraph>Get started by entering some details of your shipment.</Paragraph>
+                  </div>
+                  <Formik
+                    enableReinitialize={true}
+                    initialValues={{
+                      shipmentType: 'ltl',
+                      originZip: '',
+                      originState: '',
+                      originCity: '',
+                      origin: '',
+                      originPositions: {
+                        lat: '',
+                        lng: '',
+                      },
+                      destination: '',
+                      originCountry: '',
+                      destinationZip: '',
+                      destinationState: '',
+                      destinationCity: '',
+                      destinationPositions: {
+                        lat: '',
+                        lng: '',
+                      },
+                      destinationCountry: '',
+                      distance: '',
+                      units: defaultUnits,
+                      stackable: false,
+                      mawbNumber: '',
+                      loadReleaseNumber: '',
+                      hawbNumber: '',
+                      lastFreeDay: '',
+                      originAccessorials: [],
+                      destinationAccessorials: [],
+                      originAccessorialsType: undefined,
+                      originAccessorialBusinesDockAndForkliftSelected: true,
+                      destinationAccessorialBusinesDockAndForkliftSelected: true,
+                      destinationAccessorialsType: undefined,
+                      lineItems: [
+                        {
+                          itemDescription: '',
+                          nmfc: '',
+                          weight: '',
+                          quantity: '',
+                          packaging: undefined,
+                          length: '',
+                          width: '',
+                          height: '',
+                          freightClass: undefined,
+                          hazardousMaterials: false,
+                          UNNumber: '',
+                          packingGroup: undefined,
+                          saveToCatalog: true,
+                          itemSavedToCatalog: false,
+                        },
+                      ],
+                      pickUpDate: '',
+                      'sort-by': 'best-price',
+                      'filter-by-guaranteed': '',
+                      shipmentDetails: '',
+                    }}
+                    validationSchema={validationSchema}
+                    onSubmit={async (values, { setFieldValue, setFieldError }) => {
+                      await onFormSubmit(
+                        values,
+                        setFieldValue,
+                        setFieldError,
+                        setLoading,
+                        setQuotesEmptyState,
+                        setQuotesResponseError,
+                        setQuotes,
+                        setCurrentTabStep,
+                        user,
+                      );
+                    }}
+                  >
+                    {({ values, errors, setFieldValue, setValues, submitForm }) => {
+                      useGetSavedQuotes(
+                        user,
+                        query,
+                        setIsDataLoading,
+                        setValues,
+                        defaultUnits,
+                        submitForm,
+                      );
+                      useGetLineItemFromUrl(query, values, setValues);
 
-        <div className="bg-gray-50">
-          <Container className="md:px-8 sm:px-0 px-0">
-            <div className="py-12">
-              <div className="md:pl-0 pl-4">
-                <h1 className="text-gray-900 text-3xl font-semibold mb-1">Get Instant Quotes</h1>
-                <Paragraph>Get started by entering some details of your shipment.</Paragraph>
-              </div>
-              <Formik
-                enableReinitialize={true}
-                initialValues={{
-                  shipmentType: 'ltl',
-                  originZip: '',
-                  originState: '',
-                  originCity: '',
-                  origin: '',
-                  originPositions: {
-                    lat: '',
-                    lng: '',
-                  },
-                  destination: '',
-                  originCountry: '',
-                  destinationZip: '',
-                  destinationState: '',
-                  destinationCity: '',
-                  destinationPositions: {
-                    lat: '',
-                    lng: '',
-                  },
-                  destinationCountry: '',
-                  distance: '',
-                  units: defaultUnits,
-                  stackable: false,
-                  mawbNumber: '',
-                  loadReleaseNumber: '',
-                  hawbNumber: '',
-                  lastFreeDay: '',
-                  originAccessorials: [],
-                  destinationAccessorials: [],
-                  originAccessorialsType: undefined,
-                  originAccessorialBusinesDockAndForkliftSelected: true,
-                  destinationAccessorialBusinesDockAndForkliftSelected: true,
-                  destinationAccessorialsType: undefined,
-                  lineItems: [
-                    {
-                      itemDescription: '',
-                      nmfc: '',
-                      weight: '',
-                      quantity: '',
-                      packaging: undefined,
-                      length: '',
-                      width: '',
-                      height: '',
-                      freightClass: undefined,
-                      hazardousMaterials: false,
-                      UNNumber: '',
-                      packingGroup: undefined,
-                      saveToCatalog: true,
-                      itemSavedToCatalog: false,
-                    },
-                  ],
-                  pickUpDate: '',
-                  'sort-by': 'best-price',
-                  'filter-by-guaranteed': '',
-                  shipmentDetails: '',
-                }}
-                validationSchema={validationSchema}
-                onSubmit={async (values, { setFieldValue, setFieldError }) => {
-                  await onFormSubmit(
-                    values,
-                    setFieldValue,
-                    setFieldError,
-                    setLoading,
-                    setQuotesEmptyState,
-                    setQuotesResponseError,
-                    setQuotes,
-                    setCurrentTabStep,
-                    user,
-                  );
-                }}
-              >
-                {({ values, errors, setFieldValue, setValues, submitForm }) => {
-                  useGetSavedQuotes(
-                    user,
-                    query,
-                    setIsDataLoading,
-                    setValues,
-                    defaultUnits,
-                    submitForm,
-                  );
-                  useGetLineItemFromUrl(query, values, setValues);
-
-                  return (
-                    <>
-                      <Tabs currentTabStep={currentTabStep}>
-                        <Tab label={'01. Get Quotes'} isDisable={false} tabNumber={1}>
-                          <FirstTabStep
-                            setFieldValue={setFieldValue}
-                            values={values}
-                            quotesEmptyState={quotesEmptyState}
-                            setQuotesEmptyState={setQuotesEmptyState}
-                            className={isDataLoading && 'blur-[10px]'}
-                            validationSchema={validationSchema}
-                            setValidationSchema={setValidationSchema}
-                          />
-                        </Tab>
-                        <Tab
-                          label={'02. Select Quotes'}
-                          isDisable={currentTabStep === 1}
-                          tabNumber={2}
-                        >
-                          <SecondTabStep
-                            quotes={quotes}
-                            setCurrentTabStep={setCurrentTabStep}
-                            setQuotes={setQuotes}
-                            setQuotesLoading={setLoading}
-                            user={user}
-                          />
-                        </Tab>
-                        <Tab
-                          label={'03. Shipment Details'}
-                          isDisable={currentTabStep < 3}
-                          tabNumber={3}
-                        >
-                          <ThirdTabStep
-                            setCurrentTabStep={setCurrentTabStep}
-                            setQuotes={setQuotes}
-                            setQuotesLoading={setLoading}
-                          />
-                        </Tab>
-                        <Tab
-                          label={'04. Book Shipment'}
-                          isDisable={currentTabStep < 4}
-                          tabNumber={4}
-                        >
-                          <FourthTabStep setCurrentTabStep={setCurrentTabStep} />
-                        </Tab>
-                      </Tabs>
-                    </>
-                  );
-                }}
-              </Formik>
+                      return (
+                        <>
+                          <Tabs currentTabStep={currentTabStep}>
+                            <Tab label={'01. Get Quotes'} isDisable={false} tabNumber={1}>
+                              <FirstTabStep
+                                setFieldValue={setFieldValue}
+                                values={values}
+                                quotesEmptyState={quotesEmptyState}
+                                setQuotesEmptyState={setQuotesEmptyState}
+                                className={isDataLoading && 'blur-[10px]'}
+                                validationSchema={validationSchema}
+                                setValidationSchema={setValidationSchema}
+                              />
+                            </Tab>
+                            <Tab
+                              label={'02. Select Quotes'}
+                              isDisable={currentTabStep === 1}
+                              tabNumber={2}
+                            >
+                              <SecondTabStep
+                                quotes={quotes}
+                                setCurrentTabStep={setCurrentTabStep}
+                                setQuotes={setQuotes}
+                                setQuotesLoading={setLoading}
+                                user={user}
+                                setQuotesResponseError={setQuotesResponseError}
+                              />
+                            </Tab>
+                            <Tab
+                              label={'03. Shipment Details'}
+                              isDisable={currentTabStep < 3}
+                              tabNumber={3}
+                            >
+                              <ThirdTabStep
+                                setCurrentTabStep={setCurrentTabStep}
+                                setQuotes={setQuotes}
+                                setQuotesLoading={setLoading}
+                                setQuotesResponseError={setQuotesResponseError}
+                              />
+                            </Tab>
+                            <Tab
+                              label={'04. Book Shipment'}
+                              isDisable={currentTabStep < 4}
+                              tabNumber={4}
+                            >
+                              <FourthTabStep setCurrentTabStep={setCurrentTabStep} />
+                            </Tab>
+                          </Tabs>
+                        </>
+                      );
+                    }}
+                  </Formik>
+                </div>
+              </Container>
             </div>
-          </Container>
-        </div>
-        <LoginModal />
+            <LoginModal />
+            {isLoading ? (
+              <QuotePreloader
+                modalState={isLoading}
+                quotesResponseError={quotesResponseError}
+                setQuotesResponseError={setQuotesResponseError}
+                setLoading={setLoading}
+              />
+            ) : null}
 
-        <QuotePreloader
-          modalState={isLoading}
-          quotesResponseError={quotesResponseError}
-          setQuotesResponseError={setQuotesResponseError}
-          setLoading={setLoading}
-        />
-        <script
-          id="inline-script"
-          type="text/javascript"
-          dangerouslySetInnerHTML={{
-            __html: `!function(e,s){
+            <script
+              id="inline-script"
+              type="text/javascript"
+              dangerouslySetInnerHTML={{
+                __html: `!function(e,s){
               (o=s.createElement('script')).src='https://s.opensend.com/os.min.js',o.async=!0,o.setAttribute('ostyp','6311ae17'),o.setAttribute('osid','4400E78B'),(t=s.getElementsByTagName('script')[0]).parentNode.insertBefore(o,t)
             }(window,document);`,
-          }}
-        ></script>
-      </DashboardMainSlot>
+              }}
+            ></script>
+          </div>
+        </div>
+        <Footer />
+      </div>
+      <Head>
+        <meta name="robots" content="noindex" />
+      </Head>
     </>
   );
 }
@@ -288,57 +306,5 @@ const LoginModal = () => {
         </div>
       </Modal>
     </div>
-  );
-};
-
-export const QuotePreloader = ({
-  quotesResponseError,
-  setQuotesResponseError,
-  setLoading,
-  modalState,
-}) => {
-  return (
-    <Modal
-      modalState={modalState}
-      className="sm:w-[400px] w-[320px]"
-      isLoading={!quotesResponseError.state}
-      onCloseByClickOnBackdrop={false}
-      showCloseIcon={false}
-      onCloseModal={() => {
-        setLoading(false);
-        setQuotesResponseError({ state: false, type: '' });
-      }}
-      loadingBody={
-        <>
-          <div className="text-lg font-semibold mb-1 text-gray-900">Search is in Progress...</div>
-          <div className="text-sm text-gray-600 text-center">
-            Please wait while we are searching for best carriers for your shipment. Thank you for
-            your patience.
-          </div>
-        </>
-      }
-      isError={quotesResponseError.state}
-      errorBody={
-        quotesResponseError.type === axiosTimeoutError && (
-          <>
-            <div className="text-lg font-semibold mb-1 text-gray-900">Request Timed Out</div>
-            <div className="text-sm text-gray-600 text-center mb-4">
-              Your request could not be processed within the allotted time of 60 seconds. Please try
-              again.
-            </div>
-            <Button
-              variant={'tertiary'}
-              className="w-full"
-              onClick={() => {
-                setLoading(false);
-                setQuotesResponseError({ state: false, type: '' });
-              }}
-            >
-              Try again
-            </Button>
-          </>
-        )
-      }
-    ></Modal>
   );
 };

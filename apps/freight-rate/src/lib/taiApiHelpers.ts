@@ -5,6 +5,7 @@ import {
   CreateTaiStaffAccountResponse,
   GetTaiCompanyResponse,
   GetTaiCookiesResponseType,
+  ShipmentReferenceNumbers,
   ShippingQuote,
   ShippingRequest,
   TaiShipmentResponse,
@@ -14,8 +15,11 @@ import {
 } from '@/@types/TAI';
 import axios, { AxiosResponse } from 'axios';
 import { buildQueryParams } from './utils';
-import { TaiInvoicePaymentResponse, TaiInvoice } from '@/@types/Shipments';
-import { format } from 'date-fns';
+import {
+  TaiInvoicePaymentResponse,
+  TaiInvoice,
+  TaiShipmentPricingDetails,
+} from '@/@types/Shipments';
 import { findAuthCookiesFromLogin } from './helpers';
 import { logger } from './services/logsApiProvider';
 
@@ -52,11 +56,11 @@ export const taiApiHelpers = () => {
   ): Promise<CreateCustomerAndStuffResponse> => {
     const { invoicingEmail, companyName, userName, phone, officeNumber } = body;
     const response = await axios.post(
-      `${process.env.NEXT_AUTH_TAICLOUD_API_URL}`,
+      `${process.env.NEXT_AUTH_TAICLOUD_LAMBDA_API_URL}`,
       { companyName, userName, invoicingEmail, phone, officeNumber },
       {
         headers: {
-          'x-api-key': `${process.env.NEXT_AUTH_TAICLOUD_API_KEY}`,
+          'x-api-key': `${process.env.NEXT_AUTH_TAICLOUD_LAMBDA_API_KEY}`,
         },
         timeout: 60000,
       },
@@ -222,6 +226,39 @@ export const taiApiHelpers = () => {
 
     return response.data;
   };
+  const updateShipmentReferenceNumbers = async ({
+    shipmentId,
+    shipmentReferenceNumbers,
+  }: {
+    shipmentReferenceNumbers: ShipmentReferenceNumbers[];
+    shipmentId: number;
+  }): Promise<ShipmentReferenceNumbers[]> => {
+    try {
+      const response = await axios.put(
+        `${
+          process.env.NEXT_AUTH_TAI_API_URL
+        }/PublicApi/Shipping/v2/ShipmentReferenceNumbers?${buildQueryParams({
+          shipmentId,
+        })}`,
+        shipmentReferenceNumbers,
+        {
+          headers: {
+            'x-api-key': process.env.NEXT_PRIVATE_AUTH_TAI_API_KEY,
+          },
+        },
+      );
+
+      return response.data;
+    } catch (error) {
+      logger.error(
+        `<updateShipmentReferenceNumbers> ${shipmentId}; body - ${JSON.stringify(
+          shipmentReferenceNumbers,
+        )}; error`,
+        error,
+      );
+      return [];
+    }
+  };
 
   const updateTaiStaffAccount = async (body): Promise<CreateTaiStaffAccountResponse> => {
     const response = await axios.put(
@@ -248,16 +285,23 @@ export const taiApiHelpers = () => {
     return response.data;
   };
 
-  const getTaiShipment = async (shipmentId: string | number): Promise<TaiShipmentResponse> => {
-    const response = await axios.get(
-      `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Shipping/v2/Shipments/${shipmentId}`,
-      {
-        headers: {
-          'x-api-key': process.env.NEXT_PRIVATE_AUTH_TAI_API_KEY,
+  const getTaiShipment = async (
+    shipmentId: string | number,
+  ): Promise<TaiShipmentResponse | undefined> => {
+    try {
+      const response = await axios.get(
+        `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Shipping/v2/Shipments/${shipmentId}`,
+        {
+          headers: {
+            'x-api-key': process.env.NEXT_PRIVATE_AUTH_TAI_SOTERIA_API_KEY,
+          },
         },
-      },
-    );
-    return response.data;
+      );
+      return response.data;
+    } catch (error) {
+      logger.error(`<getTaiShipment> - Error fetching shipment with ID ${shipmentId}: ${error}`);
+      return;
+    }
   };
   const getTaiShipmentInvoices = async (shipmentId: number): Promise<TaiInvoice[]> => {
     try {
@@ -271,6 +315,10 @@ export const taiApiHelpers = () => {
       );
       return response.data;
     } catch (error) {
+      logger.error(
+        `<getTaiShipmentInvoices> - Error fetching invoices for shipment ID ${shipmentId}: ${error}`,
+        error,
+      );
       return [];
     }
   };
@@ -288,27 +336,33 @@ export const taiApiHelpers = () => {
       );
       return response.data;
     } catch (error) {
+      logger.error(
+        `<getTaiInvoicePayments> - Error fetching invoice payments for shipment ID ${shipmentId}: ${error}`,
+        error,
+      );
       return [];
     }
   };
-  const getAllTaiInvoices = async (invoiceStartDate: Date): Promise<TaiInvoice[]> => {
+
+  const getTaiShipmentPricingDetails = async (
+    shipmentId: number,
+  ): Promise<TaiShipmentPricingDetails> => {
     try {
       const response = await axios.get(
-        `${
-          process.env.NEXT_AUTH_TAI_API_URL
-        }/PublicApi/Accounting/v2/Invoices?syncStatus=None&invoiceStartDate=${format(
-          invoiceStartDate,
-          'MM-dd-yyyy',
-        )}`,
+        `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Shipping/v2/pricingdetail/${shipmentId}`,
         {
           headers: {
-            'x-api-key': '7f1609de-6260-3c60-0bac-87a492c2ec7b',
+            'x-api-key': process.env.NEXT_PRIVATE_AUTH_TAI_API_KEY,
           },
         },
       );
       return response.data;
     } catch (error) {
-      return [];
+      logger.error(
+        `<getTaiShipmentPricingDetails> - Error fetching pricing details for shipment ID ${shipmentId}: ${error}`,
+        error,
+      );
+      return;
     }
   };
   const getTaiInvoiceByInvoiceId = async (invoiceId: number): Promise<TaiInvoice> => {
@@ -460,7 +514,6 @@ export const taiApiHelpers = () => {
     createTaiShipment,
     getTaiShipment,
     getTaiInvoiceByInvoiceId,
-    getAllTaiInvoices,
     getTaiShipmentInvoices,
     getTaiInvoicePayments,
     getTaiShipmentActivityLogs,
@@ -473,5 +526,7 @@ export const taiApiHelpers = () => {
     getCarrierIdentifiersToHide,
     updateTaiCompany,
     removeTaiInvoicePayment,
+    updateShipmentReferenceNumbers,
+    getTaiShipmentPricingDetails,
   };
 };

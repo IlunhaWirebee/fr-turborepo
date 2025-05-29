@@ -1,12 +1,10 @@
 import { serverErrorsConstants } from '@/constants/server';
 import { authHelpers } from '@/lib/authHelpers';
 import { sendEmailHelpers } from '@/lib/sendEmail/sendEmailHelpers';
-import { db } from '@/server/db';
-import { resetUserPassword } from '@/server/db/schema';
 import crypto from 'crypto';
-import { eq } from 'drizzle-orm';
 import { logger } from '@/lib/services/logsApiProvider';
 import { NextApiRequest, NextApiResponse } from 'next';
+import { insertOrUpdateResetUserPassword } from '@/lib/api-helpers/resetUserPassword';
 
 export default async (request: NextApiRequest, response: NextApiResponse<any>) => {
   if (request.method !== 'POST') {
@@ -45,7 +43,11 @@ export default async (request: NextApiRequest, response: NextApiResponse<any>) =
     const expiredAt = new Date();
     expiredAt.setDate(expiredAt.getDate() + 1);
 
-    await setResetPasswordDataToDB(userEmailsResponse.data[0].user_id, token, expiredAt);
+    await insertOrUpdateResetUserPassword({
+      auth0UserId: userEmailsResponse.data[0].user_id,
+      token,
+      expiredAt,
+    });
 
     //generate url
     const redirectPageUrl = `${
@@ -64,28 +66,4 @@ export default async (request: NextApiRequest, response: NextApiResponse<any>) =
       success: false,
     });
   }
-};
-
-const setResetPasswordDataToDB = async (auth0UserId, token, expiredAt) => {
-  const userPasswordResetData = await db
-    .select()
-    .from(resetUserPassword)
-    .where(eq(resetUserPassword.auth0UserId, auth0UserId));
-
-  if (userPasswordResetData.length > 0) {
-    await db
-      .update(resetUserPassword)
-      .set({
-        auth0UserId,
-        token,
-        expiredAt,
-      })
-      .where(eq(resetUserPassword.auth0UserId, auth0UserId));
-    return;
-  }
-  await db.insert(resetUserPassword).values({
-    auth0UserId,
-    token,
-    expiredAt,
-  });
 };
