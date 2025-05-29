@@ -1,5 +1,5 @@
 {
-  "name": "pulumi",
+  "name": "infra-static-content",
   "main": "index.ts",
   "version": "0.1.0",
   "private": true,
@@ -22,6 +22,7 @@
   "dependencies": {
     "@pulumi/aws": "^6.74.0",
     "@pulumi/awsx": "^2.21.1",
+    "@pulumi/cloudflare": "^5.49.1",
     "@pulumi/pulumi": "^3.159.0"
   }
 }
