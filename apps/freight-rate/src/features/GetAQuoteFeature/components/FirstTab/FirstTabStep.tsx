@@ -78,7 +78,6 @@ export function FirstTabStep({
         <Field component={AirportData} name="airportData" />
       )}
       <LineItemsForm
-        values={values}
         quotesEmptyState={quotesEmptyState}
         setQuotesEmptyState={setQuotesEmptyState}
       />
