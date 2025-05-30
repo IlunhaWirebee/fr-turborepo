@@ -1,0 +1,6 @@
+/bin/
+/node_modules/
+
+.envrc
+
+Pulumi**.yaml

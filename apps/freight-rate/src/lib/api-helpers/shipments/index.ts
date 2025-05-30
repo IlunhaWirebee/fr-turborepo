@@ -896,6 +896,7 @@ export const makeStripeRefunds = async (shipmentId: number) => {
         if (!charge.payment_intent) {
           return;
         }
+
         cancelStripePaymentIntent(charge.payment_intent as string);
       }),
     );

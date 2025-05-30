@@ -1,0 +1,26 @@
+name: static-content
+description: Pulumi project for static content infrastructure
+runtime:
+  name: nodejs
+  options:
+    packagemanager: pnpm
+backend:
+  url: s3://${aws_bucket_name}?region=${aws_region}&awssdk=v2&profile=${paws_rofile}
+config:
+  pulumi:autonaming:
+    value:
+      pattern: ${project}-${stack}-${name}
+      enforce: true
+      providers:
+        aws:
+          resources:
+            "aws:s3/bucketV2:BucketV2":
+              pattern: ${project}-${stack}-${name}-${alphanum(6)}
+  cloudflare:apiToken:
+    value: ${cloudflareApiToken}
+  cloudflareZoneId: ${cloudflareZoneId}
+  pulumi:tags:
+    value:
+      project: "${project}"
+      stack: "${stack}"
+      pulumi:template: aws-typescript
