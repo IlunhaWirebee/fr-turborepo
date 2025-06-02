@@ -23,6 +23,7 @@ import {
 } from '@/components/Auth/constants';
 import { RadioBoxClassic } from '@/components/Shared/RadioBoxGroup';
 import { formatStringToFirstCapitalLetter } from '@/lib/helpers';
+import { buildQueryParams } from '@/lib/utils';
 
 export function SignUpFeature() {
   return (
@@ -120,15 +121,23 @@ const SignUpForm = () => {
         }
 
         const res = await signUp(body as any);
+
         console.timeEnd('signUp');
         if (!res?.success) {
           res?.error ? setFieldError(res.fieldName, res.error) : setError('Something went wrong');
           setSubmitting(false);
           return;
         }
-        router.push('/confirm-email').then(() => {
-          setSubmitting(false);
-        });
+        router
+          .push(
+            `/confirm-email?${buildQueryParams({
+              refreshToken: res.refreshToken,
+              email: values.email.toLowerCase(),
+            })}`,
+          )
+          .then(() => {
+            setSubmitting(false);
+          });
       }}
     >
       {({ isSubmitting, values, errors, touched }) => {
