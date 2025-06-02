@@ -114,7 +114,7 @@ export const useAuth = () => {
       const emailSend = await sendEmailVerification(email, data);
 
       if (data.access_token && emailSend.success) {
-        return { success: true };
+        return { success: true, refreshToken: data.refresh_token };
       }
     } catch (e: any) {
       console.log(e);
@@ -146,6 +146,16 @@ export const useAuth = () => {
       return await ApiService.post('/api/sendEmailVerification', {
         email,
         userTokens,
+      });
+    } catch (error) {
+      console.error('error', error);
+    }
+  };
+  const resendEmailVerification = async (email: string, refreshToken: string) => {
+    try {
+      return await ApiService.post('/api/resendEmailVerification', {
+        email,
+        refreshToken,
       });
     } catch (error) {
       console.error('error', error);
@@ -357,5 +367,6 @@ export const useAuth = () => {
     enrichZohoSalesIQVisitorData,
     getZohoSalesIqId,
     createZohoRecordsFromLogin,
+    resendEmailVerification,
   };
 };
