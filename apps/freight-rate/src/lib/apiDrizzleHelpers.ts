@@ -1,5 +1,5 @@
 import { db } from '@/server/db';
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { serverErrorsConstants } from '@/constants/server';
 import { signUpEmailToken } from '@/server/db/schema';
 
@@ -47,7 +47,7 @@ export const apiDrizzleHelpers = () => {
   async function getLifetimeTokenByEmail(email: string): Promise<string | null> {
     try {
       const emailResetData = await db.query.signUpEmailToken.findFirst({
-        where: and(eq(signUpEmailToken.email, email), isNull(signUpEmailToken.isResent)),
+        where: and(eq(signUpEmailToken.email, email), eq(signUpEmailToken.isResent, false)),
       });
 
       return emailResetData?.token;
@@ -56,7 +56,7 @@ export const apiDrizzleHelpers = () => {
       return null;
     }
   }
-  async function setLifetimeTokenAsResentByEmail(email: string): Promise<string | null> {
+  async function setLifetimeTokenAsResentByEmail(email: string): Promise<void> {
     try {
       await db
         .update(signUpEmailToken)

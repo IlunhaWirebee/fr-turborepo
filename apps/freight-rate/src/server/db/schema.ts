@@ -82,7 +82,7 @@ export const signUpEmailToken = mysqlTable(
     id: bigint('id', { mode: 'number' }).primaryKey().autoincrement(),
     email: varchar('email', { length: 256 }),
     token: varchar('token', { length: 256 }),
-    isResent: boolean('isResent'),
+    isResent: boolean('isResent').notNull().default(false),
     createdAt: timestamp('created_at')
       .default(sql`CURRENT_TIMESTAMP`)
       .notNull(),
