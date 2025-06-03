@@ -1,5 +1,5 @@
 import Image from 'next/image';
-import AdvancedPlatformImage from '../../../../public/assets/images/adv-platform.webp';
+import AdvancedPlatformImage from '../../../../public/assets/images/home-page-6.webp';
 import { Container } from '@/components/Shared/Container';
 import { Section } from '@/components/Shared/Section';
 import { HeadingH2 } from '@/components/Typography/HeadingH2';
@@ -25,7 +25,7 @@ export const AdvancedPlatformSection = () => {
             sizes="(max-width: 992px) 100vw"
             src={AdvancedPlatformImage}
             alt="Freight rate. All Your Freight Needs in a Single Location"
-            className="lg:max-w-[576px] lg:max-h-[572px] lg:w-[40vw] lg:h-[39.7vw] w-full rounded-3xl"
+            className="lg:max-w-[576px] lg:max-h-[572px] lg:w-[40vw] lg:h-[37.7vw] w-full rounded-3xl"
           />
           <div>
             <div className="mb-10">
