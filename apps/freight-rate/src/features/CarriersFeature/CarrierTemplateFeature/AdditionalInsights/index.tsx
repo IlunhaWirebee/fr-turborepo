@@ -71,7 +71,7 @@ export const AdditionalInsights = ({
 
             <SanityImage
               sizes="(max-width: 992px) 100vw"
-              className="xl:min-w-[576px] lg:max-w-[576px] lg:max-h-[572px] lg:w-[42vw] lg:h-[39.7vw] w-full rounded-3xl object-cover"
+              className="xl:min-w-[576px] lg:max-w-[576px] lg:max-h-[572px] lg:w-[42vw] lg:h-[37.7vw] w-full rounded-3xl object-cover"
               asset={image.asset}
               alt={imageAlt}
             />
