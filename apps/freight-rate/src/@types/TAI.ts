@@ -579,4 +579,5 @@ export interface CreateShipmentBody {
   getQuoteRateResponse: any;
   stripePaymentType?: StripePaymentTypes;
   disclaimerId?: number;
+  paymentTerms?: string;
 }

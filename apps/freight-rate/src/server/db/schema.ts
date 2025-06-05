@@ -326,6 +326,7 @@ export const shipments = mysqlTable(
     createdByRole: varchar('createdByRole', { length: 256 }),
     hubspotDealId: varchar('hubspotDealId', { length: 256 }),
     createdShipmentNumberPosition: int('createdShipmentNumberPosition'),
+    paymentTerms: varchar('paymentTerms', { length: 256 }),
     createdAt: timestamp('created_at')
       .default(sql`CURRENT_TIMESTAMP`)
       .notNull(),

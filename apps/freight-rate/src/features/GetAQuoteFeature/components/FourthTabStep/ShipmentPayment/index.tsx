@@ -18,6 +18,8 @@ import { Alert } from '@/components/Shared/Alert';
 import { StripePaymentTypes } from '@/@types/Payments';
 import { useShipmentPayments } from '@/features/GetAQuoteFeature/components/FourthTabStep/ShipmentPayment/useShipmentPayments';
 import { useShipments } from '@/hooks/useShipments';
+import { useGetUserPaymentTerms } from '@/hooks/useUser';
+import { UserPaymentTerms } from '@/server/db/schema';
 
 export const ShipmentPayment = () => {
   const parentFormikContext = useFormikContext<{ values: FormikValues }>();
@@ -35,6 +37,7 @@ export const ShipmentPayment = () => {
   const acceptDisclaimerRef = useRef(false);
   const [shipmentModalLoadingType, setShipmentModalLoadingType] =
     useState<ShipmentCreationLoadingType>(ShipmentCreationLoadingType.PaymentIntentCreation);
+  const { paymentTerms } = useGetUserPaymentTerms();
 
   const submitForm = useCallback(
     async (values, { setFieldError }) => {
@@ -104,6 +107,7 @@ export const ShipmentPayment = () => {
           setShipmentLoadingState: setShipmentModalLoading,
           setShipmentLoadingType: setShipmentModalLoadingType,
           stripePaymentType: stripePaymentMethodType,
+          paymentTerms,
         });
       } catch (error: any) {
         console.error('error', error);
@@ -126,6 +130,7 @@ export const ShipmentPayment = () => {
       setShipmentModalLoadingType,
       setPaymentDisclaimerModalState,
       acceptDisclaimerRef,
+      paymentTerms,
     ],
   );
 
@@ -152,7 +157,10 @@ export const ShipmentPayment = () => {
             if (values['lastAddedPaymentMethod']) {
               setFieldValue('paymentMethod', values['lastAddedPaymentMethod']);
             }
-          }, [defaultPaymentMethod]);
+            if (!paymentMethods.length && paymentTerms !== UserPaymentTerms.PREPAID) {
+              setFieldValue('paymentMethod', paymentTerms);
+            }
+          }, [defaultPaymentMethod, paymentTerms]);
 
           return (
             <>
@@ -168,18 +176,20 @@ export const ShipmentPayment = () => {
                       className="sm:grid-cols-1"
                     />
                   )}
-                  {!isLoading && !paymentMethods?.length && (
-                    <PaymentsListEmptyState
-                      setAddModalState={() => setAddModalState(true)}
-                      user={user}
-                      showBorder={false}
-                    />
-                  )}
 
                   {!isLoading && (
                     <SelectPaymentMethod
                       paymentMethods={paymentMethods || []}
                       defaultPaymentMethod={defaultPaymentMethod || ''}
+                      orgPaymentTerms={paymentTerms}
+                    />
+                  )}
+                  {!isLoading && !paymentMethods?.length && (
+                    <PaymentsListEmptyState
+                      setAddModalState={() => setAddModalState(true)}
+                      user={user}
+                      showBorder={false}
+                      paymentTerms={paymentTerms}
                     />
                   )}
                   {user?.isAdminUser === 'true' && !isLoading && !!paymentMethods.length && (
@@ -230,6 +240,9 @@ export const ShipmentPayment = () => {
               <PaymentDisclaimerModal
                 shipmentAmount={parentFormikContext.values['carrierItem'].priceTotal}
                 modalState={disclaimerModalState}
+                isLaterChargeDisclaimerTerms={
+                  paymentTerms === UserPaymentTerms.PREPAID ? null : paymentTerms
+                }
                 onCloseModal={() => setPaymentDisclaimerModalState(false)}
                 onAccept={async (disclaimerId) => {
                   await setParentFormikValue('disclaimerId', disclaimerId);

@@ -1161,3 +1161,40 @@ export const getShipmentsListByCompanyId = async (companyId: string): Promise<Sh
     logger.error(`<getShipmentsListByCompanyId> company ID ${companyId} error`, error);
   }
 };
+
+/**
+ * Create an extra charge when a shipment is created.
+ * @param {string} shipmentTotalAmount - The shipment total amount.
+ * @param {number} shipmentId - The ID of the shipment.
+ * @param {string} customerId - The ID of the customer.
+ * @param {string} staffId - The ID of the staff member.
+ * @param {string} auth0UserId - The Auth0 user ID.
+ * @returns {Promise<void>}
+ */
+export const createExtraChargeOnShipmentCreation = async ({
+  shipmentTotalAmount,
+  shipmentId,
+  customerId,
+  staffId,
+  auth0UserId,
+}: {
+  shipmentTotalAmount: number;
+  shipmentId: number;
+  customerId: string;
+  staffId: string;
+  auth0UserId: string;
+}): Promise<void> => {
+  const extraChargesBody = {
+    shipmentId,
+    companyId: customerId,
+    staffId,
+    auth0UserId,
+    additionalCharge: shipmentTotalAmount,
+    status: ShipmentPaymentStatuses.PENDING,
+    type: ShipmentExtraChargeTypes.BEFORE_INVOICE,
+    createdFromBackOfficeShipmentCreation: false,
+    createdBeforeMainPayment: true,
+  };
+
+  const insertId = await createExtraCharge(extraChargesBody);
+};

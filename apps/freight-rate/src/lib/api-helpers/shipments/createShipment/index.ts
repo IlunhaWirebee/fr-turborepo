@@ -18,12 +18,14 @@ import { saveStripeTransaction } from '@/lib/api-helpers/shipmentTransactions';
 import { insertShipmentDocuments } from '@/lib/api-helpers/shipmentDocuments';
 import { insertItemCatalogFromShipmentBody } from '@/lib/api-helpers/itemCatalog';
 import {
+  createExtraChargeOnShipmentCreation,
   createInternalShipment,
   CUSTOM_REFERENCE_NUMBER_3,
   getCompanyPreviousShipmentsCount,
 } from '@/lib/api-helpers/shipments';
 import { updateQuoteItemById } from '@/lib/api-helpers/quoteItems';
 import { createShipmentPaymentLineItems } from '@/lib/api-helpers/paymentLineItems';
+import { UserPaymentTerms } from '@/server/db/schema';
 
 export const PALLET_TYPE_NAME = 'Pallet';
 export const PALLET_TYPE_VALUE = '120';
@@ -116,6 +118,7 @@ export const initShipmentCreation = async (
   getQuoteRateResponse: any,
   stripePaymentType?: StripePaymentTypes,
   disclaimerId?: number,
+  paymentTerms?: string,
 ) => {
   const { createTaiShipment } = taiApiHelpers();
   const shipmentRequestTime = new Date().toISOString();
@@ -165,6 +168,17 @@ export const initShipmentCreation = async (
     const dropOffLocation =
       dropOff && `${formattedDropOffCity}, ${dropOff.state} ${dropOff.zipCode}`;
     const shipmentType = createShipmentBody.shipmentType === 'ltl' ? 'LTL' : 'Truckload';
+
+    // get paid amount and payment status based on payment terms
+    // if payment terms is PRE_PAID, paid amount is the total amount, otherwise it's 0
+    const paidAmount = paymentTerms === UserPaymentTerms.PREPAID ? createShipmentBody.amount : 0;
+    const paymentStatus =
+      paymentTerms === UserPaymentTerms.PREPAID
+        ? stripePaymentType === StripePaymentTypes.US_BANK_ACCOUNT
+          ? shipmentPaymentStatuses.pending
+          : shipmentPaymentStatuses.paid
+        : shipmentPaymentStatuses.awaiting_payment;
+
     const shipmentsBody = {
       shipmentId: shipmentResponse.shipmentID,
       companyId,
@@ -178,9 +192,8 @@ export const initShipmentCreation = async (
       carrierName: shipmentResponse.priceDetail.carrierName,
       // carrier rate items
       priceTotal: carrierRate.priceTotal,
-
       totalSell: shipmentResponse.priceDetail.priceTotal,
-      paidAmount: createShipmentBody.amount,
+      paidAmount: paidAmount,
       status: shipmentResponse.shipmentStatus,
       taiStatus: shipmentResponse.shipmentStatus,
       shipmentType,
@@ -188,15 +201,13 @@ export const initShipmentCreation = async (
       dimensionUnits: createShipmentBody.dimensionUnits,
       createdByRole: FQF_ROLE,
       createdShipmentNumberPosition: previousCustomerShipmentsCount + 1,
+      paymentTerms,
     };
 
     const insertId = await createInternalShipment({
       ...shipmentsBody,
       initialTaiShipmentJson: createShipmentBody,
-      paymentStatus:
-        stripePaymentType === StripePaymentTypes.US_BANK_ACCOUNT
-          ? shipmentPaymentStatuses.pending
-          : shipmentPaymentStatuses.paid,
+      paymentStatus,
     });
 
     if (carrierRate.priceTotal !== shipmentResponse.priceDetail.priceTotal) {
@@ -217,6 +228,13 @@ export const initShipmentCreation = async (
     };
 
     await Promise.all([
+      createExtraChargeOnShipmentCreation({
+        shipmentTotalAmount: shipmentResponse.priceDetail.priceTotal,
+        shipmentId: shipmentResponse.shipmentID,
+        customerId: companyId,
+        staffId,
+        auth0UserId,
+      }),
       insertShipmentDocuments([shipmentsDocumentsBody]),
       insertItemCatalogFromShipmentBody({
         shipmentBody: createShipmentBody,
