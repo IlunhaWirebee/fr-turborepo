@@ -15,6 +15,15 @@ import {
   mysqlEnum,
 } from 'drizzle-orm/mysql-core';
 
+export enum UserPaymentTerms {
+  PREPAID = 'PRE_PAID',
+  NET_15 = 'NET_15',
+  NET_30 = 'NET_30',
+  NET_45 = 'NET_45',
+  NET_60 = 'NET_60',
+  DUE_UPON_RECEIPT = 'DUE_UPON_RECEIPT',
+}
+
 export const user = mysqlTable(
   'user',
   {
@@ -40,6 +49,9 @@ export const user = mysqlTable(
     zohoAccountId: varchar('zohoAccountId', { length: 256 }),
     zohoContactId: varchar('zohoContactId', { length: 256 }),
     zohoEnrichedFrom: varchar('zohoEnrichedFrom', { length: 256 }),
+    paymentTerms: varchar('paymentTerms', { length: 256 })
+      .default(UserPaymentTerms.PREPAID)
+      .notNull(),
     createdAt: timestamp('created_at')
       .default(sql`CURRENT_TIMESTAMP`)
       .notNull(),

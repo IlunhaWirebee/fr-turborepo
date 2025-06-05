@@ -1,6 +1,9 @@
 import { Auth0_TokenUserData } from '@/@types/main';
 import { authHelpers } from '@/lib/authHelpers';
 import { logger } from '@/lib/services/logsApiProvider';
+import { db } from '@/server/db';
+import { user } from '@/server/db/schema';
+import { inArray } from 'drizzle-orm';
 import { NextApiRequest, NextApiResponse } from 'next';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
@@ -50,10 +53,18 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       (search as string) ?? '',
       searchBy,
     );
+    const internalUsers = await db.query.user.findMany({
+      where: inArray(
+        user.auth0UserId,
+        users.map((u) => u.user_id),
+      ),
+    });
 
     const lastPage = Math.ceil(total / limit);
 
-    return res.status(200).json({ success: true, users, length, limit, lastPage, search });
+    return res
+      .status(200)
+      .json({ success: true, users, internalUsers, length, limit, lastPage, search });
   } catch (error: any) {
     logger.error('error', error);
     if (error.message.toLowerCase() === 'unauthorized') {
