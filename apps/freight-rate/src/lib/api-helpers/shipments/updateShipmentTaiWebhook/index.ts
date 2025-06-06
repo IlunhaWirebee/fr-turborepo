@@ -40,6 +40,7 @@ import { updateShipmentDocuments } from '@/lib/api-helpers/shipmentDocuments';
 import { updateShipmentStops } from '@/lib/api-helpers/shipmentStops';
 import { updateItemCatalogWithShipmentBody } from '@/lib/api-helpers/itemCatalog';
 import { syncShipmentPaymentLineItems } from '@/lib/api-helpers/paymentLineItems';
+import { getInternalUserByStaffId } from '@/lib/api-helpers/users';
 
 /**
  * If shipment amount is decreased, and there are any active extra charges - decrease them
@@ -123,6 +124,7 @@ export const increaseExtraCharges = async (
   totalSell: number,
   paidAmountWithActiveExtraCharges: number,
   shipmentId: number,
+  paymentTerms?: string,
 ): Promise<void> => {
   const difference = roundToTwoDigitsAfterComma(totalSell - paidAmountWithActiveExtraCharges);
 
@@ -358,9 +360,10 @@ export const initInternalShipmentUpdate = async (shipmentBody: TaiShipmentRespon
     return;
   }
 
-  const [shipmentActiveExtraCharges, shipmentTransactionsArray] = await Promise.all([
+  const [shipmentActiveExtraCharges, shipmentTransactionsArray, internalUser] = await Promise.all([
     getActiveExtraChargesByShipmentId(shipmentBody.shipmentId),
     getActiveShipmentTransactionsByShipmentId(shipmentBody.shipmentId),
+    getInternalUserByStaffId(shipmentBody.customer.staffID.toString()),
   ]);
 
   const filteredShipmentsDocuments = shipmentBody.attachments.filter((attachment) =>
