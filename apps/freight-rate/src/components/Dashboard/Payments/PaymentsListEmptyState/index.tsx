@@ -10,6 +10,11 @@ export const PaymentsListEmptyState = ({
   user,
   showBorder = true,
   paymentTerms,
+}: {
+  setAddModalState: () => void;
+  user?: { isAdminUser: string };
+  showBorder?: boolean;
+  paymentTerms?: string;
 }) => {
   if (paymentTerms && paymentTerms !== UserPaymentTerms.PREPAID && user?.isAdminUser === 'true') {
     return (

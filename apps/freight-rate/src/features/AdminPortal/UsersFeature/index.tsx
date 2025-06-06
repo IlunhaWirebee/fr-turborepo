@@ -185,7 +185,7 @@ const UsersTable = ({
                   </Table.Cell>
                   <Table.Cell className="w-full min-w-[120px] flex justify-center flex-col px-2">
                     <PaymentTerms
-                      selectedPaymentTerms={internalUser?.paymentTerms}
+                      paymentTerms={internalUser?.paymentTerms}
                       mutate={mutate}
                       taiCustomerId={internalUser?.customerId}
                     />
