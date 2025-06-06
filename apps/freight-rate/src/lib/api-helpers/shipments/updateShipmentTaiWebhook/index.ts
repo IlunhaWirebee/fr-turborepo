@@ -10,6 +10,7 @@ import {
   getShipmentPaidAmountFromTransactions,
   initExtraChargeLogic,
   makeStripeRefunds,
+  sendAdditionalChargeEmailToCustomerWithoutLink,
   shipmentStatusesToChange,
   updateShipmentPaymentStatusByShipmentId,
 } from '@/lib/api-helpers/shipments';
@@ -20,6 +21,8 @@ import {
   Shipment,
   shipments,
   ShipmentTransaction,
+  User,
+  UserPaymentTerms,
 } from '@/server/db/schema';
 import { eq } from 'drizzle-orm';
 import { logger } from '@/lib/services/logsApiProvider';
@@ -39,8 +42,12 @@ import { updateShipmentHubspotDeal } from '@/lib/hubspotApiHelpers';
 import { updateShipmentDocuments } from '@/lib/api-helpers/shipmentDocuments';
 import { updateShipmentStops } from '@/lib/api-helpers/shipmentStops';
 import { updateItemCatalogWithShipmentBody } from '@/lib/api-helpers/itemCatalog';
-import { syncShipmentPaymentLineItems } from '@/lib/api-helpers/paymentLineItems';
+import {
+  getLastShipmentPriceLineItemsHistoryDiff,
+  syncShipmentPaymentLineItems,
+} from '@/lib/api-helpers/paymentLineItems';
 import { getInternalUserByStaffId } from '@/lib/api-helpers/users';
+import { sendAdditionalChargeEmailToCustomer } from '@/lib/api-helpers/invoices/invoiceWebhook';
 
 /**
  * If shipment amount is decreased, and there are any active extra charges - decrease them
@@ -124,7 +131,8 @@ export const increaseExtraCharges = async (
   totalSell: number,
   paidAmountWithActiveExtraCharges: number,
   shipmentId: number,
-  paymentTerms?: string,
+  user: User,
+  currentShipment: Shipment,
 ): Promise<void> => {
   const difference = roundToTwoDigitsAfterComma(totalSell - paidAmountWithActiveExtraCharges);
 
@@ -144,14 +152,37 @@ export const increaseExtraCharges = async (
 
   const lastExtraCharge = activeExtraChargesSorted[activeExtraChargesSorted.length - 1];
   try {
-    await db
-      .update(extraCharges)
-      .set({
-        additionalCharge: roundToTwoDigitsAfterComma(
-          difference + (lastExtraCharge.additionalCharge || 0),
-        ),
-      })
-      .where(eq(extraCharges.id, lastExtraCharge.id));
+    const [lastLineItemsHistoryDiff] = await Promise.all([
+      getLastShipmentPriceLineItemsHistoryDiff({
+        shipmentId,
+      }),
+      db
+        .update(extraCharges)
+        .set({
+          additionalCharge: roundToTwoDigitsAfterComma(
+            difference + (lastExtraCharge.additionalCharge || 0),
+          ),
+        })
+        .where(eq(extraCharges.id, lastExtraCharge.id)),
+    ]);
+
+    if (user.paymentTerms === UserPaymentTerms.PREPAID) {
+      await sendAdditionalChargeEmailToCustomer({
+        currentShipment,
+        additionalCharge: roundToTwoDigitsAfterComma(difference),
+        userResponse: user,
+        extraChargeId: lastExtraCharge.id.toString(),
+        lastLineItemsHistoryDiff,
+      });
+      return;
+    }
+    // send email notification to user about extra charge increase without payment link
+    await sendAdditionalChargeEmailToCustomerWithoutLink({
+      currentShipment,
+      additionalCharge: roundToTwoDigitsAfterComma(difference),
+      userResponse: user,
+      lastLineItemsHistoryDiff,
+    });
   } catch (error) {
     logger.error(`<increaseExtraCharges> ${shipmentId} - error ${JSON.stringify(error)}`);
   }
@@ -460,6 +491,8 @@ export const initInternalShipmentUpdate = async (shipmentBody: TaiShipmentRespon
       shipmentBody.totalSell,
       paidAmountWithActiveExtraCharges,
       shipmentBody.shipmentId,
+      internalUser,
+      currentShipment,
     );
     return;
   }

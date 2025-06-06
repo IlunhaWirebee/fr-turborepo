@@ -5,7 +5,10 @@ import { resetPasswordHtmlEmailTemplate } from './resetPasswordEmailTemplate';
 import { contactFormTemplate } from './contactFormTemplate';
 import { ContactUsFormData } from '@/@types/Contact';
 import { shipmentCancellationEmailTemplate } from './shipmentCancellationEmailTemplate';
-import { extraChargeEmailTemplate } from './extraChargeEmailTemplate';
+import {
+  extraChargeEmailTemplate,
+  extraChargeForNetShipmentsEmailTemplate,
+} from './extraChargeEmailTemplate';
 import { ExtraChargeEmailBody } from '@/@types/EmailTemplates';
 import { warningEmailTemplate } from './warningEmailTemplate';
 import { paymentEmailTemplate } from './paymentEmailTemplate';
@@ -97,6 +100,15 @@ export function sendEmailHelpers() {
     });
     return response;
   };
+  const sendExtraChargeEmailForNetPaidShipments = async (body: ExtraChargeEmailBody) => {
+    const response = await sendgrid.send({
+      to: body.email,
+      from: fromEmail,
+      subject: `Action Required: Additional Charge for Shipment ${body.shipmentId}`,
+      html: extraChargeForNetShipmentsEmailTemplate(body),
+    });
+    return response;
+  };
   const sendWarningEmailToAdmins = async (description: string) => {
     const backOfficeAdminEmailsString = process.env.NEXT_PRIVATE_BACKOFFICE_EMAILS || '';
     const emails =
@@ -147,5 +159,6 @@ export function sendEmailHelpers() {
     sendWarningEmail,
     sendPaymentEmailToAdmins,
     sendStaffedCustomerEmailVerification,
+    sendExtraChargeEmailForNetPaidShipments,
   };
 }
