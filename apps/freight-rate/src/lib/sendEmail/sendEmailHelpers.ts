@@ -133,7 +133,7 @@ export function sendEmailHelpers() {
     });
     return response;
   };
-  const sendPaymentEmailToAdmins = async (description: string) => {
+  const sendEmailToAdmins = async (description: string, subject: string) => {
     const backOfficeAdminEmailsString = process.env.NEXT_PRIVATE_BACKOFFICE_EMAILS || '';
     const emails =
       backOfficeAdminEmailsString.split(',').length > 0
@@ -142,8 +142,8 @@ export function sendEmailHelpers() {
     const response = await sendgrid.send({
       to: emails,
       from: fromEmail,
-      subject: `Freightrate.com new payment`,
-      html: paymentEmailTemplate(description),
+      subject,
+      html: paymentEmailTemplate(description, subject),
     });
     return response;
   };
@@ -157,7 +157,7 @@ export function sendEmailHelpers() {
     sendExtraChargeEmail,
     sendWarningEmailToAdmins,
     sendWarningEmail,
-    sendPaymentEmailToAdmins,
+    sendEmailToAdmins,
     sendStaffedCustomerEmailVerification,
     sendExtraChargeEmailForNetPaidShipments,
   };

@@ -115,10 +115,6 @@ export const UpdateCompanyPaymentTermsModal = ({
               <span className="font-semibold"> {companyName} </span>{' '}
               {isIndividualUser ? 'account' : 'company'}?
             </Paragraph>
-            <Paragraph className="text-sm">
-              This change will apply to all customers inside the{' '}
-              {isIndividualUser ? 'account' : 'company'}.
-            </Paragraph>
           </div>
         </div>
 

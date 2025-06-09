@@ -6,6 +6,8 @@ import { StripePaymentTypes } from '@/@types/Payments';
 import { sendEmailHelpers } from '@/lib/sendEmail/sendEmailHelpers';
 import { capitalizeFirstLetter } from '@/lib/helpers';
 import { logger } from '@/lib/services/logsApiProvider';
+import { UserPaymentTerms } from '@/server/db/schema';
+import { shipmentStatuses } from '@/components/Dashboard/Shipments/ShipmentsStatus';
 
 export const sendStripePaymentEmail = async (
   userData: Auth0_TokenUserData,
@@ -14,7 +16,7 @@ export const sendStripePaymentEmail = async (
   shipmentId: number,
   paymentMethod: StripePaymentTypes,
 ) => {
-  const { sendPaymentEmailToAdmins } = sendEmailHelpers();
+  const { sendEmailToAdmins } = sendEmailHelpers();
 
   const description = `
     --- General ---
@@ -72,7 +74,54 @@ export const sendStripePaymentEmail = async (
     E-Mail: ${customerInfo?.email}`;
 
   try {
-    await sendPaymentEmailToAdmins(description);
+    await sendEmailToAdmins(description, `Freightrate.com new payment`);
+  } catch (error: any) {
+    logger.error('Send payment email to admins error', error);
+  }
+};
+export const sendNetShipmentPaymentEmail = async ({
+  userData,
+  shipmentId,
+  paymentTerms,
+  totalAmount,
+}: {
+  userData: Auth0_TokenUserData;
+  shipmentId: number;
+  paymentTerms: UserPaymentTerms;
+  totalAmount: number;
+}) => {
+  const { sendEmailToAdmins } = sendEmailHelpers();
+
+  const description = `
+    --- General ---
+    <br>
+    Merchant: Soteria Logistics LLC
+    <br>
+    Payment Gateway: ${paymentTerms.split('_').join(' ')}
+    <br>
+    Date/Time: ${format(new Date(), 'MM-dd-yyyy, h:mm a')}
+    <br>
+    Shipment: <a target="_blank" href="${
+      process.env.NEXT_PUBLIC_API_ENDPOINT_URL !== 'https://freightrate.com'
+        ? 'https://www.taibeta.net'
+        : 'https://soterialogistics.taicloud.net/'
+    }/BackOffice/ShipmentDomestic#/Details/${shipmentId}/">${shipmentId}</a>
+    <br>
+    Amount: $${totalAmount}
+    <br>
+    Payment status: ${shipmentStatuses.awaiting_payment}
+    <br>
+    <br>
+    --- Customer ---
+    <br>
+    Customer Tai ID: ${userData.customerId}
+    <br>
+    Name: ${userData?.companyName}
+    <br>
+    E-Mail: ${userData?.email}`;
+
+  try {
+    await sendEmailToAdmins(description, `Freightrate.com new Shipment with Net Payment Terms`);
   } catch (error: any) {
     logger.error('Send payment email to admins error', error);
   }

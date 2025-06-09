@@ -17,7 +17,7 @@ export const PaymentDisclaimerModal = ({
   shipmentId,
   paymentAttemptId,
 
-  isLaterChargeDisclaimerTerms,
+  laterChargeDisclaimerTerms,
 }: {
   shipmentAmount: number;
   modalState: boolean;
@@ -25,7 +25,7 @@ export const PaymentDisclaimerModal = ({
   onAccept: (disclaimerId: string) => void;
   shipmentId?: number;
   paymentAttemptId?: string;
-  isLaterChargeDisclaimerTerms?: string;
+  laterChargeDisclaimerTerms?: string;
 }) => {
   return (
     <Modal
@@ -42,8 +42,8 @@ export const PaymentDisclaimerModal = ({
             shipmentAmount,
             shipmentId,
             paymentAttemptId,
-            disclaimerTextShown: isLaterChargeDisclaimerTerms
-              ? getRawDisclaimerTextForLaterPayCases(isLaterChargeDisclaimerTerms)
+            disclaimerTextShown: laterChargeDisclaimerTerms
+              ? getRawDisclaimerTextForLaterPayCases(laterChargeDisclaimerTerms)
               : rawDisclaimerText,
             checkboxLabelShown: disclaimerCheckboxLabel,
           });
@@ -55,10 +55,11 @@ export const PaymentDisclaimerModal = ({
             <div className="text-xl font-semibold mb-4 text-gray-900 text-left w-full">
               Disclaimer and Agreement for Additional Charges
             </div>
-            {isLaterChargeDisclaimerTerms ? (
+            {laterChargeDisclaimerTerms ? (
               <div className="text-sm text-gray-600 text-left">
                 By proceeding, you acknowledge and agree to the selected payment terms for your
-                account/shipment: {isLaterChargeDisclaimerTerms}.<div className="py-1"></div>
+                account/shipment: {laterChargeDisclaimerTerms.split('_').join(' ')}.
+                <div className="py-1"></div>
                 You agree to pay all charges incurred, including the initial shipment cost (where
                 applicable based on your selected terms) and any subsequently incurred accessorial
                 fees (such as liftgate service, residential delivery, limited access,

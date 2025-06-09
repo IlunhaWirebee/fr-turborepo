@@ -1,16 +1,12 @@
 import { RadioBoxSecondary } from '@/components/Shared/RadioBox';
 import { StripePaymentData } from '@/components/Shared/PaymentData';
-import { UserPaymentTerms } from '@/server/db/schema';
-import { CalendarClock } from 'lucide-react';
 
 export const SelectPaymentMethod = ({
   paymentMethods,
   defaultPaymentMethod,
-  orgPaymentTerms,
 }: {
   paymentMethods: any[];
   defaultPaymentMethod: string;
-  orgPaymentTerms?: string;
 }) => {
   const sortedPaymentMethods = [...paymentMethods].sort((a, b) => {
     if (a.pmId === defaultPaymentMethod) {
@@ -34,14 +30,6 @@ export const SelectPaymentMethod = ({
           </RadioBoxSecondary>
         );
       })}
-      {orgPaymentTerms && orgPaymentTerms !== UserPaymentTerms.PREPAID ? (
-        <RadioBoxSecondary name="paymentMethod" value={orgPaymentTerms}>
-          <div className={'flex gap-3 items-center text-base font-medium h-auto'}>
-            <CalendarClock className="w-5 h-5" />
-            {orgPaymentTerms.split('_').join(' ')}
-          </div>
-        </RadioBoxSecondary>
-      ) : null}
     </div>
   );
 };

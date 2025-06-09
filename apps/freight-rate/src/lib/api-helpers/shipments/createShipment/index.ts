@@ -26,84 +26,12 @@ import {
 import { updateQuoteItemById } from '@/lib/api-helpers/quoteItems';
 import { createShipmentPaymentLineItems } from '@/lib/api-helpers/paymentLineItems';
 import { UserPaymentTerms } from '@/server/db/schema';
+import { sendNetShipmentPaymentEmail } from '@/lib/api-helpers/sendEmails';
 
 export const PALLET_TYPE_NAME = 'Pallet';
 export const PALLET_TYPE_VALUE = '120';
 const BILL_OF_LANDING = 'BOL';
 const FQF_ROLE = 'fqf';
-
-async function sendShipmentWarningEmailToAdmins(
-  shipmentResponse: TaiCreateShipmentResponse,
-  carrierRate: CreateShipmentCarrierRate,
-  shipmentRequestTime: string,
-  getQuoteRateRequest: any,
-  getQuoteRateResponse: any,
-  shipmentBody: any,
-) {
-  const { sendWarningEmailToAdmins } = sendEmailHelpers();
-  const description = `
-    Shipment ID: ${
-      shipmentResponse.shipmentID
-    } has been created with a different amount than the one returned by TAI. The amount in the Freight Rate is $${
-    carrierRate.priceTotal
-  } and the amount returned by TAI is $${shipmentResponse.priceDetail.priceTotal}.
-     <br>
-     <hr>
-     <br>
-     <b>Quote rate request time:</b>
-     <code>${getQuoteRateRequest?.createdAt}</code>
-     <br>
-     <b>Quote rate request:</b>
-     <code>${JSON.stringify(getQuoteRateRequest.shippingRequestBody)}</code>
-     <br>
-     <hr>
-     <br>  
-     <b>Quote rate response time:</b>
-     <code>${getQuoteRateResponse?.createdAt}</code>
-     <br>
-     <b>Quote rate response:</b>
-     <code>${JSON.stringify(getQuoteRateResponse?.quoteRates?.quotes)}</code>
-     <br>
-     <hr>
-     <br>
-     <b>Shipment request time:</b>
-     <code>${shipmentRequestTime}</code>
-     <br>
-      <b>Shipment request:</b>
-      <code>${JSON.stringify(shipmentBody)}</code>
-      <br>
-      <hr>
-      <br>
-      <b>Shipment response time:</b>
-      <code>${new Date().toISOString()}</code>
-      <br>
-      <b>Shipment response:</b>
-      <code>${JSON.stringify(shipmentResponse)}</code>
-  
-    `;
-
-  await sendWarningEmailToAdmins(description);
-}
-
-async function captureStipePIandSaveCharge(
-  paymentIntent: Stripe.PaymentIntent,
-  companyId: string,
-  shipmentId: number,
-  userData: Auth0_TokenUserData,
-) {
-  await captureStripePaymentIntent(paymentIntent.id);
-  await saveStripeCharge(paymentIntent, companyId, shipmentId, userData);
-}
-
-async function saveStripeCharge(
-  paymentIntent: Stripe.PaymentIntent,
-  companyId: string,
-  shipmentId: number,
-  userData: Auth0_TokenUserData,
-) {
-  await updatePaymentIntentDescription(paymentIntent.id, `Shipment ID: ${shipmentId}`);
-  await saveStripeTransaction(paymentIntent, companyId, shipmentId, userData);
-}
 
 export const initShipmentCreation = async (
   createShipmentBody: any,
@@ -150,10 +78,22 @@ export const initShipmentCreation = async (
         disclaimerId,
       );
     }
-    if (paymentIntent && stripePaymentType === StripePaymentTypes.CARD) {
+    if (isNetPayment && disclaimerId) {
+      updateDisclaimerAgreementById(
+        {
+          shipmentId: shipmentResponse.shipmentID,
+        },
+        disclaimerId,
+      );
+    }
+    if (paymentIntent && stripePaymentType === StripePaymentTypes.CARD && !isNetPayment) {
       captureStipePIandSaveCharge(paymentIntent, companyId, shipmentResponse.shipmentID, userData);
     }
-    if (paymentIntent && stripePaymentType === StripePaymentTypes.US_BANK_ACCOUNT) {
+    if (
+      paymentIntent &&
+      stripePaymentType === StripePaymentTypes.US_BANK_ACCOUNT &&
+      !isNetPayment
+    ) {
       saveStripeCharge(paymentIntent, companyId, shipmentResponse.shipmentID, userData);
     }
 
@@ -260,6 +200,14 @@ export const initShipmentCreation = async (
             auth0UserId,
           })
         : Promise.resolve(),
+      isNetPayment
+        ? sendNetShipmentPaymentEmail({
+            userData,
+            shipmentId: shipmentResponse.shipmentID,
+            paymentTerms: paymentTerms as UserPaymentTerms,
+            totalAmount: shipmentResponse.priceDetail.priceTotal,
+          })
+        : Promise.resolve(),
     ]);
     logger.info('Shipment successfully created in freight rate', {
       shipmentId: shipmentResponse.shipmentID,
@@ -273,3 +221,75 @@ export const initShipmentCreation = async (
     }
   }
 };
+async function sendShipmentWarningEmailToAdmins(
+  shipmentResponse: TaiCreateShipmentResponse,
+  carrierRate: CreateShipmentCarrierRate,
+  shipmentRequestTime: string,
+  getQuoteRateRequest: any,
+  getQuoteRateResponse: any,
+  shipmentBody: any,
+) {
+  const { sendWarningEmailToAdmins } = sendEmailHelpers();
+  const description = `
+    Shipment ID: ${
+      shipmentResponse.shipmentID
+    } has been created with a different amount than the one returned by TAI. The amount in the Freight Rate is $${
+    carrierRate.priceTotal
+  } and the amount returned by TAI is $${shipmentResponse.priceDetail.priceTotal}.
+     <br>
+     <hr>
+     <br>
+     <b>Quote rate request time:</b>
+     <code>${getQuoteRateRequest?.createdAt}</code>
+     <br>
+     <b>Quote rate request:</b>
+     <code>${JSON.stringify(getQuoteRateRequest.shippingRequestBody)}</code>
+     <br>
+     <hr>
+     <br>  
+     <b>Quote rate response time:</b>
+     <code>${getQuoteRateResponse?.createdAt}</code>
+     <br>
+     <b>Quote rate response:</b>
+     <code>${JSON.stringify(getQuoteRateResponse?.quoteRates?.quotes)}</code>
+     <br>
+     <hr>
+     <br>
+     <b>Shipment request time:</b>
+     <code>${shipmentRequestTime}</code>
+     <br>
+      <b>Shipment request:</b>
+      <code>${JSON.stringify(shipmentBody)}</code>
+      <br>
+      <hr>
+      <br>
+      <b>Shipment response time:</b>
+      <code>${new Date().toISOString()}</code>
+      <br>
+      <b>Shipment response:</b>
+      <code>${JSON.stringify(shipmentResponse)}</code>
+  
+    `;
+
+  await sendWarningEmailToAdmins(description);
+}
+
+async function captureStipePIandSaveCharge(
+  paymentIntent: Stripe.PaymentIntent,
+  companyId: string,
+  shipmentId: number,
+  userData: Auth0_TokenUserData,
+) {
+  await captureStripePaymentIntent(paymentIntent.id);
+  await saveStripeCharge(paymentIntent, companyId, shipmentId, userData);
+}
+
+async function saveStripeCharge(
+  paymentIntent: Stripe.PaymentIntent,
+  companyId: string,
+  shipmentId: number,
+  userData: Auth0_TokenUserData,
+) {
+  await updatePaymentIntentDescription(paymentIntent.id, `Shipment ID: ${shipmentId}`);
+  await saveStripeTransaction(paymentIntent, companyId, shipmentId, userData);
+}
