@@ -100,6 +100,7 @@ export const ShipmentPayment = () => {
         setTimeout(() => {
           setShipmentModalLoadingType(ShipmentCreationLoadingType.ShipmentCreation);
         }, 5000);
+
         createShipment({
           formData: parentFormikContext.values,
           customerId: user?.customerId as string,
@@ -108,6 +109,7 @@ export const ShipmentPayment = () => {
           setShipmentLoadingType: setShipmentModalLoadingType,
           stripePaymentType: stripePaymentMethodType,
           paymentTerms,
+          isNetPayment: Object.keys(UserPaymentTerms).includes(values['paymentMethod']),
         });
       } catch (error: any) {
         console.error('error', error);

@@ -36,6 +36,7 @@ export const useShipments = () => {
     setShipmentLoadingType,
     stripePaymentType,
     paymentTerms,
+    isNetPayment,
   }: {
     formData: any;
     customerId: string;
@@ -44,6 +45,7 @@ export const useShipments = () => {
     setShipmentLoadingType: (val: ShipmentCreationLoadingType) => void;
     stripePaymentType?: string;
     paymentTerms?: string;
+    isNetPayment?: boolean;
   }) => {
     function getPackagingType(packagingNumber, units) {
       if (packagingNumber.includes('120')) {
@@ -203,6 +205,7 @@ export const useShipments = () => {
           getQuoteRateResponse: formData.getQuoteRateResponse,
           disclaimerId: formData.disclaimerId,
           paymentTerms: paymentTerms,
+          isNetPayment,
         },
         {
           timeout: 60000,

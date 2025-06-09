@@ -580,4 +580,5 @@ export interface CreateShipmentBody {
   stripePaymentType?: StripePaymentTypes;
   disclaimerId?: number;
   paymentTerms?: string;
+  isNetPayment?: boolean;
 }

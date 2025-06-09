@@ -137,7 +137,6 @@ async function createTaiShipmentInFR({
       customerPONumber,
       createdByRole: BACK_OFFICE_ROLE,
       paymentStatus: shipmentPaymentStatuses.awaiting_payment,
-      paymentTerms: user.paymentTerms,
     };
 
     const shipmentExist = await getShipmentByShipmentId(shipmentBody.shipmentId);

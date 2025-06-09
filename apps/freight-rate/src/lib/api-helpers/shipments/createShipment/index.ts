@@ -119,6 +119,7 @@ export const initShipmentCreation = async (
   stripePaymentType?: StripePaymentTypes,
   disclaimerId?: number,
   paymentTerms?: string,
+  isNetPayment?: boolean,
 ) => {
   const { createTaiShipment } = taiApiHelpers();
   const shipmentRequestTime = new Date().toISOString();
@@ -171,7 +172,8 @@ export const initShipmentCreation = async (
 
     // get paid amount and payment status based on payment terms
     // if payment terms is PRE_PAID, paid amount is the total amount, otherwise it's 0
-    const paidAmount = paymentTerms === UserPaymentTerms.PREPAID ? createShipmentBody.amount : 0;
+
+    const paidAmount = isNetPayment ? 0 : createShipmentBody.amount;
     const paymentStatus =
       paymentTerms === UserPaymentTerms.PREPAID
         ? stripePaymentType === StripePaymentTypes.US_BANK_ACCOUNT
@@ -201,7 +203,8 @@ export const initShipmentCreation = async (
       dimensionUnits: createShipmentBody.dimensionUnits,
       createdByRole: FQF_ROLE,
       createdShipmentNumberPosition: previousCustomerShipmentsCount + 1,
-      paymentTerms,
+      shipmentPaymentTerms: isNetPayment ? paymentTerms : UserPaymentTerms.PREPAID,
+      isNetPayment: isNetPayment,
     };
 
     const insertId = await createInternalShipment({
@@ -228,13 +231,6 @@ export const initShipmentCreation = async (
     };
 
     await Promise.all([
-      createExtraChargeOnShipmentCreation({
-        shipmentTotalAmount: shipmentResponse.priceDetail.priceTotal,
-        shipmentId: shipmentResponse.shipmentID,
-        customerId: companyId,
-        staffId,
-        auth0UserId,
-      }),
       insertShipmentDocuments([shipmentsDocumentsBody]),
       insertItemCatalogFromShipmentBody({
         shipmentBody: createShipmentBody,
@@ -255,6 +251,15 @@ export const initShipmentCreation = async (
           shipmentId: shipmentResponse.shipmentID,
         },
       }),
+      isNetPayment
+        ? createExtraChargeOnShipmentCreation({
+            shipmentTotalAmount: shipmentResponse.priceDetail.priceTotal,
+            shipmentId: shipmentResponse.shipmentID,
+            customerId: companyId,
+            staffId,
+            auth0UserId,
+          })
+        : Promise.resolve(),
     ]);
     logger.info('Shipment successfully created in freight rate', {
       shipmentId: shipmentResponse.shipmentID,

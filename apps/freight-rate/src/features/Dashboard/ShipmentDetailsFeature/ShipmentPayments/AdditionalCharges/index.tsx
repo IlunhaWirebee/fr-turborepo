@@ -10,7 +10,6 @@ import { useCallback, useState } from 'react';
 import { Alert } from '@/components/Shared/Alert';
 import { useRecoilValue } from 'recoil';
 import { payAdditionalChargeButtonState } from '@/states/shipment';
-import { useGetUserPaymentTerms } from '@/hooks/useUser';
 import { UserPaymentTerms } from '@/server/db/schema';
 
 export const AdditionalCharges = ({
@@ -28,7 +27,6 @@ export const AdditionalCharges = ({
     shipmentStatuses.inTransit,
   ];
   const router = useRouter();
-  const { paymentTerms } = useGetUserPaymentTerms();
 
   const {
     extraChargeModal,
@@ -91,7 +89,7 @@ export const AdditionalCharges = ({
               isFirstPayment={isFirstPayment}
               setPaymentDisclaimerModalState={setPaymentDisclaimerModalState}
               openAdditionalChargeModal={openAdditionalChargeModal}
-              paymentTerms={paymentTerms}
+              shipmentPaymentTerms={shipmentDetails.shipmentPaymentTerms}
             />
           </div>
         </Alert>
@@ -128,20 +126,24 @@ const PayAdditionalChargeButton = ({
   isFirstPayment,
   setPaymentDisclaimerModalState,
   openAdditionalChargeModal,
-  paymentTerms,
+  shipmentPaymentTerms,
 }: {
   isFirstPayment: boolean;
   setPaymentDisclaimerModalState: (state: boolean) => void;
   openAdditionalChargeModal: () => void;
-  paymentTerms: string;
+  shipmentPaymentTerms: string;
 }) => {
   const buttonState = useRecoilValue(payAdditionalChargeButtonState);
-  if (isFirstPayment && paymentTerms === UserPaymentTerms.PREPAID) {
+  if (isFirstPayment) {
     return (
       <Button
         variant={'primary-indigo'}
         className="mt-3"
         onClick={() => {
+          if (shipmentPaymentTerms && shipmentPaymentTerms !== UserPaymentTerms.PREPAID) {
+            openAdditionalChargeModal();
+            return;
+          }
           setPaymentDisclaimerModalState(true);
         }}
         isLoading={buttonState.isLoading}
