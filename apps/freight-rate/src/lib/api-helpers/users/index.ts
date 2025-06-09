@@ -2,7 +2,7 @@ import { encryptString, formatStringToBoolean, fromBase64 } from '@/lib/helpers'
 
 import { db } from '@/server/db';
 import { eq } from 'drizzle-orm';
-import { user, User, UserInsert } from '@/server/db/schema';
+import { user, User, UserInsert, UserPaymentTerms } from '@/server/db/schema';
 import { Auth0_UserProfileType } from '@/@types/main';
 import { logger } from '@/lib/services/logsApiProvider';
 import { ZohoEnrichedFrom } from '@/@types/zoho';
@@ -21,12 +21,17 @@ import { ZohoEnrichedFrom } from '@/@types/zoho';
  * ```
  *
  **/
-export async function createUserRecord(
-  userData: Auth0_UserProfileType,
-  password: string,
-  login: string,
-  zohoIds?: { zohoAccountId: string | undefined; zohoContactId: string | undefined },
-): Promise<void> {
+export async function createUserRecord({
+  userData,
+  password,
+  zohoIds,
+  paymentTerms,
+}: {
+  userData: Auth0_UserProfileType;
+  password: string;
+  zohoIds?: { zohoAccountId: string | undefined; zohoContactId: string | undefined };
+  paymentTerms?: UserPaymentTerms;
+}): Promise<void> {
   const publicKey = fromBase64(process.env.NEXT_PRIVATE_ENCRYPTING_PUBLIC_KEY || '');
   const encodedPassword = encryptString(password, publicKey);
   // Create user record in PlanetScale
@@ -49,7 +54,8 @@ export async function createUserRecord(
     isGodUser: userData.user_metadata?.isGodUser,
     isIndividualUser: formatStringToBoolean(userData.user_metadata?.isIndividualUser || ''),
     password: encodedPassword,
-    login,
+    login: userData.email,
+    paymentTerms,
   };
 
   if (zohoIds?.zohoAccountId && zohoIds?.zohoContactId) {
