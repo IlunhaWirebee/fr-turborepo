@@ -28,6 +28,7 @@ import { useGetDwollaUnNotifiedCustomer } from '@/hooks/usePayments';
 import { QuotePreloader } from '@/features/GetAQuoteFeature/components/QuotePreloader';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
+import { useGetUserPaymentTerms } from '@/hooks/useUser';
 
 export interface QuotesResponseError {
   state: boolean;
@@ -90,6 +91,7 @@ export default function GetAQuoteFeature({ query }) {
   const { onFormSubmit } = useGetAQuoteFeature();
   useGetDefaultUnitsForQuoteForm();
   useGetDwollaUnNotifiedCustomer();
+  useGetUserPaymentTerms();
 
   return (
     <>
@@ -195,8 +197,6 @@ export default function GetAQuoteFeature({ query }) {
                         submitForm,
                       );
                       useGetLineItemFromUrl(query, values, setValues);
-                      console.log('values', values);
-                      console.log('errors', errors);
 
                       return (
                         <>

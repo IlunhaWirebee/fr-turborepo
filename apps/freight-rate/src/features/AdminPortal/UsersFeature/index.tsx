@@ -12,8 +12,10 @@ import { TableSkeleton } from '@/components/Shared/Skeleton';
 import { Table } from '@/components/Shared/Table';
 import { HeadingH1 } from '@/components/Typography/HeadingH1';
 import { Paragraph } from '@/components/Typography/Paragraph';
+import { PaymentTerms } from '@/features/AdminPortal/UsersFeature/PaymentTerms';
 import { fetcher } from '@/lib/fetcher';
 import { buildQueryParams } from '@/lib/utils';
+import { User } from '@/server/db/schema';
 import { format } from 'date-fns';
 import { useRouter } from 'next/router';
 import { Fragment } from 'react';
@@ -49,7 +51,7 @@ const AllUsers = () => {
   const router = useRouter();
   const { search, page, perPage, lastPage } = router.query;
 
-  const { isLoading, data } = useSWR<AllUsersPaginationResponse>(
+  const { isLoading, data, mutate } = useSWR<AllUsersPaginationResponse>(
     `/api/v2/admin/get/getAllUsers?${buildQueryParams({
       page,
       perPage,
@@ -76,18 +78,36 @@ const AllUsers = () => {
       {isLoading && <TableSkeleton list={Array.from(Array(10).keys())} />}
       {!isLoading && data && (
         <UsersTable
+          internalUsers={data.internalUsers}
           users={data.users}
           search={data.search}
           perPage={data.limit}
           lastPage={data.lastPage}
           page={page}
+          mutate={mutate}
         />
       )}
     </>
   );
 };
 
-const UsersTable = ({ users, search, page, perPage, lastPage }) => {
+const UsersTable = ({
+  users,
+  internalUsers,
+  search,
+  page,
+  perPage,
+  lastPage,
+  mutate,
+}: {
+  users: Auth0_UserProfileType[];
+  internalUsers: User[]; // Replace with the correct type for internalUsers
+  search: string;
+  page?: string | string[];
+  perPage?: number;
+  lastPage?: number;
+  mutate: () => void;
+}) => {
   const EMAIL_MAX_CHARS = 20;
   const FULL_NAME_MAX_CHARS = 16;
   const COMPANY_NAME_MAX_CHARS = 14;
@@ -95,7 +115,7 @@ const UsersTable = ({ users, search, page, perPage, lastPage }) => {
     <>
       <div className="p-1 -mx-1 overflow-x-auto">
         <Table className="rounded-xl">
-          <Table.HeaderGroup className="rounded-t-[13px] grid grid-cols-[1fr_1fr_1fr_1fr_1fr_1fr_1fr]">
+          <Table.HeaderGroup className="rounded-t-[13px] grid grid-cols-[1fr_1fr_1fr_1fr_1fr_1fr_1fr_1fr]">
             <Table.HeaderCellSimple className="w-full min-w-[200px] text-gray-600 px-2 flex justify-start">
               <div className="flex flex-wrap gap-0.5">Email</div>
             </Table.HeaderCellSimple>
@@ -115,16 +135,22 @@ const UsersTable = ({ users, search, page, perPage, lastPage }) => {
             <Table.HeaderCellSimple className="w-full min-w-[60px] text-gray-600 px-2">
               Verified
             </Table.HeaderCellSimple>
+            <Table.HeaderCellSimple className="w-full min-w-[120px] text-gray-600 px-4">
+              Payment terms
+            </Table.HeaderCellSimple>
             <Table.HeaderCellSimple className="w-full min-w-[170px] text-gray-600 px-2">
               Created at
             </Table.HeaderCellSimple>
           </Table.HeaderGroup>
           {users.map((user: Auth0_UserProfileType) => {
+            const internalUser = internalUsers.find(
+              (internalUser) => internalUser.auth0UserId === user.user_id,
+            );
             return (
               <Fragment key={user.user_id}>
                 <Table.Row
                   key={user.user_id}
-                  className="odd:bg-gray-50 last:rounded-b-[13px] grid grid-cols-[1fr_1fr_1fr_1fr_1fr_1fr_1fr]"
+                  className="odd:bg-gray-50 last:rounded-b-[13px] grid grid-cols-[1fr_1fr_1fr_1fr_1fr_1fr_1fr_1fr]"
                 >
                   <Table.Cell className="w-full min-w-[200px] flex justify-center flex-col px-2">
                     <TooltipRowProvider string={user.email} maxLength={EMAIL_MAX_CHARS} />
@@ -156,6 +182,13 @@ const UsersTable = ({ users, search, page, perPage, lastPage }) => {
                     <div className="text-sm text-gray-900 font-medium">
                       {user.email_verified ? 'Yes' : 'No'}
                     </div>
+                  </Table.Cell>
+                  <Table.Cell className="w-full min-w-[120px] flex justify-center flex-col px-2">
+                    <PaymentTerms
+                      paymentTerms={internalUser?.paymentTerms}
+                      mutate={mutate}
+                      taiCustomerId={internalUser?.customerId}
+                    />
                   </Table.Cell>
                   <Table.Cell className="w-full min-w-[170px] flex justify-center flex-col px-2">
                     <div>

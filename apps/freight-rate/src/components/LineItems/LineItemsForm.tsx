@@ -111,20 +111,21 @@ export function LineItemsForm({ quotesEmptyState, setQuotesEmptyState }) {
               </div>
 
               <div>
-                {values['lineItems']?.length > 0 &&
-                  values['lineItems'].map((_, index) => (
-                    <div
-                      key={index}
-                      className="py-[28px] px-6 border-b border-gray-200 last:border-none"
-                    >
-                      <LineItemForm
-                        formName={'lineItems'}
-                        index={index}
-                        remove={remove}
-                        user={user}
-                      />
-                    </div>
-                  ))}
+                {values['lineItems']?.length > 0
+                  ? values['lineItems'].map((_, index) => (
+                      <div
+                        key={index}
+                        className="py-[28px] px-6 border-b border-gray-200 last:border-none"
+                      >
+                        <LineItemForm
+                          formName={'lineItems'}
+                          index={index}
+                          remove={remove}
+                          user={user}
+                        />
+                      </div>
+                    ))
+                  : null}
               </div>
             </div>
             {quotesEmptyState && (

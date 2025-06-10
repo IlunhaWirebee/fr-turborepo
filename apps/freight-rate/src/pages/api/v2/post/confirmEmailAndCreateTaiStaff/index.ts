@@ -100,7 +100,7 @@ export default async (request: NextApiRequest, response: NextApiResponse<any>) =
       },
     };
 
-    await createUserRecord(newUserData, password, email);
+    await createUserRecord({ userData: newUserData, password });
 
     await createZohoAccountsOnLogin({
       auth0UserId: userResponse.user_id,

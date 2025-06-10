@@ -181,7 +181,7 @@ export const initExtraChargeLogic = async (
     if (currentShipmentPaidAmount === 0) {
       return;
     }
-    await sendEmailToCustomer(
+    await sendAdditionalChargeEmailToCustomer(
       shipmentBody,
       currentShipment,
       additionalCharge,
@@ -238,7 +238,7 @@ const getAdditionalChargeSum = (
  * @param {string} extraChargeType - The type of extra charge.
  * @returns {Promise<void>}
  */
-const sendEmailToCustomer = async (
+const sendAdditionalChargeEmailToCustomer = async (
   shipmentBody: TaiShipmentResponse,
   currentShipment: any,
   additionalCharge: number,
@@ -272,6 +272,53 @@ const sendEmailToCustomer = async (
   };
 
   await sendExtraChargeEmail(extraChargeBody);
+};
+/**
+ * Send an email to the customer about the additional charge.
+ * @param {Shipment} currentShipment - The current shipment object.
+ * @param {number} additionalCharge - The additional charge amount.
+ * @param {User} userResponse - The user response object.
+ * @param {LastShipmentPriceLineItemsHistoryDiff[]} lastLineItemsHistoryDiff - The last line items history diff.
+ * @returns {Promise<void>}
+ */
+export const sendAdditionalChargeEmailToCustomerWithoutLink = async ({
+  currentShipment,
+  additionalCharge,
+  userResponse,
+  lastLineItemsHistoryDiff,
+}: {
+  currentShipment: Shipment;
+  additionalCharge: number;
+  userResponse: User;
+  lastLineItemsHistoryDiff: LastShipmentPriceLineItemsHistoryDiff[];
+}) => {
+  const { sendExtraChargeEmailForNetPaidShipments } = sendEmailHelpers();
+
+  const { email, firstName, lastName } = userResponse;
+
+  const customerName = `${firstName} ${lastName}`;
+
+  const additionalChargeSum = new Intl.NumberFormat('en-US', {
+    style: 'decimal',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(additionalCharge);
+
+  const extraChargeBody = {
+    email,
+    customerName,
+    shipmentId: currentShipment.shipmentId.toString(),
+    additionalCharge: additionalChargeSum,
+    pickUpLocation: currentShipment.pickupLocation,
+    dropOffLocation: currentShipment.dropOffLocation,
+    lastLineItemsHistoryDiff,
+  };
+  logger.info(
+    `<sendAdditionalChargeEmailToCustomerWithoutLink> ${currentShipment.shipmentId}`,
+    extraChargeBody,
+  );
+
+  await sendExtraChargeEmailForNetPaidShipments(extraChargeBody);
 };
 
 /**
@@ -1160,4 +1207,41 @@ export const getShipmentsListByCompanyId = async (companyId: string): Promise<Sh
   } catch (error) {
     logger.error(`<getShipmentsListByCompanyId> company ID ${companyId} error`, error);
   }
+};
+
+/**
+ * Create an extra charge when a shipment is created.
+ * @param {string} shipmentTotalAmount - The shipment total amount.
+ * @param {number} shipmentId - The ID of the shipment.
+ * @param {string} customerId - The ID of the customer.
+ * @param {string} staffId - The ID of the staff member.
+ * @param {string} auth0UserId - The Auth0 user ID.
+ * @returns {Promise<void>}
+ */
+export const createExtraChargeOnShipmentCreation = async ({
+  shipmentTotalAmount,
+  shipmentId,
+  customerId,
+  staffId,
+  auth0UserId,
+}: {
+  shipmentTotalAmount: number;
+  shipmentId: number;
+  customerId: string;
+  staffId: string;
+  auth0UserId: string;
+}): Promise<void> => {
+  const extraChargesBody = {
+    shipmentId,
+    companyId: customerId,
+    staffId,
+    auth0UserId,
+    additionalCharge: shipmentTotalAmount,
+    status: ShipmentPaymentStatuses.PENDING,
+    type: ShipmentExtraChargeTypes.BEFORE_INVOICE,
+    createdFromBackOfficeShipmentCreation: false,
+    createdBeforeMainPayment: true,
+  };
+
+  const insertId = await createExtraCharge(extraChargesBody);
 };

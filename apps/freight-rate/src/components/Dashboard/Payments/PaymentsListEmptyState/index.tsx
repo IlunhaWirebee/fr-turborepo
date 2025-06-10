@@ -3,8 +3,26 @@ import { Button } from '@/components/Shared/Button';
 import { CreditCard } from '@/components/Shared/Icons';
 import { HeadingH4 } from '@/components/Typography/HeadingH4';
 import { cn } from '@/lib/utils';
+import { UserPaymentTerms } from '@/server/db/schema';
 
-export const PaymentsListEmptyState = ({ setAddModalState, user, showBorder = true }) => {
+export const PaymentsListEmptyState = ({
+  setAddModalState,
+  user,
+  showBorder = true,
+  paymentTerms,
+}: {
+  setAddModalState: () => void;
+  user?: { isAdminUser: string };
+  showBorder?: boolean;
+  paymentTerms?: string;
+}) => {
+  if (paymentTerms && paymentTerms !== UserPaymentTerms.PREPAID && user?.isAdminUser === 'true') {
+    return (
+      <Button variant="link-secondary" onClick={setAddModalState}>
+        Add new payment method
+      </Button>
+    );
+  }
   return (
     <div
       className={cn(

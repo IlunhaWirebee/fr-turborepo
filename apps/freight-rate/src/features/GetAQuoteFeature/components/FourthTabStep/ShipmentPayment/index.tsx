@@ -18,6 +18,10 @@ import { Alert } from '@/components/Shared/Alert';
 import { StripePaymentTypes } from '@/@types/Payments';
 import { useShipmentPayments } from '@/features/GetAQuoteFeature/components/FourthTabStep/ShipmentPayment/useShipmentPayments';
 import { useShipments } from '@/hooks/useShipments';
+import { useGetUserPaymentTerms } from '@/hooks/useUser';
+import { UserPaymentTerms } from '@/server/db/schema';
+import { RadioBoxSecondary } from '@/components/Shared/RadioBox';
+import { CalendarClock } from 'lucide-react';
 
 export const ShipmentPayment = () => {
   const parentFormikContext = useFormikContext<{ values: FormikValues }>();
@@ -35,6 +39,7 @@ export const ShipmentPayment = () => {
   const acceptDisclaimerRef = useRef(false);
   const [shipmentModalLoadingType, setShipmentModalLoadingType] =
     useState<ShipmentCreationLoadingType>(ShipmentCreationLoadingType.PaymentIntentCreation);
+  const { paymentTerms } = useGetUserPaymentTerms();
 
   const submitForm = useCallback(
     async (values, { setFieldError }) => {
@@ -97,6 +102,7 @@ export const ShipmentPayment = () => {
         setTimeout(() => {
           setShipmentModalLoadingType(ShipmentCreationLoadingType.ShipmentCreation);
         }, 5000);
+
         createShipment({
           formData: parentFormikContext.values,
           customerId: user?.customerId as string,
@@ -104,6 +110,8 @@ export const ShipmentPayment = () => {
           setShipmentLoadingState: setShipmentModalLoading,
           setShipmentLoadingType: setShipmentModalLoadingType,
           stripePaymentType: stripePaymentMethodType,
+          paymentTerms,
+          isNetPayment: Object.keys(UserPaymentTerms).includes(values['paymentMethod']),
         });
       } catch (error: any) {
         console.error('error', error);
@@ -126,6 +134,7 @@ export const ShipmentPayment = () => {
       setShipmentModalLoadingType,
       setPaymentDisclaimerModalState,
       acceptDisclaimerRef,
+      paymentTerms,
     ],
   );
 
@@ -146,19 +155,25 @@ export const ShipmentPayment = () => {
             const defaultPaymentMethodItem = paymentMethods?.find((paymentMethod) => {
               return paymentMethod.pmId === defaultPaymentMethod;
             });
+            if (paymentTerms !== UserPaymentTerms.PREPAID) {
+              setFieldValue('paymentMethod', paymentTerms);
+              return;
+            }
             if (defaultPaymentMethodItem && !values['lastAddedPaymentMethod']) {
               setFieldValue('paymentMethod', defaultPaymentMethodItem.pmId);
             }
             if (values['lastAddedPaymentMethod']) {
               setFieldValue('paymentMethod', values['lastAddedPaymentMethod']);
             }
-          }, [defaultPaymentMethod]);
+          }, [defaultPaymentMethod, paymentTerms]);
 
           return (
             <>
               <QuotesBlockSlot>
                 <QuotesBlockHeader className="flex justify-between items-center">
-                  <h2 className="text-lg text-gray-900 font-semibold">Payment method</h2>
+                  <h2 className="text-lg text-gray-900 font-semibold">
+                    {paymentTerms === UserPaymentTerms.PREPAID ? 'Payment method' : 'Payment Terms'}
+                  </h2>
                 </QuotesBlockHeader>
                 <QuotesBlockMain className="w-full sm:flex-col">
                   {isLoading && (
@@ -168,31 +183,46 @@ export const ShipmentPayment = () => {
                       className="sm:grid-cols-1"
                     />
                   )}
-                  {!isLoading && !paymentMethods?.length && (
-                    <PaymentsListEmptyState
-                      setAddModalState={() => setAddModalState(true)}
-                      user={user}
-                      showBorder={false}
-                    />
-                  )}
 
-                  {!isLoading && (
+                  {!isLoading && paymentTerms === UserPaymentTerms.PREPAID && (
                     <SelectPaymentMethod
                       paymentMethods={paymentMethods || []}
                       defaultPaymentMethod={defaultPaymentMethod || ''}
                     />
                   )}
-                  {user?.isAdminUser === 'true' && !isLoading && !!paymentMethods.length && (
-                    <div className="flex">
-                      <Button
-                        variant="link-secondary"
-                        onClick={() => setAddModalState(true)}
-                        className="mt-4 h-auto w-auto p-0"
-                      >
-                        Add new payment method
-                      </Button>
-                    </div>
+                  {paymentTerms && paymentTerms !== UserPaymentTerms.PREPAID && (
+                    <RadioBoxSecondary name="paymentMethod" value={paymentTerms} disabled>
+                      <div className={'flex gap-3 items-center text-base font-medium h-auto'}>
+                        <CalendarClock className="w-5 h-5" />
+                        {paymentTerms.split('_').join(' ')}
+                      </div>
+                    </RadioBoxSecondary>
                   )}
+
+                  {!isLoading &&
+                    !paymentMethods?.length &&
+                    paymentTerms === UserPaymentTerms.PREPAID && (
+                      <PaymentsListEmptyState
+                        setAddModalState={() => setAddModalState(true)}
+                        user={user}
+                        showBorder={false}
+                        paymentTerms={paymentTerms}
+                      />
+                    )}
+                  {user?.isAdminUser === 'true' &&
+                    !isLoading &&
+                    !!paymentMethods.length &&
+                    paymentTerms === UserPaymentTerms.PREPAID && (
+                      <div className="flex">
+                        <Button
+                          variant="link-secondary"
+                          onClick={() => setAddModalState(true)}
+                          className="mt-4 h-auto w-auto p-0"
+                        >
+                          Add new payment method
+                        </Button>
+                      </div>
+                    )}
                 </QuotesBlockMain>
               </QuotesBlockSlot>
               {errors['error'] && (
@@ -216,20 +246,25 @@ export const ShipmentPayment = () => {
                   Next <ArrowNarrowRight className="w-5 h-5 text-white" />
                 </Button>
               </div>
-              {!isLoading && user?.isAdminUser === 'true' && (
-                <AddPaymentMethodModal
-                  addModalState={addModalState}
-                  setAddModalState={setAddModalState}
-                  customerHavePaymentMethods={!!paymentMethods.length}
-                  stripeCustomerId={stripeCustomerId}
-                  setPaymentMethod={(paymentMethodId) => {
-                    setFieldValue('lastAddedPaymentMethod', paymentMethodId);
-                  }}
-                />
-              )}
+              {!isLoading &&
+                user?.isAdminUser === 'true' &&
+                paymentTerms === UserPaymentTerms.PREPAID && (
+                  <AddPaymentMethodModal
+                    addModalState={addModalState}
+                    setAddModalState={setAddModalState}
+                    customerHavePaymentMethods={!!paymentMethods.length}
+                    stripeCustomerId={stripeCustomerId}
+                    setPaymentMethod={(paymentMethodId) => {
+                      setFieldValue('lastAddedPaymentMethod', paymentMethodId);
+                    }}
+                  />
+                )}
               <PaymentDisclaimerModal
                 shipmentAmount={parentFormikContext.values['carrierItem'].priceTotal}
                 modalState={disclaimerModalState}
+                laterChargeDisclaimerTerms={
+                  paymentTerms === UserPaymentTerms.PREPAID ? null : paymentTerms
+                }
                 onCloseModal={() => setPaymentDisclaimerModalState(false)}
                 onAccept={async (disclaimerId) => {
                   await setParentFormikValue('disclaimerId', disclaimerId);

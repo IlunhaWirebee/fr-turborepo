@@ -22,6 +22,7 @@ import {
 import { Amount } from '@/components/Shared/Amount';
 import { StripeTransactionStatuses } from '@/constants/stripe';
 import { OverpaidAmount } from '@/features/Dashboard/ShipmentDetailsFeature/ShipmentPayments/OverpaidAmount';
+import { useGetUserPaymentTerms } from '@/hooks/useUser';
 
 interface ShipmentPaymentsProps {
   isShipmentLoading: boolean;
@@ -78,6 +79,8 @@ export const ShipmentPayments = ({
       return acc;
     }, 0);
   }, [paymentDetails]);
+
+  useGetUserPaymentTerms();
 
   return (
     <>
