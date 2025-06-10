@@ -10,14 +10,14 @@ import { useCallback, useState } from 'react';
 export function ConfirmEmailFeature({ email, refreshToken, showResendButton }) {
   const [isUserClickedOnLink, setIsUserClickedOnLink] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [isSend, setIsSend] = useState(false);
+  const [isSent, setIsSent] = useState(false);
 
   const { resendEmailVerification } = useAuth();
 
   const resendEmail = useCallback(async () => {
     setIsLoading(true);
     resendEmailVerification(email, refreshToken).then(() => {
-      setIsSend(true);
+      setIsSent(true);
       setIsLoading(false);
       setIsUserClickedOnLink(true);
     });
@@ -25,7 +25,7 @@ export function ConfirmEmailFeature({ email, refreshToken, showResendButton }) {
     email,
     refreshToken,
     setIsLoading,
-    setIsSend,
+    setIsSent,
     setIsUserClickedOnLink,
     resendEmailVerification,
   ]);
@@ -49,7 +49,7 @@ export function ConfirmEmailFeature({ email, refreshToken, showResendButton }) {
                 onClick={resendEmail}
                 isLoading={isLoading}
               >
-                {isSend ? 'Email sent' : 'Resend confirmation email'}
+                {isSent ? 'Email sent' : 'Resend confirmation email'}
               </Button>
             )}
           </div>

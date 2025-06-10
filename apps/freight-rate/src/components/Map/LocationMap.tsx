@@ -3,7 +3,7 @@ import { PlacesAutocomplete } from '@/components/PlacesAutocomplete';
 import { GoogleMap, Marker } from '@react-google-maps/api';
 import { useFormikContext } from 'formik';
 
-export const LocationMap = ({ name, label, onChange, initialValues }) => {
+export const LocationMap = ({ name, label, initialValues }) => {
   const { setFieldValue } = useFormikContext();
   const [selected, setSelected] = useState<{ lat: number; lng: number } | null>(
     initialValues
@@ -15,9 +15,12 @@ export const LocationMap = ({ name, label, onChange, initialValues }) => {
   );
 
   useEffect(() => {
-    initialValues &&
-      setFieldValue(`${name}Positions`, { lat: initialValues.lat, lng: initialValues.lng });
-  }, []);
+    if (!initialValues) {
+      return;
+    }
+
+    setFieldValue(`${name}Positions`, { lat: initialValues.lat, lng: initialValues.lng });
+  }, [setFieldValue, initialValues, name]);
 
   const defaultMapOptions = {
     fullscreenControl: false,
