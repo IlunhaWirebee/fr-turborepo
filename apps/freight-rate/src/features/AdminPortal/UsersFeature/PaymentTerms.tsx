@@ -146,21 +146,24 @@ export const UpdateCompanyPaymentTermsModal = ({
 
 const useUpdateUserPaymentTerms = ({ mutate }) => {
   const [isLoading, setIsLoading] = useState(false);
-  const updateUserPaymentTerms = useCallback(async (terms, taiCustomerId) => {
-    setIsLoading(true);
-    try {
-      await ApiService.post('/api/v2/admin/post/updateAllCompanyUsersPaymentTerms', {
-        terms,
-        taiCustomerId,
-      });
-      await mutate();
-    } catch (error) {
-      console.error('Error updating payment terms:', error);
-      throw error;
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+  const updateUserPaymentTerms = useCallback(
+    async (terms: string, taiCustomerId: string) => {
+      setIsLoading(true);
+      try {
+        await ApiService.post('/api/v2/admin/post/updateAllCompanyUsersPaymentTerms', {
+          terms,
+          taiCustomerId,
+        });
+        await mutate();
+      } catch (error) {
+        console.error('Error updating payment terms:', error);
+        throw error;
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [mutate, setIsLoading],
+  );
 
   return {
     isLoading,
