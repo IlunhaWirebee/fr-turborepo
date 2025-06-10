@@ -93,12 +93,6 @@ export const sendNetShipmentPaymentEmail = async ({
   const { sendEmailToAdmins } = sendEmailHelpers();
 
   const description = `
-    --- General ---
-    <br>
-    Merchant: Soteria Logistics LLC
-    <br>
-    Payment Gateway: ${paymentTerms.split('_').join(' ')}
-    <br>
     Date/Time: ${format(new Date(), 'MM-dd-yyyy, h:mm a')}
     <br>
     Shipment: <a target="_blank" href="${
@@ -111,17 +105,17 @@ export const sendNetShipmentPaymentEmail = async ({
     <br>
     Payment status: ${shipmentStatuses.awaiting_payment}
     <br>
-    <br>
-    --- Customer ---
-    <br>
-    Customer Tai ID: ${userData.customerId}
+    Customer TAI ID: ${userData.customerId}
     <br>
     Name: ${userData?.companyName}
     <br>
     E-Mail: ${userData?.email}`;
 
   try {
-    await sendEmailToAdmins(description, `Freightrate.com new Shipment with Net Payment Terms`);
+    await sendEmailToAdmins(
+      description,
+      `Freightrate.com new Shipment (${paymentTerms.split('_').join(' ')})`,
+    );
   } catch (error: any) {
     logger.error('Send payment email to admins error', error);
   }

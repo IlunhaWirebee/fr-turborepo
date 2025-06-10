@@ -10,7 +10,6 @@ import { useCallback, useState } from 'react';
 import { Alert } from '@/components/Shared/Alert';
 import { useRecoilValue } from 'recoil';
 import { payAdditionalChargeButtonState } from '@/states/shipment';
-import { UserPaymentTerms } from '@/server/db/schema';
 
 export const AdditionalCharges = ({
   shipmentDetails,
@@ -140,10 +139,6 @@ const PayAdditionalChargeButton = ({
         variant={'primary-indigo'}
         className="mt-3"
         onClick={() => {
-          if (shipmentPaymentTerms && shipmentPaymentTerms !== UserPaymentTerms.PREPAID) {
-            openAdditionalChargeModal();
-            return;
-          }
           setPaymentDisclaimerModalState(true);
         }}
         isLoading={buttonState.isLoading}
