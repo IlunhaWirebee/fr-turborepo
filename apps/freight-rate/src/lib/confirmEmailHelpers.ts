@@ -359,7 +359,6 @@ export const confirmEmailHelpers = () => {
           address: { country: 1 },
           enabled: 1,
           parentId: process.env.NEXT_PRIVATE_TAI_ADMIN_PARENT_COMPANY_ID,
-          margin: { marginMode: 2, marginCalculationType: 12, markupAmount: 18 },
           defaultFreightClass: 'Class0',
           billToSameAsPhysical: true,
           name: companyName,
@@ -377,18 +376,25 @@ export const confirmEmailHelpers = () => {
 
       const companyId = Number(companyResponse.data);
 
-      const staffIdResponse = await createTaiStaffAccount(
-        {
-          organizationId: companyId,
+      const [staffIdResponse] = await Promise.all([
+        createTaiStaffAccount(
+          {
+            organizationId: companyId,
+            email,
+            password,
+            contactName: `${contactName} Admin`,
+            staffId: '',
+            phone: officeNumber,
+            mobile: phone,
+          },
+          credentials?.authToken,
+        ),
+        updateCompanyMargin({
+          affiliate: createTaiAccountsBody.affiliate,
           email,
-          password,
-          contactName: `${contactName} Admin`,
-          staffId: '',
-          phone: officeNumber,
-          mobile: phone,
-        },
-        credentials?.authToken,
-      );
+          customerId: companyId,
+        }),
+      ]);
 
       if (!companyResponse.data) {
         return {
@@ -401,6 +407,53 @@ export const confirmEmailHelpers = () => {
       logger.error('Error for create tai customer: ', error);
       return { error };
     }
+  }
+
+  async function updateCompanyMargin({ affiliate, email, customerId }) {
+    const parentMarginId = process.env.NEXT_PRIVATE_TAI_MAIN_MARGIN_ID;
+    const parentMarginName = process.env.NEXT_PRIVATE_TAI_MAIN_MARGIN_NAME;
+
+    const { taiPrivateApiMiddleware } = taiApiHelpers();
+
+    const credentials = getCredentialsForTaiApi(affiliate);
+
+    logger.info(
+      `Get affiliate credentials: ${JSON.stringify(credentials)} for user with email ${email}`,
+    );
+
+    const marginResponse = await taiPrivateApiMiddleware(
+      'get',
+      `/api/margins/parentMargin/${parentMarginId}`,
+      credentials,
+    );
+
+    const validFrom = new Date();
+    const validToDate = new Date();
+    validToDate.setFullYear(validToDate.getFullYear() + 10);
+    console.log(validToDate);
+
+    await taiPrivateApiMiddleware(
+      'post',
+      `/api/margins/`,
+      {
+        appliesToOrganizationId: customerId,
+        tariffLinkId: null,
+        validFromDate: validFrom.toISOString(),
+        validToDate: validToDate.toISOString(),
+        active: true,
+        marginType: 0,
+        marginDetails: marginResponse.data.marginDetails,
+        marginId: null,
+        officeName: null,
+        tariffName: null,
+        tariffOwnerName: null,
+        customerName: null,
+        priority: null,
+        name: parentMarginName,
+        parentTemplateId: parentMarginId,
+      },
+      credentials,
+    );
   }
 
   function getCredentialsForTaiApi(affiliateId?: string) {
