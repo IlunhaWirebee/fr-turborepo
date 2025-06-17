@@ -210,7 +210,7 @@ export const Footer = ({ isHome, hideLinks }: { isHome?: boolean; hideLinks?: bo
               href="/terms"
               className="text-gray-400 text-base font-normal leading-normal hover:text-white p-0 h-auto"
             >
-              Terms of Use
+              Terms and Conditions
             </Link>
             <Link
               href="/privacy-policy"
