@@ -144,8 +144,9 @@ const UsersTable = ({
           </Table.HeaderGroup>
           {users.map((user: Auth0_UserProfileType) => {
             const internalUser = internalUsers.find(
-              (internalUser) => internalUser.auth0UserId === user.user_id,
+              (internalUser) => internalUser.email === user.email,
             );
+
             return (
               <Fragment key={user.user_id}>
                 <Table.Row
