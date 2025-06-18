@@ -55,8 +55,8 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
     );
     const internalUsers = await db.query.user.findMany({
       where: inArray(
-        user.auth0UserId,
-        users.map((u) => u.user_id),
+        user.email,
+        users.map((u) => u.email),
       ),
     });
 
