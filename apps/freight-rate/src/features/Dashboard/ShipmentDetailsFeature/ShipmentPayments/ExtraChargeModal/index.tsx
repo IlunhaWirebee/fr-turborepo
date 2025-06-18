@@ -353,7 +353,7 @@ const SelectPaymentMethodBody = memo(
             defaultPaymentMethod={defaultPaymentMethod || ''}
           />
         )}
-        {user?.isAdminUser === 'true' && !isLoading && !!paymentMethods.length && (
+        {!isLoading && !!paymentMethods.length && (
           <div className="flex">
             <Button
               variant="link-secondary"
