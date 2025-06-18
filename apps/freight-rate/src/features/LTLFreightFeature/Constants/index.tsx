@@ -2,7 +2,6 @@ import { HowItWorksItemProps } from '@/@types/main';
 import { HowItWorksListItem } from '@/components/Shared/HowItWorksListItem';
 import Ltl_section_3 from '../../../../public/assets/images/ltl-page/ltl_section_3.webp';
 import Ltl_section_4 from '../../../../public/assets/images/ltl-page/ltl_section_4.webp';
-import Ltl_section_5 from '../../../../public/assets/images/ltl-page/ltl_section_5.webp';
 import Ltl_section_6 from '../../../../public/assets/images/ltl-page/ltl_section_6.webp';
 import Ltl_section_7 from '../../../../public/assets/images/ltl-page/ltl_section_7.webp';
 
@@ -69,7 +68,7 @@ export const servicesItemsContent: HowItWorksItemProps[] = [
     },
   },
   {
-    imageUrl: Ltl_section_5,
+    imageUrl: Ltl_section_6,
     imageAlt: 'Efficient LTL Freight Rate Calculation',
     textWithCheckClassName: 'items-start',
     textWithCheckIconClassName: 'w-6 h-6 min-w-[24px]',
