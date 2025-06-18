@@ -209,8 +209,7 @@ export const ShipmentPayment = () => {
                         paymentTerms={paymentTerms}
                       />
                     )}
-                  {user?.isAdminUser === 'true' &&
-                    !isLoading &&
+                  {!isLoading &&
                     !!paymentMethods.length &&
                     paymentTerms === UserPaymentTerms.PREPAID && (
                       <div className="flex">
@@ -246,19 +245,17 @@ export const ShipmentPayment = () => {
                   Next <ArrowNarrowRight className="w-5 h-5 text-white" />
                 </Button>
               </div>
-              {!isLoading &&
-                user?.isAdminUser === 'true' &&
-                paymentTerms === UserPaymentTerms.PREPAID && (
-                  <AddPaymentMethodModal
-                    addModalState={addModalState}
-                    setAddModalState={setAddModalState}
-                    customerHavePaymentMethods={!!paymentMethods.length}
-                    stripeCustomerId={stripeCustomerId}
-                    setPaymentMethod={(paymentMethodId) => {
-                      setFieldValue('lastAddedPaymentMethod', paymentMethodId);
-                    }}
-                  />
-                )}
+              {!isLoading && paymentTerms === UserPaymentTerms.PREPAID && (
+                <AddPaymentMethodModal
+                  addModalState={addModalState}
+                  setAddModalState={setAddModalState}
+                  customerHavePaymentMethods={!!paymentMethods.length}
+                  stripeCustomerId={stripeCustomerId}
+                  setPaymentMethod={(paymentMethodId) => {
+                    setFieldValue('lastAddedPaymentMethod', paymentMethodId);
+                  }}
+                />
+              )}
               <PaymentDisclaimerModal
                 shipmentAmount={parentFormikContext.values['carrierItem'].priceTotal}
                 modalState={disclaimerModalState}
