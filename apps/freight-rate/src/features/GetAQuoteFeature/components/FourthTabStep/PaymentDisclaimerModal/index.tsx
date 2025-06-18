@@ -57,44 +57,74 @@ export const PaymentDisclaimerModal = ({
             </div>
             {laterChargeDisclaimerTerms ? (
               <div className="text-sm text-gray-600 text-left">
-                By proceeding, you acknowledge and agree to the selected payment terms for your
-                account/shipment: {laterChargeDisclaimerTerms.split('_').join(' ')}.
-                <div className="py-1"></div>
-                You agree to pay all charges incurred, including the initial shipment cost (where
-                applicable based on your selected terms) and any subsequently incurred accessorial
-                fees (such as liftgate service, residential delivery, limited access,
-                reclassification, redelivery, or other additional services), strictly according to
-                these agreed-upon payment terms.
-                <div className="py-1"></div>
-                In the event that an LTL carrier charges FreightRate.com for any additional
-                accessorial fees related to your shipment after the initial booking, documented
-                proof must be provided by you to our team within a reasonable timeframe in order to
-                dispute the charges. If the proper documentation or proof is not provided by you,
-                the additional charges remain valid and payable according to your agreed-upon
-                payment terms.
-                <div className="py-1"></div>
-                Failure to pay any charges according to your agreed-upon payment terms may result in
-                collection efforts by FreightRate.com, including but not limited to, charging a
-                payment method on file (if applicable) or pursuing other collection remedies.
-                <div className="py-1"></div>
-                Your acceptance of these terms signifies your agreement to these conditions.
+                The Customer acknowledges and agrees that any additional charges, fees, or costs
+                imposed by the carrier for services related to the pickup, transportation, or
+                delivery of a shipment, including but not limited to accessorial charges, fuel
+                surcharges, reweighs, reclassifications, dimensional adjustments, or other expenses,
+                will be passed on to the Customer in full. This includes, without limitation, any
+                additional charges resulting from incorrect or incomplete information provided by
+                the Customer at the time of booking, such as inaccurate weight, dimensions, freight
+                class, commodity description, or other shipment details. Such charges may arise due
+                to changes in shipment characteristics, carrier requirements, or other
+                circumstances, whether or not caused by the Customer’s incorrect information. All
+                such charges will be added to the Customer’s invoice and are payable in accordance
+                with the payment terms outlined in Section 3 of these{' '}
+                <a
+                  href="/terms"
+                  className="text-blue-600 underline underline-offset-2"
+                  target="_blank"
+                >
+                  TERMS AND CONDITIONS
+                </a>
+                . FREIGHTRATE will provide reasonable documentation of such charges upon request,
+                subject to availability from the carrier. The Customer agrees to be responsible for
+                all such charges, and failure to pay these charges may result in the application of
+                late payment penalties or other remedies as described in these{' '}
+                <a
+                  href="/terms"
+                  className="text-blue-600 underline underline-offset-2"
+                  target="_blank"
+                >
+                  TERMS AND CONDITIONS
+                </a>
+                .
               </div>
             ) : (
               <div className="text-sm text-gray-600 text-left">
-                By proceeding with this payment, you agree to the following terms:
-                <div className="py-1"></div>
-                In the event that an LTL (Less Than Truckload) carrier charges FreightRate.com for
-                any additional accessorial fees related to your shipment (such as liftgate service,
-                residential delivery, limited access, reclassification, redelivery, or other
-                accessorial services) after the initial payment, documented proof must be provided
-                to our team in order to dispute the charges. If the proper documentation or proof is
-                not provided by you, the additional charges remain valid.
-                <div className="py-1"></div>
-                If these additional charges are not paid by you within a reasonable time frame upon
-                notification, FreightRate.com reserves the right to collect payment for these fees
-                directly from the card used in this transaction.
-                <div className="py-1"></div>
-                Your acceptance of this payment signifies your agreement to these terms.
+                The Customer acknowledges and agrees that any additional charges, fees, or costs
+                imposed by the carrier for services related to the pickup, transportation, or
+                delivery of a shipment, including but not limited to accessorial charges, fuel
+                surcharges, reweighs, reclassifications, dimensional adjustments, or other expenses,
+                will be passed on to the Customer in full. This includes, without limitation, any
+                additional charges resulting from incorrect or incomplete information provided by
+                the Customer at the time of booking, such as inaccurate weight, dimensions, freight
+                class, commodity description, or other shipment details. Such charges may arise due
+                to changes in shipment characteristics, carrier requirements, or other
+                circumstances, whether or not caused by the Customer’s incorrect information. All
+                such charges will be added to the Customer’s invoice and are payable in accordance
+                with the payment terms outlined in Section 3 of these{' '}
+                <a
+                  href="/terms"
+                  className="text-blue-600 underline underline-offset-2"
+                  target="_blank"
+                >
+                  TERMS AND CONDITIONS
+                </a>
+                . FREIGHTRATE will provide reasonable documentation of such charges upon request,
+                subject to availability from the carrier. The Customer agrees to be responsible for
+                all such charges, and failure to pay these charges may result in the application of
+                late payment penalties or other remedies as described in these{' '}
+                <a
+                  href="/terms"
+                  className="text-blue-600 underline underline-offset-2"
+                  target="_blank"
+                >
+                  TERMS AND CONDITIONS
+                </a>
+                .<div className="py-1"></div>
+                If these additional charges are not paid within a reasonable time frame upon
+                notification, FREIGHTRATE reserves the right to collect payments directly from the
+                card used in this transaction.
               </div>
             )}
 

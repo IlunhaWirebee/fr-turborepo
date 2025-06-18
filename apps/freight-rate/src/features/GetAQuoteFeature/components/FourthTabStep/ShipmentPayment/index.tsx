@@ -59,7 +59,12 @@ export const ShipmentPayment = () => {
         }
 
         setShipmentModalLoading(true);
-        setShipmentModalLoadingType(ShipmentCreationLoadingType.PaymentIntentCreation);
+
+        if (paymentTerms === UserPaymentTerms.PREPAID) {
+          setShipmentModalLoadingType(ShipmentCreationLoadingType.PaymentIntentCreation);
+        } else {
+          setShipmentModalLoadingType(ShipmentCreationLoadingType.ShipmentCreation);
+        }
 
         const stripePaymentMethodType = getStripePaymentMethodType(
           values['paymentMethod'],
@@ -99,9 +104,11 @@ export const ShipmentPayment = () => {
           }
         }
 
-        setTimeout(() => {
-          setShipmentModalLoadingType(ShipmentCreationLoadingType.ShipmentCreation);
-        }, 5000);
+        if (paymentTerms === UserPaymentTerms.PREPAID) {
+          setTimeout(() => {
+            setShipmentModalLoadingType(ShipmentCreationLoadingType.ShipmentCreation);
+          }, 5000);
+        }
 
         createShipment({
           formData: parentFormikContext.values,
