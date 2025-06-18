@@ -245,7 +245,10 @@ export const ShipmentPayment = () => {
                   type="submit"
                   variant="tertiary"
                   className="flex gap-2 w-[200px]"
-                  disabled={isSubmitting}
+                  disabled={
+                    isSubmitting ||
+                    (paymentTerms === UserPaymentTerms.PREPAID && !values['paymentMethod'])
+                  }
                   isLoading={isSubmitting}
                   onClick={submitForm}
                 >
