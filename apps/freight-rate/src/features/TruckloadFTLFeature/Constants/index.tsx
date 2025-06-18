@@ -2,7 +2,7 @@ import { HowItWorksItemProps } from '@/@types/main';
 import { HowItWorksListItem } from '@/components/Shared/HowItWorksListItem';
 import FTLService_1_Img from '../../../../public/assets/images/ftl-service-1.webp';
 import FTLService_2_Img from '../../../../public/assets/images/ftl-service-2.webp';
-import FTLService_3_Img from '../../../../public/assets/images/ftl-service-3.webp';
+import FTLService_3_Img from '../../../../public/assets/images/ltl-page/ltl_section_6.webp';
 import FTLService_4_Img from '../../../../public/assets/images/ftl-service-4.webp';
 import FTLService_5_Img from '../../../../public/assets/images/ftl-service-5.webp';
 
