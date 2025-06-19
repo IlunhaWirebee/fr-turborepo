@@ -18,6 +18,8 @@ sendgrid.setApiKey(process.env.NEXT_AUTH_SENDGRID_API_KEY || '');
 
 export function sendEmailHelpers() {
   const fromEmail = process.env.NEXT_PRIVATE_SENDGRID_FROM_EMAIL || '';
+  const additionalChargeFromEmail =
+    process.env.NEXT_PRIVATE_SENDGRID_ADDITIONAL_CHARGE_FROM_EMAIL || '';
   const sendEmailVerification = async (email: string, confirmEmailLink: string) => {
     const response = await sendgrid.send({
       to: email,
@@ -94,7 +96,7 @@ export function sendEmailHelpers() {
   const sendExtraChargeEmail = async (body: ExtraChargeEmailBody) => {
     const response = await sendgrid.send({
       to: body.email,
-      from: fromEmail,
+      from: additionalChargeFromEmail,
       subject: `Action Required: Additional Charge for Shipment ${body.shipmentId}`,
       html: extraChargeEmailTemplate(body),
     });
@@ -103,7 +105,7 @@ export function sendEmailHelpers() {
   const sendExtraChargeEmailForNetPaidShipments = async (body: ExtraChargeEmailBody) => {
     const response = await sendgrid.send({
       to: body.email,
-      from: fromEmail,
+      from: additionalChargeFromEmail,
       subject: `Action Required: Additional Charge for Shipment ${body.shipmentId}`,
       html: extraChargeForNetShipmentsEmailTemplate(body),
     });
