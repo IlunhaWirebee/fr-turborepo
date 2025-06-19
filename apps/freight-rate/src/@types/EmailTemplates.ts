@@ -7,7 +7,7 @@ export interface ExtraChargeEmailBody {
   pickUpLocation: string;
   dropOffLocation: string;
   additionalCharge: string;
-  paymentPageLink: string;
-  isBeforeInvoicing: boolean;
+  paymentPageLink?: string;
+  isBeforeInvoicing?: boolean;
   lastLineItemsHistoryDiff: LastShipmentPriceLineItemsHistoryDiff[];
 }

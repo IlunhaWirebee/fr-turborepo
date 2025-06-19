@@ -222,7 +222,7 @@ async function createUserFromHubspotContact(
   const taiStaffId = taiAccountIds.staffId.toString();
 
   await Promise.all([
-    createUserRecord(user, generatedPassword, contactCompanyInfo.contact.email),
+    createUserRecord({ userData: user, password: generatedPassword }),
     setCustomerAndStaffIdsToAuth0User(user, taiCustomerId, taiStaffId, accessToken),
     activateUserVerifiedStatus(user, accessToken),
     setDefaultOptionsToCustomer(taiCustomerId),

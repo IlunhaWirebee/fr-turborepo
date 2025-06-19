@@ -98,6 +98,7 @@ const handleSucceededPaymentWebhook = async (payload: any) => {
         paymentStatus: shipmentPaymentStatuses.paid,
       });
     }
+    // @TODO change extra charges status to paid
 
     await syncTransactionsWithTaiInvoices(shipmentId);
   } catch (error: any) {

@@ -60,7 +60,7 @@ export const AddressBookModal = ({
         })}
         onSubmit={onSubmit}
       >
-        {({ isSubmitting, setTouched, setFieldValue, values, setFieldTouched }) => {
+        {({ isSubmitting, setFieldValue, values, setFieldTouched, submitForm, setFieldError }) => {
           return (
             <Form className="w-full h-full sm:h-auto" onKeyDown={onKeyDownInsideForm}>
               <div className="flex gap-4 pb-5">
@@ -179,7 +179,19 @@ export const AddressBookModal = ({
                   <Button
                     variant={'tertiary'}
                     className="w-full"
-                    type="submit"
+                    type="button"
+                    onClick={() => {
+                      const zipCode = values.zipCode;
+
+                      if (zipCode.length < 5 || zipCode.includes('-')) {
+                        setFieldTouched('zipCode', true);
+                        setTimeout(() => {
+                          setFieldError('cityStateZipCode', 'Invalid zip — must be 5 digits');
+                        }, 100);
+                        return;
+                      }
+                      submitForm();
+                    }}
                     isLoading={isLoading}
                     disabled={isLoading || isSubmitting}
                   >

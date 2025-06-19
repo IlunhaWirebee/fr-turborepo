@@ -18,6 +18,8 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
     getQuoteRateResponse,
     stripePaymentType,
     disclaimerId,
+    paymentTerms,
+    isNetPayment,
   }: CreateShipmentBody = req.body;
 
   try {
@@ -53,6 +55,8 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       getQuoteRateResponse,
       stripePaymentType,
       disclaimerId,
+      paymentTerms,
+      isNetPayment,
     );
     return res.status(200).json({
       success: true,

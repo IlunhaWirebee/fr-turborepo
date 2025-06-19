@@ -81,14 +81,13 @@ export const initExtraChargeAfterInvoiceLogic = async (
     return;
   }
 
-  await sendEmailToCustomer(
-    invoiceBody.shipmentId,
+  await sendAdditionalChargeEmailToCustomer({
     currentShipment,
     additionalCharge,
     userResponse,
-    insertId,
+    extraChargeId: insertId,
     lastLineItemsHistoryDiff,
-  );
+  });
   logger.info(`Send additional charge email to customer ${userResponse.email}`, {
     shipmentId: invoiceBody.shipmentId,
     currentShipment: currentShipment,
@@ -135,17 +134,23 @@ export const saveInvoice = async (invoiceResponse: TaiInvoice) => {
  * @param lastLineItemsHistoryDiff LastShipmentPriceLineItemsHistoryDiff[]
  * @returns Promise<void>
  */
-export const sendEmailToCustomer = async (
-  shipmentId: number,
-  currentShipment: any,
-  additionalCharge: number,
-  userResponse: User,
-  extraChargeId: string,
-  lastLineItemsHistoryDiff: LastShipmentPriceLineItemsHistoryDiff[],
-) => {
+export const sendAdditionalChargeEmailToCustomer = async ({
+  currentShipment,
+  additionalCharge,
+  userResponse,
+  extraChargeId,
+  lastLineItemsHistoryDiff,
+}: {
+  currentShipment: Shipment;
+  additionalCharge: number;
+  userResponse: User;
+  extraChargeId: string;
+  lastLineItemsHistoryDiff: LastShipmentPriceLineItemsHistoryDiff[];
+}) => {
   const { sendExtraChargeEmail } = sendEmailHelpers();
 
   const { email, firstName, lastName } = userResponse;
+  const { shipmentId } = currentShipment;
 
   const customerName = `${firstName} ${lastName}`;
 

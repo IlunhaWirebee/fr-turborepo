@@ -2,10 +2,10 @@ import { Container } from '@/components/Shared/Container';
 import { Section } from '@/components/Shared/Section';
 import { HeadingH2 } from '@/components/Typography/HeadingH2';
 import { Paragraph } from '@/components/Typography/Paragraph';
-import OrderingImage from '../../../../public/assets/images/ordering-and-consultations.webp';
-import PlanningImage from '../../../../public/assets/images/planning.webp';
-import TransportationImage from '../../../../public/assets/images/transportation.webp';
-import DeliveryImage from '../../../../public/assets/images/delivery.webp';
+import OrderingImage from '../../../../public/assets/images/home-page-1.webp';
+import PlanningImage from '../../../../public/assets/images/home-page-2.webp';
+import TransportationImage from '../../../../public/assets/images/home-page-3.webp';
+import DeliveryImage from '../../../../public/assets/images/home-page-4.webp';
 import { ImageWithContent } from '@/components/Shared/ImageWithContent';
 
 export const HowItWorksSection = () => {

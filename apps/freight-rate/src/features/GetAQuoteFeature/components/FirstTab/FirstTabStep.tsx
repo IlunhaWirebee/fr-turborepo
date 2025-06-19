@@ -78,7 +78,6 @@ export function FirstTabStep({
         <Field component={AirportData} name="airportData" />
       )}
       <LineItemsForm
-        values={values}
         quotesEmptyState={quotesEmptyState}
         setQuotesEmptyState={setQuotesEmptyState}
       />
@@ -140,9 +139,7 @@ export function LocationItem({ name, label, onChange, isLoaded }: LocationItem) 
   if (!isLoaded || !hookIsLoaded) {
     return <div>Loading...</div>;
   }
-  return (
-    <LocationMap name={name} label={label} onChange={onChange} initialValues={initialValues} />
-  );
+  return <LocationMap name={name} label={label} initialValues={initialValues} />;
 }
 
 export const AirportData = () => {

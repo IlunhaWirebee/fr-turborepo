@@ -69,7 +69,7 @@ export const servicesItemsContent: HowItWorksItemProps[] = [
     },
   },
   {
-    imageUrl: Ltl_section_5,
+    imageUrl: Ltl_section_6,
     imageAlt: 'Efficient LTL Freight Rate Calculation',
     textWithCheckClassName: 'items-start',
     textWithCheckIconClassName: 'w-6 h-6 min-w-[24px]',
@@ -106,7 +106,7 @@ export const servicesItemsContent: HowItWorksItemProps[] = [
     },
   },
   {
-    imageUrl: Ltl_section_6,
+    imageUrl: Ltl_section_5,
     imageAlt: 'Advanced Tracking and Management for LTL Shipments',
     textWithCheckClassName: 'items-start',
     textWithCheckIconClassName: 'w-6 h-6 min-w-[24px]',

@@ -115,6 +115,7 @@ export interface ShipmentDetails {
   podSignedBy: string;
   customerPONumber: string;
   shipperReferenceNumber: string;
+  shipmentPaymentTerms: string | null;
 }
 export interface ShipmentPaymentDetails {
   transactions: ShipmentTransaction[];

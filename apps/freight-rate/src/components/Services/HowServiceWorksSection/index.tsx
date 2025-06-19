@@ -33,6 +33,7 @@ export const HowServiceWorksSection = ({
           <Image
             placeholder="blur"
             src={bannerImage}
+            className="rounded-3xl object-cover"
             width={1440}
             height={450}
             alt="how it works"

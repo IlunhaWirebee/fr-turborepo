@@ -4,11 +4,11 @@ import { generatePassword } from '@/lib/helpers';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { encryptString, fromBase64 } from '@/lib/helpers';
 import { sendEmailHelpers } from '@/lib/sendEmail/sendEmailHelpers';
-import { signUpStaffEmailToken } from '@/server/db/schema';
+import { signUpStaffEmailToken, UserPaymentTerms } from '@/server/db/schema';
 import crypto from 'crypto';
 import { apiDrizzleHelpers } from '@/lib/apiDrizzleHelpers';
 import { logger } from '@/lib/services/logsApiProvider';
-import { createUserRecord } from '@/lib/api-helpers/users';
+import { createUserRecord, getUserByAuth0Id } from '@/lib/api-helpers/users';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   if (req.method !== 'POST') {
@@ -29,7 +29,10 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
 
     const { access_token } = tokenResponse.data;
 
-    const userResponse = await getAuth0UserByUserId(userData.sub, access_token);
+    const [userResponse, internalUser] = await Promise.all([
+      getAuth0UserByUserId(userData.sub, access_token),
+      getUserByAuth0Id(userData.sub),
+    ]);
 
     const auth0UserData: Auth0_UserProfileType = userResponse.data;
 
@@ -61,7 +64,11 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
 
     const user = await createUserInAuth0(body, access_token);
 
-    await createUserRecord(user, generatedPassword, email);
+    await createUserRecord({
+      userData: user,
+      password: generatedPassword,
+      paymentTerms: internalUser?.paymentTerms as UserPaymentTerms,
+    });
     await sendStaffEmailVerification({
       email,
       password: generatedPassword,

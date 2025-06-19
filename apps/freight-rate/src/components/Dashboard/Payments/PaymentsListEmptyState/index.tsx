@@ -1,10 +1,19 @@
-import { Paragraph } from '@/components/Typography/Paragraph';
 import { Button } from '@/components/Shared/Button';
 import { CreditCard } from '@/components/Shared/Icons';
 import { HeadingH4 } from '@/components/Typography/HeadingH4';
 import { cn } from '@/lib/utils';
 
-export const PaymentsListEmptyState = ({ setAddModalState, user, showBorder = true }) => {
+export const PaymentsListEmptyState = ({
+  setAddModalState,
+  user,
+  showBorder = true,
+  paymentTerms,
+}: {
+  setAddModalState: () => void;
+  user?: { isAdminUser: string };
+  showBorder?: boolean;
+  paymentTerms?: string;
+}) => {
   return (
     <div
       className={cn(
@@ -18,37 +27,12 @@ export const PaymentsListEmptyState = ({ setAddModalState, user, showBorder = tr
         <CreditCard className="w-5 h-5 " />
       </div>
       <div className="flex flex-col justify-center gap-1">
-        <HeadingH4 className="text-center">Your payment method is blank</HeadingH4>
-        <div>
-          {user?.isAdminUser === 'true' ? (
-            <>
-              {' '}
-              <Paragraph className="text-center text-sm">
-                Your payment methods encompass all the options you've used for transactions.
-              </Paragraph>
-              <Paragraph className="text-center text-sm">
-                You can designate preferred methods or set defaults for convenient and secure
-                payments.
-              </Paragraph>
-            </>
-          ) : (
-            <>
-              <Paragraph className="text-center text-sm">
-                Oops! It seems there are no payment methods currently set up for your company.
-              </Paragraph>
-              <Paragraph className="text-center text-sm">
-                To proceed with your payment, kindly reach out to your company's administrator to
-                add payment methods.
-              </Paragraph>
-            </>
-          )}
-        </div>
+        <HeadingH4 className="text-center">No payment methods added yet</HeadingH4>
       </div>
-      {user?.isAdminUser === 'true' && (
-        <Button variant="link-secondary" onClick={setAddModalState}>
-          Add new payment method
-        </Button>
-      )}
+
+      <Button variant="link-secondary" onClick={setAddModalState}>
+        Add new payment method
+      </Button>
     </div>
   );
 };

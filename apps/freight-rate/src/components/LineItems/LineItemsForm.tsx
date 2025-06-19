@@ -12,11 +12,40 @@ import { Alert } from '@/components/Shared/Alert';
 import { Button } from '@/components/Shared/Button';
 import { ArrowNarrowRight } from '@/components/Shared/Icons';
 import { AmountNumber } from '@/components/Shared/AmountNumber';
+import { useCallback } from 'react';
 
-export function LineItemsForm({ values, quotesEmptyState, setQuotesEmptyState }) {
-  const { submitForm, setFieldValue } = useFormikContext();
+export function LineItemsForm({ quotesEmptyState, setQuotesEmptyState }) {
+  const { submitForm, setFieldValue, errors, setFieldError, setFieldTouched, values } =
+    useFormikContext();
   const { user } = useRecoilValue(userState);
   const { isLoading } = useRecoilValue(unitsState);
+
+  const onSubmit = useCallback(() => {
+    let isValid = true;
+
+    if (values['originZip'].includes('-') && values['originZip'].length > 5) {
+      setFieldTouched('origin');
+      setTimeout(() => {
+        setFieldError('origin', 'Invalid zip code — must be 5 digits');
+      }, 100);
+      isValid = false;
+    }
+
+    if (values['destinationZip'].includes('-') && values['destinationZip'].length > 5) {
+      setFieldTouched('destination');
+      setTimeout(() => {
+        setFieldError('destination', 'Invalid zip code — must be 5 digits');
+      }, 100);
+      isValid = false;
+    }
+    if (!isValid) {
+      console.log('Form is not valid');
+      return;
+    }
+    setFieldError('origin', '');
+    setFieldError('destination', '');
+    submitForm();
+  }, [submitForm, errors, setFieldValue, values]);
 
   const initialValues = {
     itemDescription: '',
@@ -71,7 +100,7 @@ export function LineItemsForm({ values, quotesEmptyState, setQuotesEmptyState })
                     labelClassName="text-gray-700 text-sm"
                     checkedIconClass="text-freight-rate-primary-600 w-3 h-3"
                     variant={'secondary'}
-                    checked={!!values.stackable}
+                    checked={!!values['stackable']}
                     onChange={(value) => {
                       setFieldValue(`stackable`, value);
                     }}
@@ -82,20 +111,21 @@ export function LineItemsForm({ values, quotesEmptyState, setQuotesEmptyState })
               </div>
 
               <div>
-                {values.lineItems?.length > 0 &&
-                  values.lineItems.map((_, index) => (
-                    <div
-                      key={index}
-                      className="py-[28px] px-6 border-b border-gray-200 last:border-none"
-                    >
-                      <LineItemForm
-                        formName={'lineItems'}
-                        index={index}
-                        remove={remove}
-                        user={user}
-                      />
-                    </div>
-                  ))}
+                {values['lineItems']?.length > 0
+                  ? values['lineItems'].map((_, index) => (
+                      <div
+                        key={index}
+                        className="py-[28px] px-6 border-b border-gray-200 last:border-none"
+                      >
+                        <LineItemForm
+                          formName={'lineItems'}
+                          index={index}
+                          remove={remove}
+                          user={user}
+                        />
+                      </div>
+                    ))
+                  : null}
               </div>
             </div>
             {quotesEmptyState && (
@@ -110,7 +140,6 @@ export function LineItemsForm({ values, quotesEmptyState, setQuotesEmptyState })
                 className="mb-3 w-full p-4 lg:pr-[200px] rounded-xl"
               ></Alert>
             )}
-
             <div className="flex mt-6 justify-between items-end">
               <Button
                 className="flex gap-2 px-[18px] py-2.5 font-semibold"
@@ -119,13 +148,14 @@ export function LineItemsForm({ values, quotesEmptyState, setQuotesEmptyState })
               >
                 <Plus className="w-5 h-5" /> <span>1 item</span>
               </Button>
+
               <div className="flex gap-5 sm:items-center sm:flex-row flex-col items-baseline">
                 <div className="text-sm font-medium leading-none text-gray-700 flex gap-1">
                   Total weight:{' '}
                   <AmountNumber
                     amount={
-                      values.lineItems?.length > 0 &&
-                      values.lineItems.reduce((total, item) => {
+                      values['lineItems']?.length > 0 &&
+                      values['lineItems'].reduce((total, item) => {
                         return total + item.quantity * item.weight;
                       }, 0)
                     }
@@ -135,7 +165,7 @@ export function LineItemsForm({ values, quotesEmptyState, setQuotesEmptyState })
                 <Button
                   type="submit"
                   variant="tertiary"
-                  onClick={submitForm}
+                  onClick={onSubmit}
                   className="flex gap-2 px-[18px] py-2.5 font-semibold min-w-[200px]"
                 >
                   <span>Next</span>

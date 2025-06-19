@@ -28,6 +28,7 @@ import { useGetDwollaUnNotifiedCustomer } from '@/hooks/usePayments';
 import { QuotePreloader } from '@/features/GetAQuoteFeature/components/QuotePreloader';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
+import { useGetUserPaymentTerms } from '@/hooks/useUser';
 
 export interface QuotesResponseError {
   state: boolean;
@@ -39,7 +40,6 @@ export default function GetAQuoteFeature({ query }) {
   const { defaultUnits } = useRecoilValue(unitsState);
   const initialDataLoading = user && query?.quoteId;
   const [isDataLoading, setIsDataLoading] = useState(initialDataLoading);
-
   const [currentTabStep, setCurrentTabStep] = useState(1);
   const [quotes, setQuotes] = useState<ShippingQuote[]>();
   const [quotesEmptyState, setQuotesEmptyState] = useState<boolean>(false);
@@ -48,6 +48,7 @@ export default function GetAQuoteFeature({ query }) {
     state: false,
     type: '',
   });
+
   const [validationSchema, setValidationSchema] = useState<Yup.ObjectSchema<{}> | undefined>(
     Yup.object({
       shipmentType: Yup.string().required('Required'),
@@ -90,6 +91,7 @@ export default function GetAQuoteFeature({ query }) {
   const { onFormSubmit } = useGetAQuoteFeature();
   useGetDefaultUnitsForQuoteForm();
   useGetDwollaUnNotifiedCustomer();
+  useGetUserPaymentTerms();
 
   return (
     <>

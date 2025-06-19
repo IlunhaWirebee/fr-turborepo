@@ -178,7 +178,7 @@ export default async (request: NextApiRequest, response: NextApiResponse<any>) =
     };
 
     await Promise.all([
-      createUserRecord(userData, password, email),
+      createUserRecord({ userData, password }),
       setDefaultOptionsToCustomer(taiCustomerId),
       clearLifetimeToken(linkLifetimeTokenResponse.id as number, signUpEmailToken),
       saveQuoteItemIfItExist(savedQuoteItem, taiCustomerId, taiStaffId, userData, access_token),

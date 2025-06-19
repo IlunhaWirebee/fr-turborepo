@@ -1,4 +1,3 @@
-import { Auth0_TokenUserData } from '@/@types/main';
 import { createStripeSetupIntent } from '@/lib/api-helpers/stripe';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
@@ -14,12 +13,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   try {
     const { authMiddleware } = authHelpers();
 
-    const userData: Auth0_TokenUserData = await authMiddleware(req, res);
-    const isAdminUser = userData.isAdminUser;
-
-    if (isAdminUser === 'false') {
-      return res.status(400).json({ error: 'Invalid request', success: false });
-    }
+    await authMiddleware(req, res);
 
     const intent = await createStripeSetupIntent(stripeCustomerId as string);
 

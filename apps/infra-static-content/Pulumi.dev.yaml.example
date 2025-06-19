@@ -1,0 +1,7 @@
+secretsprovider: awskms://alias/${aws_kms_key_alias}?region=${aws_region}&awssdk=v2&profile=${aws_profile}
+encryptedkey: ${encrypted_key}
+config:
+  aws:profile: freight-rate
+  aws:region: us-east-1
+  domain: dev.freightrate.com
+  subdomain: static

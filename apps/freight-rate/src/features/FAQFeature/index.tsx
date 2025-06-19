@@ -8,7 +8,7 @@ import { HeadingH2 } from '@/components/Typography/HeadingH2';
 import { Paragraph } from '@/components/Typography/Paragraph';
 import { Link, Element } from 'react-scroll';
 import { faqSections } from './Constant';
-import CTA_TRUCK_Image from '../../../public/assets/images/cta-truck.webp';
+import CTABannerImage from '../../../public/assets/images/faq-img.webp';
 import FAQHeroImage from '../../../public/assets/images/faq-hero-bg.webp';
 import Image from 'next/image';
 import { cn } from '@/lib/utils';
@@ -135,8 +135,8 @@ const CTABanner = ({ heading, description }) => {
             <Image
               placeholder="blur"
               className="w-full h-full object-cover  lg:rounded-none  rounded-3xl"
-              src={CTA_TRUCK_Image}
-              alt="CTA_TRUCK_Image"
+              src={CTABannerImage}
+              alt="CTA_banner_Image"
             />
           </div>
         </div>

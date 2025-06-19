@@ -88,6 +88,7 @@ export const AdditionalCharges = ({
               isFirstPayment={isFirstPayment}
               setPaymentDisclaimerModalState={setPaymentDisclaimerModalState}
               openAdditionalChargeModal={openAdditionalChargeModal}
+              shipmentPaymentTerms={shipmentDetails.shipmentPaymentTerms}
             />
           </div>
         </Alert>
@@ -124,10 +125,12 @@ const PayAdditionalChargeButton = ({
   isFirstPayment,
   setPaymentDisclaimerModalState,
   openAdditionalChargeModal,
+  shipmentPaymentTerms,
 }: {
   isFirstPayment: boolean;
   setPaymentDisclaimerModalState: (state: boolean) => void;
   openAdditionalChargeModal: () => void;
+  shipmentPaymentTerms: string;
 }) => {
   const buttonState = useRecoilValue(payAdditionalChargeButtonState);
   if (isFirstPayment) {

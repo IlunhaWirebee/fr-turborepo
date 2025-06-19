@@ -19,6 +19,9 @@
     "dev": {
       "cache": false,
       "persistent": true
+    },
+    "infra:preview": {
+      "cache": false
     }
   }
 }

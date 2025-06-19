@@ -3,7 +3,7 @@ import { Section } from '@/components/Shared/Section';
 import { HeadingH2 } from '@/components/Typography/HeadingH2';
 import { Paragraph } from '@/components/Typography/Paragraph';
 import { Subheading } from '@/components/Typography/Subheading';
-import OurCompanyBanner from '../../../../public/assets/images/our-company.webp';
+import OurCompanyBanner from '../../../../public/assets/images/home-page-5.webp';
 import Image from 'next/image';
 import { TextWithCheckIcon } from '@/components/Typography/TextWithCheckIcon';
 import Link from 'next/link';
