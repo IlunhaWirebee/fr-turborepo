@@ -28,10 +28,6 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
         ? customerBody.customerId
         : userData.customerId;
 
-    if (isAdminUser === 'false') {
-      return res.status(400).json({ error: 'Invalid request', success: false });
-    }
-
     const [existingStripeCustomer, freightRateUser] = await Promise.all([
       getStripeCustomerByCompanyId(customerId),
       getFirstUserByCompanyId(customerId),
