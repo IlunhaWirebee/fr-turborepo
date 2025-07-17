@@ -1,6 +1,7 @@
 import { Auth0_TokenUserData } from '@/@types/main';
 import { setDefaultPaymentMethodByUserId } from '@/lib/api-helpers/users';
 import { authHelpers } from '@/lib/authHelpers';
+import { logger } from '@/lib/services/logsApiProvider';
 import { NextApiRequest, NextApiResponse } from 'next';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
@@ -40,7 +41,9 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       success: true,
     });
   } catch (error: any) {
-    console.error('error', error);
+    logger.error('Make stripe pm as primary error', {
+      error: JSON.stringify(error),
+    });
     if (error.message === 'unauthorized') {
       return res.status(401).json({ error: 'Unauthorized', success: false });
     }
