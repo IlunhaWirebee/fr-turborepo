@@ -31,7 +31,7 @@ export const PaymentDisclaimerModal = ({
     <Modal
       onCloseModal={onCloseModal}
       modalState={modalState}
-      className="sm:w-[640px] w-[320px]"
+      className="sm:w-[640px] w-[320px] px-4 py-6 xl:py-10 xl:px-8 max-h-[95lvh]"
       onCloseByClickOnBackdrop={false}
       showCloseIcon
     >
@@ -51,7 +51,7 @@ export const PaymentDisclaimerModal = ({
         }}
       >
         {({ values, isSubmitting }) => (
-          <Form>
+          <Form className="overflow-y-auto h-full flex flex-col">
             <div className="text-xl font-semibold mb-4 text-gray-900 text-left w-full">
               Disclaimer and Agreement for Additional Charges
             </div>
