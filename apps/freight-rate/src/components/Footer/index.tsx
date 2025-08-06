@@ -118,18 +118,40 @@ export const Footer = ({ isHome, hideLinks }: { isHome?: boolean; hideLinks?: bo
                       </div>
                       <div className="justify-start items-center gap-2 flex">
                         <Link
+                          href="/freight-class-calculator"
+                          className="text-gray-200 text-base font-semibold leading-normal hover:text-yellow-400 p-0 h-auto"
+                        >
+                          Freight Class Calculator
+                        </Link>
+                      </div>
+                      <div className="justify-start items-center gap-2 flex">
+                        <Link
                           href="/freight-calculator"
                           className="text-gray-200 text-base font-semibold leading-normal hover:text-yellow-400 p-0 h-auto"
                         >
                           Freight Calculator
                         </Link>
                       </div>
-                      <div className="justify-start items-center gap-2 flex">
+                      <div className="flex items-center gap-1.5 text-gray-200">
                         <Link
-                          href="/freight-class-calculator"
-                          className="text-gray-200 text-base font-semibold leading-normal hover:text-yellow-400 p-0 h-auto"
+                          href="https://freightrate.com/carriers/fedex-freight-quote/"
+                          className=" text-base font-semibold h-auto hover:text-yellow-400 p-0"
                         >
-                          Freight Class Calculator
+                          FedEx
+                        </Link>
+                        |
+                        <Link
+                          href="https://freightrate.com/carriers/ups-freight-quote/"
+                          className=" text-base font-semibold h-auto hover:text-yellow-400 p-0"
+                        >
+                          UPS
+                        </Link>
+                        |
+                        <Link
+                          href="https://freightrate.com/carriers/tforce-freight-quote/"
+                          className=" text-base font-semibold h-auto hover:text-yellow-400 p-0"
+                        >
+                          All
                         </Link>
                       </div>
                     </div>
