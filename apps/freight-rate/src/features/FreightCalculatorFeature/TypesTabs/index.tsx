@@ -22,14 +22,14 @@ export const TypesTabs = () => {
       description:
         'Use our LTL freight quote calculator for less-than-truckload shipping. Perfect for smaller shipments that don’t need a full truck.',
       image: LtlImage,
-      link: '/truckload-ftl',
+      link: '/ltl-freight',
     },
     {
       title: 'FTL Freight',
       description:
         'Calculate costs for full truckload shipments with our freight shipping calculator, ideal for large shipments requiring dedicated transport.',
       image: FtlImage,
-      link: '/ltl-freight',
+      link: '/truckload-ftl',
     },
     {
       title: 'International Freight',
