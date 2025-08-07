@@ -98,12 +98,10 @@ export interface SanityCarrierTemplatePage
   whyChoose: SanityTitleAndDescItemSchema[];
   recognitionsAndAwards: SanityRecognitionsAndAwards[];
   benefits: SanityTitleAndDescItemSchema[];
+  faqs: SanityFAQSchema[];
 }
-
-interface SanityTitleAndDescItemSchema {
-  description: string;
+interface SanityObject {
   _id: string;
-  title: string;
   _updatedAt: string;
   slug: {
     current: string;
@@ -112,6 +110,14 @@ interface SanityTitleAndDescItemSchema {
   _createdAt: string;
   _rev: string;
   _type: string;
+}
+interface SanityTitleAndDescItemSchema extends SanityObject {
+  description: string;
+  title: string;
+}
+interface SanityFAQSchema extends SanityObject {
+  answer: string;
+  question: string;
 }
 interface SanityTitleAndDescItemWithImageSchema extends SanityTitleAndDescItemSchema {
   image: SanityImage;

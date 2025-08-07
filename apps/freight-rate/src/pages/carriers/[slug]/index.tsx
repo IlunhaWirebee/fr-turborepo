@@ -16,6 +16,7 @@ export async function getServerSideProps({ params }) {
       recognitionsAndAwards[]->,
       whyChoose[]->,
       benefits[]->, 
+      faqs[]->,
     }`);
 
   if (!data || data.length === 0) {
