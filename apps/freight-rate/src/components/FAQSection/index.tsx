@@ -15,10 +15,17 @@ export const FAQSection = ({
   faqList: FaqItem[];
   heading?: string;
 }) => {
+  if (!faqList || faqList?.length === 0) {
+    return null;
+  }
   return (
     <Section className="bg-gray-50">
       <Container>
-        <div className="flex flex-col gap-16 max-w-3xl mx-auto">
+        <div
+          className="flex flex-col gap-16 max-w-3xl mx-auto"
+          itemScope
+          itemType="https://schema.org/FAQPage"
+        >
           <HeadingH2 className="text-center">{heading}</HeadingH2>
           <div>
             {faqList.map((faqListItem) => {
@@ -33,9 +40,18 @@ export const FAQSection = ({
 
 const FAQItem = ({ question, answer }: FaqItem) => {
   return (
-    <div className="py-8 first:pt-0 last:pb-0 last:border-none border-b border-gray-200 flex flex-col gap-2">
-      <HeadingH4 className="font-medium">{question}</HeadingH4>
-      <Paragraph>{answer}</Paragraph>
+    <div
+      className="py-8 first:pt-0 last:pb-0 last:border-none border-b border-gray-200 flex flex-col gap-2"
+      itemScope
+      itemProp="mainEntity"
+      itemType="https://schema.org/Question"
+    >
+      <HeadingH4 itemProp="name" className="font-medium">
+        {question}
+      </HeadingH4>
+      <div itemScope itemProp="acceptedAnswer" itemType="https://schema.org/Answer">
+        <Paragraph itemProp="text">{answer}</Paragraph>
+      </div>
     </div>
   );
 };

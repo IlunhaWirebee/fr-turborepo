@@ -19,7 +19,7 @@ export function CarriersFeature({ carriersData }: { carriersData: SanityCarrier[
     <>
       <PageMetaHead
         title="Platform Carriers | Freight Rate"
-        description="Find top freight carriers on freightrate.com. Compare rates and services from leading carriers to find the best shipping solutions for your business!"
+        description="View the list of trusted freight carriers we work with at FreightRate.com. Connect with top-rated logistics partners for fast, reliable shipping."
         pagePath="carriers"
         useCanonicalTag
       />
