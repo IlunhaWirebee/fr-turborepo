@@ -340,6 +340,13 @@ export const carriersSchema = {
       description: 'required',
       validation: (Rule: any) => Rule.required(),
     },
+    {
+      name: 'faqs',
+      title: 'FAQs',
+      type: 'array',
+      of: [{ type: 'reference', to: { type: 'carrierFaqs' } }],
+      description: 'required',
+    },
 
     { name: 'seoTitle', title: 'SEO title', type: 'string', group: 'seo' },
     { name: 'seoDesc', title: 'SEO Description', type: 'string', group: 'seo' },

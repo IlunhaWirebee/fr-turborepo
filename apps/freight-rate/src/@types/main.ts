@@ -5,6 +5,7 @@ export interface HeadingProps {
   children?: string | ReactNode;
   className?: string;
   id?: string;
+  itemProp?: string;
 }
 export interface ParagraphProps extends HeadingProps {}
 

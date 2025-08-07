@@ -21,6 +21,7 @@ import { KeyServicesSection } from './KeyServicesSection';
 import { MetricsSection } from './MetricsSection';
 import { RecognitionsAndAwards } from './RecognitionsAndAwards';
 import { HeadingH2 } from '@/components/Typography/HeadingH2';
+import { FAQSection } from '@/components/FAQSection';
 
 export const CarrierTemplateFeature = ({ data }: { data: SanityCarrierTemplatePage }) => {
   const ogImageUrl = data?.ogImage && urlFor(data?.ogImage).width(400).url();
@@ -162,6 +163,7 @@ export const CarrierTemplateFeature = ({ data }: { data: SanityCarrierTemplatePa
         website={data.website}
         websiteName={data.websiteName}
       />
+      <FAQSection faqList={data?.faqs} />
       <ContactUsBanner
         heading={data.lastBannerHeading}
         description={data.lastBannerDescription}
