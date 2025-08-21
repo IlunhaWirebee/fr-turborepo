@@ -9,6 +9,7 @@ import { additionalInsights } from './carriers/additionalInsights';
 import { whyChoose } from './carriers/whyChoose';
 import { howItWorks } from './carriers/howItWorks';
 import { benefits } from './carriers/benefits';
+import { carrierFAQSchema } from './carriers/carrierFAQSchema';
 
 const schemas = [
   blogSchema,
@@ -22,6 +23,7 @@ const schemas = [
   whyChoose,
   howItWorks,
   benefits,
+  carrierFAQSchema,
 ];
 
 export default schemas;

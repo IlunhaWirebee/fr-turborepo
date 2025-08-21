@@ -29,7 +29,7 @@ export const PageMetaHead = ({
       <meta name="twitter:title" content={title}></meta>
       <meta name="twitter:description" content={description}></meta>
       {nofollow && <meta name="robots" content="noindex" />}
-      {useCanonicalTag && <link rel="canonical" href={`https://freightrate.com/${pagePath}`} />}
+      {useCanonicalTag && <link rel="canonical" href={`https://freightrate.com/${pagePath}/`} />}
       {ogImage ? (
         <>
           <meta property="og:image" content={ogImage} />
