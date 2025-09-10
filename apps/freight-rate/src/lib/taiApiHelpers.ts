@@ -1,6 +1,7 @@
 import {
   CreateCustomerAndStuffBody,
   CreateCustomerAndStuffResponse,
+  CreateTaiCustomerResponse,
   CreateTaiStaffAccountParams,
   CreateTaiStaffAccountResponse,
   GetTaiCompanyResponse,
@@ -207,6 +208,43 @@ export const taiApiHelpers = () => {
       {
         headers: {
           'x-api-key': authKey ? authKey : process.env.NEXT_PRIVATE_AUTH_TAI_API_KEY,
+        },
+      },
+    );
+    return response.data;
+  };
+  const createTaiCustomer = async (params: {
+    name: string;
+    phone?: string;
+    mobile?: string;
+  }): Promise<CreateTaiCustomerResponse> => {
+    const body = {
+      accountingProfile: {
+        paymentPreference: 'Cash',
+        creditLimit: 0,
+        preferredInvoicingMethod: 'Email',
+        statementDeliveryFrequency: 'Never',
+        collectionNoticeDeliveryFrequency: 'Never',
+        invoicingAutomationMethod: 'Manually Invoice',
+        podRequiredWithInvoice: true,
+        bolRequiredWithInvoice: true,
+        includeShipmentOwnerOnInvoice: true,
+        allowZeroMarginInvoiceAutomation: true,
+        enablePastDueNotification: true,
+        paymentTerms: 0,
+      },
+      parentId: process.env.NEXT_PRIVATE_TAI_ADMIN_PARENT_COMPANY_ID,
+      name: params.name,
+      phone: params.phone,
+      mobile: params.mobile,
+      enabled: true,
+    };
+    const response = await axios.post(
+      `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Customer/v2/Customers`,
+      body,
+      {
+        headers: {
+          'x-api-key': process.env.NEXT_PRIVATE_AUTH_TAI_API_KEY,
         },
       },
     );
@@ -528,5 +566,6 @@ export const taiApiHelpers = () => {
     removeTaiInvoicePayment,
     updateShipmentReferenceNumbers,
     getTaiShipmentPricingDetails,
+    createTaiCustomer,
   };
 };

@@ -249,6 +249,40 @@ export interface CreateTaiStaffAccountParams {
   phone?: string;
   mobile?: string;
 }
+export interface CreateTaiCustomerResponse {
+  organizationId: number;
+  name: string;
+  address: {
+    country: string;
+  };
+  billToAddress: {
+    country: string;
+  };
+  phone: string;
+  mobile: string;
+  enabled: boolean;
+  parentIds: string;
+  modifiedById: number;
+  modifiedDate: string;
+  createdDate: string;
+  organizationType: string;
+  accountingProfile: {
+    paymentPreference: string;
+    creditLimit: number;
+    taxNumber: string;
+    preferredInvoicingMethod: string;
+    statementDeliveryFrequency: string;
+    collectionNoticeDeliveryFrequency: string;
+    invoicingAutomationMethod: string;
+    invoiceDeliveryInstructions: string;
+    podRequiredWithInvoice: boolean;
+    bolRequiredWithInvoice: boolean;
+    includeShipmentOwnerOnInvoice: boolean;
+    allowZeroMarginInvoiceAutomation: boolean;
+    enablePastDueNotification: boolean;
+    paymentTerms: number;
+  };
+}
 
 export interface TaiLocationResponse {
   city: string;
