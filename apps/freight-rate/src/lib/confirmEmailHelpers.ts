@@ -357,6 +357,13 @@ export const confirmEmailHelpers = () => {
         mobile: phone,
       });
 
+      if ('error' in companyResponse) {
+        logger.error(
+          `Creating company failed for ${companyName} with email ${email}: ${companyResponse.error}`,
+        );
+        return { error: `Creating company failed for ${companyName} with email ${email}` };
+      }
+
       if (!companyResponse?.organizationId) {
         logger.error(`Creating staff failed for company ${companyName} - with email ${email}`);
         return { error: `Creating company failed for ${companyName} with email ${email}` };
@@ -365,7 +372,7 @@ export const confirmEmailHelpers = () => {
 
       const companyId = companyResponse.organizationId;
 
-      const [staffIdResponse] = await Promise.all([
+      const [staffIdResponse] = await Promise.allSettled([
         createTaiStaffAccount(
           {
             organizationId: companyId,
@@ -397,11 +404,25 @@ export const confirmEmailHelpers = () => {
         }),
       ]);
 
+      if (staffIdResponse.status !== 'fulfilled') {
+        logger.error(
+          `Creating staff failed for company ${companyName} - with email ${email}: ${staffIdResponse.reason}`,
+        );
+        return {
+          error: `Creating staff failed for ${companyName} : ${companyId} with email ${email}`,
+        };
+      }
+
       logger.info(`Created staff for company ${companyName} - ${companyId} with email ${email}`);
-      return { companyId, staffId: staffIdResponse.staffId };
+      return {
+        companyId,
+        staffId: Number(staffIdResponse.value.staffId),
+      };
     } catch (error: any) {
       logger.error('Error for create tai customer: ', error);
-      return { error };
+      return {
+        error: `Creating company and staff failed for ${companyName} - with email ${email}`,
+      };
     }
   }
 

@@ -1,7 +1,6 @@
 import {
   CreateCustomerAndStuffBody,
   CreateCustomerAndStuffResponse,
-  CreateTaiCustomerResponse,
   CreateTaiStaffAccountParams,
   CreateTaiStaffAccountResponse,
   GetTaiCompanyResponse,
@@ -217,38 +216,57 @@ export const taiApiHelpers = () => {
     name: string;
     phone?: string;
     mobile?: string;
-  }): Promise<CreateTaiCustomerResponse> => {
-    const body = {
-      accountingProfile: {
-        paymentPreference: 'Cash',
-        creditLimit: 0,
-        preferredInvoicingMethod: 'Email',
-        statementDeliveryFrequency: 'Never',
-        collectionNoticeDeliveryFrequency: 'Never',
-        invoicingAutomationMethod: 'Manually Invoice',
-        podRequiredWithInvoice: true,
-        bolRequiredWithInvoice: true,
-        includeShipmentOwnerOnInvoice: true,
-        allowZeroMarginInvoiceAutomation: true,
-        enablePastDueNotification: true,
-        paymentTerms: 0,
-      },
-      parentId: process.env.NEXT_PRIVATE_TAI_ADMIN_PARENT_COMPANY_ID,
-      name: params.name,
-      phone: params.phone,
-      mobile: params.mobile,
-      enabled: true,
-    };
-    const response = await axios.post(
-      `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Customer/v2/Customers`,
-      body,
-      {
-        headers: {
-          'x-api-key': process.env.NEXT_PRIVATE_AUTH_TAI_API_KEY,
+  }): Promise<{ organizationId: number } | { error: string }> => {
+    try {
+      const body = {
+        accountingProfile: {
+          paymentPreference: 'Cash',
+          creditLimit: 0,
+          preferredInvoicingMethod: 'Email',
+          statementDeliveryFrequency: 'Never',
+          collectionNoticeDeliveryFrequency: 'Never',
+          invoicingAutomationMethod: 'Manually Invoice',
+          podRequiredWithInvoice: true,
+          bolRequiredWithInvoice: true,
+          includeShipmentOwnerOnInvoice: true,
+          allowZeroMarginInvoiceAutomation: true,
+          enablePastDueNotification: true,
+          paymentTerms: 0,
         },
-      },
-    );
-    return response.data;
+        parentId: process.env.NEXT_PRIVATE_TAI_ADMIN_PARENT_COMPANY_ID,
+        name: params.name,
+        phone: params.phone,
+        mobile: params.mobile,
+        enabled: true,
+      };
+      const response = await axios.post(
+        `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Customer/v2/Customers`,
+        body,
+        {
+          headers: {
+            'x-api-key': process.env.NEXT_PRIVATE_AUTH_TAI_API_KEY,
+          },
+        },
+      );
+      return {
+        organizationId: response.data.organizationId,
+      };
+    } catch (error: any) {
+      logger.error('<createTaiCustomer> Error creating TAI customer', { error, params });
+
+      if (
+        'response' in error &&
+        error?.response?.data?.[0].includes('Organization') &&
+        error?.response?.data?.[0].includes('was not found.')
+      ) {
+        const organizationId = error?.response?.data?.[0].match(
+          /Organization (.+?) was not found./,
+        )?.[1];
+        logger.warn('<createTaiCustomer> organizationId from error', { organizationId });
+        if (organizationId) return { organizationId: Number(organizationId) };
+      }
+      return { error: 'Error creating TAI customer' };
+    }
   };
   const createTaiShipment = async (body: any): Promise<any> => {
     const response = await axios.post(
@@ -519,13 +537,14 @@ export const taiApiHelpers = () => {
     const { taiPrivateApiMiddleware } = taiApiHelpers();
 
     try {
-      await taiPrivateApiMiddleware('put', `/api/customer`, updateTaiCompanyBody);
+      await taiPrivateApiMiddleware('put', `api/customer`, updateTaiCompanyBody);
     } catch (error: any) {
+      console.log('Update tai company first time error', { error });
       logger.error('Update tai company first time error', error);
 
       let secondTaiFetch = await taiPrivateApiMiddleware(
         'put',
-        `/api/customer`,
+        `api/customer`,
         updateTaiCompanyBody,
       );
 
