@@ -342,7 +342,7 @@ export const confirmEmailHelpers = () => {
   async function createCompanyAndStaffInTai(
     createTaiAccountsBody: CreateTaiAccountsBody,
   ): Promise<CreateAccountsInTaiResponse> {
-    const { taiPrivateApiMiddleware, createTaiStaffAccount } = taiApiHelpers();
+    const { createTaiCustomer, createTaiStaffAccount, updateTaiCompany } = taiApiHelpers();
 
     const { companyName, officeNumber, phone, email, password, contactName } =
       createTaiAccountsBody;
@@ -351,30 +351,19 @@ export const confirmEmailHelpers = () => {
       logger.info(
         `Get affiliate credentials: ${JSON.stringify(credentials)} for user with email ${email}`,
       );
-      const companyResponse = await taiPrivateApiMiddleware(
-        'post',
-        '/api/customer',
-        {
-          invoiceAddress: { address: { country: 1 }, companyName, email },
-          address: { country: 1 },
-          enabled: 1,
-          parentId: process.env.NEXT_PRIVATE_TAI_ADMIN_PARENT_COMPANY_ID,
-          defaultFreightClass: 'Class0',
-          billToSameAsPhysical: true,
-          name: companyName,
-          alertEmail: null,
-          phone: officeNumber,
-          mobile: phone,
-        },
-        credentials,
-      );
+      const companyResponse = await createTaiCustomer({
+        name: companyName,
+        phone: officeNumber,
+        mobile: phone,
+      });
 
-      if (!companyResponse.data) {
+      if (!companyResponse?.organizationId) {
+        logger.error(`Creating staff failed for company ${companyName} - with email ${email}`);
         return { error: `Creating company failed for ${companyName} with email ${email}` };
       }
       logger.info(`Created company ${companyName} with email ${email}`);
 
-      const companyId = Number(companyResponse.data);
+      const companyId = companyResponse.organizationId;
 
       const [staffIdResponse] = await Promise.all([
         createTaiStaffAccount(
@@ -394,13 +383,20 @@ export const confirmEmailHelpers = () => {
           email,
           customerId: companyId,
         }),
+        updateTaiCompany({
+          alertEmail: null,
+          phone: officeNumber,
+          mobile: phone,
+          organizationId: companyId.toString(),
+          name: companyName,
+          enabled: 1,
+          parentId: process.env.NEXT_PRIVATE_TAI_ADMIN_PARENT_COMPANY_ID || '',
+          invoiceAddress: { address: { country: 1 }, companyName, email },
+          webAddress: '',
+          fax: '',
+        }),
       ]);
 
-      if (!companyResponse.data) {
-        return {
-          error: `Creating staff failed for company ${companyName} - ${companyId} with email ${email}`,
-        };
-      }
       logger.info(`Created staff for company ${companyName} - ${companyId} with email ${email}`);
       return { companyId, staffId: staffIdResponse.staffId };
     } catch (error: any) {
