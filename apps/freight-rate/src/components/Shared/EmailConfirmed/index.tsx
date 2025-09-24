@@ -1,12 +1,15 @@
 import { Button } from '../Button';
 import { useAuth } from '@/auth';
-import { useEffect } from 'react';
+import { useCallback, useEffect } from 'react';
 import { AuthService } from '@/lib/services';
 import { EmailVerificationVerified } from '@/components/Shared/Icons/EmailVerificationVerified';
+import { useRouter } from 'next/router';
 export const EmailConfirmed = ({ refresh_token }: { refresh_token?: string }) => {
   const { getUserFromToken, authorizeUser } = useAuth();
-  const loginUser = async () => {
+  const router = useRouter();
+  const loginUser = useCallback(async () => {
     if (!refresh_token) {
+      router.push('/login');
       return;
     }
 
@@ -18,7 +21,7 @@ export const EmailConfirmed = ({ refresh_token }: { refresh_token?: string }) =>
       refresh_token,
     });
     authorizeUser(user);
-  };
+  }, [refresh_token, authorizeUser, getUserFromToken, router]);
 
   useEffect(() => {
     setTimeout(loginUser, 2500);
