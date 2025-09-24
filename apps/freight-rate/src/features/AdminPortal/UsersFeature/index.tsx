@@ -12,6 +12,7 @@ import { TableSkeleton } from '@/components/Shared/Skeleton';
 import { Table } from '@/components/Shared/Table';
 import { HeadingH1 } from '@/components/Typography/HeadingH1';
 import { Paragraph } from '@/components/Typography/Paragraph';
+import { GetConfirmEmailLink } from '@/features/AdminPortal/UsersFeature/GetConfirmEmailLink';
 import { PaymentTerms } from '@/features/AdminPortal/UsersFeature/PaymentTerms';
 import { fetcher } from '@/lib/fetcher';
 import { buildQueryParams } from '@/lib/utils';
@@ -179,10 +180,11 @@ const UsersTable = ({
                       {user.user_metadata.mobileNumber}
                     </div>
                   </Table.Cell>
-                  <Table.Cell className="w-full min-w-[60px] flex justify-center flex-col px-2">
+                  <Table.Cell className="w-full min-w-[60px] flex justify-center gap-2 px-2">
                     <div className="text-sm text-gray-900 font-medium">
                       {user.email_verified ? 'Yes' : 'No'}
                     </div>
+                    {!user.email_verified ? <GetConfirmEmailLink user={user} /> : null}
                   </Table.Cell>
                   <Table.Cell className="w-full min-w-[120px] flex justify-center flex-col px-2">
                     <PaymentTerms
