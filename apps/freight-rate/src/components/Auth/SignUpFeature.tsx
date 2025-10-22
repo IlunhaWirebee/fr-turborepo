@@ -24,8 +24,16 @@ import {
 import { RadioBoxClassic } from '@/components/Shared/RadioBoxGroup';
 import { formatStringToFirstCapitalLetter } from '@/lib/helpers';
 import { buildQueryParams } from '@/lib/utils';
+import { CheckCircle } from 'lucide-react';
+
+enum SignUpFormStage {
+  PhoneVerification = 'phoneVerification',
+  FullForm = 'fullForm',
+}
 
 export function SignUpFeature() {
+  const [formStage, setFormStage] = useState<SignUpFormStage>(SignUpFormStage.PhoneVerification);
+  const [verifiedPhone, setVerifiedPhone] = useState<string>('');
   return (
     <>
       <Head>
@@ -46,7 +54,16 @@ export function SignUpFeature() {
             />
           </div>
           <div className="relative min-h-screen flex-col items-center justify-center lg:max-w-2xl py-12 lg:px-8 mx-auto">
-            <SignUpForm />
+            {formStage === SignUpFormStage.PhoneVerification ? (
+              <SignUpPhoneVerification
+                setPhone={setVerifiedPhone}
+                setFullFormActive={() => {
+                  setFormStage(SignUpFormStage.FullForm);
+                }}
+              />
+            ) : (
+              <SignUpForm verifiedPhone={verifiedPhone} />
+            )}
           </div>
         </Container>
       </DashboardMainSlot>
@@ -54,7 +71,7 @@ export function SignUpFeature() {
   );
 }
 
-const SignUpForm = () => {
+const SignUpForm = ({ verifiedPhone }: { verifiedPhone: string }) => {
   const { signUp } = useAuth();
   const [error, setError] = useState<string | null>(null);
   const [agreementsValue, setAgreementsValue] = useState<boolean>(false);
@@ -83,7 +100,7 @@ const SignUpForm = () => {
         lastName: '',
         companyName: '',
         officeNumber: '',
-        phone: '',
+        phone: verifiedPhone,
         password: '',
         confirmPassword: '',
         agreements: '',
@@ -142,130 +159,177 @@ const SignUpForm = () => {
     >
       {({ isSubmitting, values, errors, touched }) => {
         return (
-          <Form>
-            <div className="rounded-xl border border-gray-200 bg-card text-card-foreground shadow-xl pt-[44px] pb-[50px] lg:px-[50px] px-5 relative z-[2]">
-              <h1 className="text-3xl font-semibold tracking-tight text-center">
-                Sign up free account
-              </h1>
-
-              <Paragraph className="text-center mt-3 mb-8">
-                Get unlimited freight quotes 24/7
-              </Paragraph>
-              <InputLarge name="email" type="email" label="Email*" data-1p-ignore></InputLarge>
-
+          <SignUpFormSlot>
+            <InputLarge name="email" type="email" label="Email*" data-1p-ignore></InputLarge>
+            <div className="relative">
               <InputPhone
                 name="phone"
                 label="Mobile number*"
                 placeholder="Enter your number"
                 isLargeInput={true}
                 data-1p-ignore
+                disabled={true}
               ></InputPhone>
-              <InputLarge
-                name="firstName"
-                type="text"
-                label="First name*"
-                inputClassName={'pr-6'}
-                data-1p-ignore
-              ></InputLarge>
-              <InputLarge
-                name="lastName"
-                type="text"
-                label="Last name*"
-                inputClassName={'pr-6'}
-                data-1p-ignore
-              ></InputLarge>
-
-              <div className="mb-5">
-                <div className="flex gap-3">
-                  <RadioBoxClassic
-                    name="companyType"
-                    title="Company"
-                    value={CompanyType.COMPANY}
-                    className="border-gray-900"
-                    onChange={() => {
-                      setValidationSchema(fullSignUpSchemaObject);
-                    }}
-                  />
-                  <RadioBoxClassic
-                    name="companyType"
-                    title="Individual"
-                    value={CompanyType.INDIVIDUAL}
-                    className="border-gray-900"
-                    onChange={() => {
-                      setValidationSchema(baseSignUpSchemaObject);
-                    }}
-                  />
-                </div>
-                {errors['companyType'] && touched['companyType'] && (
-                  <div className="mt-1 text-sm text-error-500 text-left">
-                    {errors['companyType']}
-                  </div>
-                )}
+              <div className="flex gap-2 items-center text-xs absolute right-3 top-1/2 -translate-y-1/2">
+                <span>Verified</span>
+                <CheckCircle className="w-3 h-3 text-green-500" />
               </div>
+            </div>
+            <InputLarge
+              name="firstName"
+              type="text"
+              label="First name*"
+              inputClassName={'pr-6'}
+              data-1p-ignore
+            ></InputLarge>
+            <InputLarge
+              name="lastName"
+              type="text"
+              label="Last name*"
+              inputClassName={'pr-6'}
+              data-1p-ignore
+            ></InputLarge>
 
-              {values.companyType === 'company' && (
-                <>
-                  <InputLarge
-                    name="companyName"
-                    type="text"
-                    label="Company name*"
-                    inputClassName={'pr-6'}
-                    data-1p-ignore
-                  ></InputLarge>
-
-                  <InputPhone
-                    name="officeNumber"
-                    label="Office number"
-                    placeholder="Enter your number"
-                    isLargeInput={true}
-                    data-1p-ignore
-                  ></InputPhone>
-                </>
-              )}
-
-              <InputLarge
-                name="password"
-                type="password"
-                label="Password*"
-                showPasswordEye
-              ></InputLarge>
-              <InputLarge
-                name="confirmPassword"
-                type="password"
-                label="Confirm password*"
-                showPasswordEye
-              ></InputLarge>
-
-              <div className="mb-6">
-                <FormCheckbox
-                  onChange={(event) => {
-                    setAgreementsValue(event);
+            <div className="mb-5">
+              <div className="flex gap-3">
+                <RadioBoxClassic
+                  name="companyType"
+                  title="Company"
+                  value={CompanyType.COMPANY}
+                  className="border-gray-900"
+                  onChange={() => {
+                    setValidationSchema(fullSignUpSchemaObject);
                   }}
-                  error={agreementsTouched && !agreementsValue ? 'Required' : undefined}
-                  name="agreements"
-                  id="agreements"
-                  variant={'secondary'}
-                  label={<SignUpAgreements />}
-                  checkedIconClass="text-freight-rate-primary-600 w-3 h-3"
+                />
+                <RadioBoxClassic
+                  name="companyType"
+                  title="Individual"
+                  value={CompanyType.INDIVIDUAL}
+                  className="border-gray-900"
+                  onChange={() => {
+                    setValidationSchema(baseSignUpSchemaObject);
+                  }}
                 />
               </div>
-              {error && <div className="mb-2 text-sm text-error-500 text-left">{error}</div>}
-              <Button
-                onClick={() => {
-                  checkAgreementValue();
-                }}
-                isLoading={isSubmitting}
-                disabled={isSubmitting}
-                className="w-full flex justify-center text-base"
-                type="submit"
-                variant={'tertiary'}
-              >
-                Get started
-              </Button>
+              {errors['companyType'] && touched['companyType'] && (
+                <div className="mt-1 text-sm text-error-500 text-left">{errors['companyType']}</div>
+              )}
             </div>
-          </Form>
+
+            {values.companyType === 'company' && (
+              <>
+                <InputLarge
+                  name="companyName"
+                  type="text"
+                  label="Company name*"
+                  inputClassName={'pr-6'}
+                  data-1p-ignore
+                ></InputLarge>
+
+                <InputPhone
+                  name="officeNumber"
+                  label="Office number"
+                  placeholder="Enter your number"
+                  isLargeInput={true}
+                  data-1p-ignore
+                ></InputPhone>
+              </>
+            )}
+
+            <InputLarge
+              name="password"
+              type="password"
+              label="Password*"
+              showPasswordEye
+            ></InputLarge>
+            <InputLarge
+              name="confirmPassword"
+              type="password"
+              label="Confirm password*"
+              showPasswordEye
+            ></InputLarge>
+
+            <div className="mb-6">
+              <FormCheckbox
+                onChange={(event) => {
+                  setAgreementsValue(event);
+                }}
+                error={agreementsTouched && !agreementsValue ? 'Required' : undefined}
+                name="agreements"
+                id="agreements"
+                variant={'secondary'}
+                label={<SignUpAgreements />}
+                checkedIconClass="text-freight-rate-primary-600 w-3 h-3"
+              />
+            </div>
+            {error && <div className="mb-2 text-sm text-error-500 text-left">{error}</div>}
+            <Button
+              onClick={() => {
+                checkAgreementValue();
+              }}
+              isLoading={isSubmitting}
+              disabled={isSubmitting}
+              className="w-full flex justify-center text-base"
+              type="submit"
+              variant={'tertiary'}
+            >
+              Get started
+            </Button>
+          </SignUpFormSlot>
         );
       }}
     </Formik>
+  );
+};
+
+const SignUpPhoneVerification = ({ setPhone, setFullFormActive }) => {
+  return (
+    <Formik
+      onSubmit={async (values, { setSubmitting }) => {
+        setSubmitting(true);
+        // setPhone(values.phone);
+        // setFullFormActive(true);
+        setSubmitting(false);
+      }}
+      initialValues={{
+        phone: '',
+      }}
+    >
+      {({ isSubmitting }) => {
+        return (
+          <SignUpFormSlot>
+            <InputPhone
+              name="officeNumber"
+              label="Office number"
+              placeholder="Enter your number"
+              isLargeInput={true}
+              data-1p-ignore
+            ></InputPhone>
+            <Button
+              isLoading={isSubmitting}
+              disabled={isSubmitting}
+              className="w-full flex justify-center text-base"
+              type="submit"
+              variant={'tertiary'}
+            >
+              Verify
+            </Button>
+          </SignUpFormSlot>
+        );
+      }}
+    </Formik>
+  );
+};
+
+const SignUpFormSlot = ({ children }) => {
+  return (
+    <Form>
+      <div className="rounded-xl border border-gray-200 bg-card text-card-foreground shadow-xl pt-[44px] pb-[50px] lg:px-[50px] px-5 relative z-[2]">
+        <h1 className="text-3xl font-semibold tracking-tight text-center">Sign up free account</h1>
+
+        <Paragraph className="text-center mt-3 mb-8">Get unlimited freight quotes 24/7</Paragraph>
+        {children}
+      </div>
+    </Form>
   );
 };
