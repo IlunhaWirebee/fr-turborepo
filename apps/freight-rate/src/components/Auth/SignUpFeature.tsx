@@ -2,7 +2,7 @@ import { Form, Formik } from 'formik';
 import * as Yup from 'yup';
 import { SignUpAgreements } from '@/components/Auth/SignUpAgreements';
 import { useAuth } from '@/auth';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import { Container } from '@/components/Shared/Container';
 import Head from 'next/head';
@@ -25,6 +25,11 @@ import { RadioBoxClassic } from '@/components/Shared/RadioBoxGroup';
 import { formatStringToFirstCapitalLetter } from '@/lib/helpers';
 import { buildQueryParams } from '@/lib/utils';
 import { CheckCircle } from 'lucide-react';
+import PinField from 'react-pin-field';
+import { StatusLabel } from '@/components/Shared/UserStatus';
+import { Refresh } from '@/components/Shared/Icons';
+import { useTimer } from '@/hooks/useTimer';
+import { phoneNumberValidation } from '@/lib/validations';
 
 enum SignUpFormStage {
   PhoneVerification = 'phoneVerification',
@@ -169,11 +174,12 @@ const SignUpForm = ({ verifiedPhone }: { verifiedPhone: string }) => {
                 isLargeInput={true}
                 data-1p-ignore
                 disabled={true}
-              ></InputPhone>
-              <div className="flex gap-2 items-center text-xs absolute right-3 top-1/2 -translate-y-1/2">
-                <span>Verified</span>
-                <CheckCircle className="w-3 h-3 text-green-500" />
-              </div>
+              >
+                <div className="flex gap-2 items-center text-sm font-medium absolute right-3 top-1/2 -translate-y-1/2 opacity-60">
+                  <span>Verified</span>
+                  <CheckCircle className="w-4 h-4 text-green-500" />
+                </div>
+              </InputPhone>
             </div>
             <InputLarge
               name="firstName"
@@ -282,43 +288,155 @@ const SignUpForm = ({ verifiedPhone }: { verifiedPhone: string }) => {
   );
 };
 
+enum PhoneVerificationStep {
+  InputPhone = 'inputPhone',
+  CodeSent = 'codeSent',
+}
 const SignUpPhoneVerification = ({ setPhone, setFullFormActive }) => {
+  const [step, setStep] = useState<PhoneVerificationStep>(PhoneVerificationStep.InputPhone);
+  const [timer, setTimer] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const [pinError, setPinError] = useState(null);
+  const [pinErrorString, setPinErrorString] = useState('');
+  const pinField = useRef(null);
+  const { sendPhoneNumberVerification, verifyPhoneSecretCode } = useAuth();
   return (
     <Formik
-      onSubmit={async (values, { setSubmitting }) => {
-        setSubmitting(true);
-        // setPhone(values.phone);
-        // setFullFormActive(true);
-        setSubmitting(false);
+      onSubmit={async (values, { setFieldError }) => {
+        setPhone(values.phone);
+        try {
+          await sendPhoneNumberVerification({ phone: values.phone });
+          setStep(PhoneVerificationStep.CodeSent);
+        } catch (error: any) {
+          if (error?.response?.data?.error) {
+            setFieldError('phone', error?.response?.data?.error);
+          }
+          console.error('Error sending phone number verification:', error);
+        }
       }}
       initialValues={{
         phone: '',
+        verificationCode: '',
       }}
+      validationSchema={Yup.object({
+        phone: Yup.string()
+          .required('Required')
+          .test('phone', 'Please enter valid phone number', phoneNumberValidation),
+      })}
     >
-      {({ isSubmitting }) => {
+      {({ isSubmitting, values }) => {
         return (
           <SignUpFormSlot>
-            <InputPhone
-              name="officeNumber"
-              label="Office number"
-              placeholder="Enter your number"
-              isLargeInput={true}
-              data-1p-ignore
-            ></InputPhone>
-            <Button
-              isLoading={isSubmitting}
-              disabled={isSubmitting}
-              className="w-full flex justify-center text-base"
-              type="submit"
-              variant={'tertiary'}
-            >
-              Verify
-            </Button>
+            {step === PhoneVerificationStep.InputPhone ? (
+              <>
+                <InputPhone
+                  name="phone"
+                  label="Phone number"
+                  placeholder="Enter your number"
+                  isLargeInput={true}
+                  data-1p-ignore
+                ></InputPhone>
+                <Button
+                  isLoading={isSubmitting}
+                  disabled={isSubmitting}
+                  className="w-full flex justify-center text-base"
+                  type="submit"
+                  variant={'tertiary'}
+                >
+                  Verify
+                </Button>
+              </>
+            ) : (
+              <>
+                <div className="mb-5 space-y-[8px]">
+                  <div className="flex gap-3 justify-center">
+                    <PinField
+                      disabled={loading}
+                      onComplete={async (secret) => {
+                        setLoading(true);
+                        setPinError(false);
+
+                        try {
+                          const response = await verifyPhoneSecretCode({
+                            phone: values.phone,
+                            code: secret,
+                          });
+
+                          if (response.success && !response.result.valid) {
+                            (pinField?.current as any).forEach((input) => (input.value = ''));
+                            setPinError(true);
+                          }
+                          if (response.success && response.result.valid) {
+                            setFullFormActive();
+                            setLoading(false);
+                            return;
+                          }
+                        } catch (error: any) {
+                          (pinField?.current as any).forEach((input) => (input.value = ''));
+                          setPinError(true);
+                          if (error?.response?.data?.error) {
+                            setPinErrorString(error?.response?.data?.error);
+                          }
+                        }
+
+                        setLoading(false);
+                      }}
+                      className="pin-input placeholder:text-gray-300"
+                      ref={pinField}
+                      length={4}
+                    />
+                  </div>
+                  {pinError ? (
+                    <div className="w-auto flex justify-center">
+                      <StatusLabel variant="error">
+                        {pinErrorString || 'Code incorrect. Try again'}
+                      </StatusLabel>
+                    </div>
+                  ) : null}
+                </div>
+
+                <div className="flex flex-col items-center justify-center gap-1">
+                  <div className="text-xs font-medium text-gray-600">
+                    If you didn't receive the verification code try the following
+                  </div>
+                  <div className="flex items-center">
+                    <Button
+                      className="shadow-none !bg-white -ml-4"
+                      variant="ghost"
+                      disabled={isSubmitting || timer}
+                      type="button"
+                      onClick={async () => {
+                        setTimer(true);
+                        await sendPhoneNumberVerification({
+                          phone: values.phone,
+                        });
+                      }}
+                    >
+                      <Refresh className="w-4" />
+                      Resend Code
+                    </Button>
+
+                    {timer ? (
+                      <Timer
+                        onTimeout={() => {
+                          setTimer(false);
+                        }}
+                      />
+                    ) : null}
+                  </div>{' '}
+                </div>
+              </>
+            )}
           </SignUpFormSlot>
         );
       }}
     </Formik>
   );
+};
+const Timer = ({ onTimeout }: { onTimeout: () => void }) => {
+  const time = useTimer({ delay: 60, onTimeout });
+
+  return <div className="text-sm text-gray-900 font-semibold">{time}</div>;
 };
 
 const SignUpFormSlot = ({ children }) => {

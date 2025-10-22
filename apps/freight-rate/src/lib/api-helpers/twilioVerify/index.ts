@@ -1,8 +1,8 @@
 import twilio from 'twilio';
 
-const TWILIO_ACCOUNT_SID = process.env.TWILIO_ACCOUNT_SID;
-const TWILIO_AUTH_TOKEN = process.env.TWILIO_AUTH_TOKEN;
-const VERIFY_SERVICE_SID = process.env.TWILIO_VERIFY_SERVICE_SID;
+const TWILIO_ACCOUNT_SID = process.env.NEXT_PRIVATE_TWILIO_ACCOUNT_SID;
+const TWILIO_AUTH_TOKEN = process.env.NEXT_PRIVATE_TWILIO_AUTH_TOKEN;
+const VERIFY_SERVICE_SID = process.env.NEXT_PRIVATE_TWILIO_SERVICE_SID;
 
 if (!TWILIO_ACCOUNT_SID || !TWILIO_AUTH_TOKEN || !VERIFY_SERVICE_SID) {
   throw new Error('Twilio credentials are not set in environment variables');

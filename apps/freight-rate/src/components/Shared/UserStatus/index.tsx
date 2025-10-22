@@ -8,6 +8,7 @@ const StatusVariant = cva(
       variant: {
         pending: 'border-freight-rate-primary-600 text-freight-rate-primary-700',
         active: 'border-success-500 text-success-700',
+        error: 'border-error-500 text-error-700 bg-error-50',
       },
     },
     defaultVariants: {

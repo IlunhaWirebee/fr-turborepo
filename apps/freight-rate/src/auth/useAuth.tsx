@@ -354,6 +354,17 @@ export const useAuth = () => {
       console.error('createZohoRecordsFromLogin error', error);
     }
   };
+  const verifyPhoneSecretCode = async ({ phone, code }: { phone: string; code: string }) => {
+    return await ApiService.post('/api/phoneNumberVerification/verifyPhoneCode', {
+      phone,
+      code,
+    });
+  };
+  const sendPhoneNumberVerification = async ({ phone }: { phone: string }) => {
+    return await ApiService.post('/api/phoneNumberVerification/sendPhoneNumberVerification', {
+      phone,
+    });
+  };
 
   return {
     signUp,
@@ -368,5 +379,7 @@ export const useAuth = () => {
     getZohoSalesIqId,
     createZohoRecordsFromLogin,
     resendEmailVerification,
+    verifyPhoneSecretCode,
+    sendPhoneNumberVerification,
   };
 };

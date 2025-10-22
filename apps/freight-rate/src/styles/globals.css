@@ -378,3 +378,6 @@ input[type='number'] {
     min-height: fit-content;
   }
 }
+.pin-input {
+  @apply border-input rounded-[8px] border input-shadow h-[49px] w-[49px] text-3xl font-semibold text-center focus:border-2 focus:ring-offset-1 focus:border-gray-400 outline-none disabled:border-2 disabled:border-gray-400 disabled:opacity-20;
+}

@@ -17,7 +17,9 @@ export default async (request: NextApiRequest, response: NextApiResponse<any>) =
     const result = await createVerificationCheck(phone, code);
     return response.status(200).json({ success: true, result });
   } catch (error: any) {
-    logger.error(`<sendPhoneNumberVerification> phone: ${phone}, error`, error);
-    return response.status(500).json({ error: 'An error occurred', success: false });
+    logger.error(`<sendPhoneNumberVerification> phone: ${phone}, error`, error?.message);
+    return response
+      .status(500)
+      .json({ error: error?.message || 'An error occurred', success: false });
   }
 };

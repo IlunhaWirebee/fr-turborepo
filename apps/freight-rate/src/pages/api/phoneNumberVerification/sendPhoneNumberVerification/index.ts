@@ -1,5 +1,5 @@
 import { createVerification } from '@/lib/api-helpers/twilioVerify';
-import { logger } from '@/lib/services/logsApiProvider';
+import { logger } from '@sentry/nextjs';
 import { NextApiRequest, NextApiResponse } from 'next';
 
 export default async (request: NextApiRequest, response: NextApiResponse<any>) => {
@@ -16,6 +16,8 @@ export default async (request: NextApiRequest, response: NextApiResponse<any>) =
     return response.status(200).json({ success: true, result });
   } catch (error: any) {
     logger.error(`<sendPhoneNumberVerification> phone: ${phone}, error`, error);
-    return response.status(500).json({ error: 'An error occurred', success: false });
+    return response
+      .status(500)
+      .json({ error: error?.message || 'An error occurred', success: false });
   }
 };
