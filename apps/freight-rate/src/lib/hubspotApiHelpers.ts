@@ -11,6 +11,7 @@ import {
   HubspotUpdateDealDataType,
   HubspotWebhookDataType,
   IHSSubmissionsForm,
+  InitHubspotCompanyBody,
 } from '@/@types/hubspot';
 import { TaiShipmentResponse } from '@/@types/TAI';
 import { FIRST_PICKUP, LAST_DROP } from '@/constants/dashboard';
@@ -76,6 +77,7 @@ export async function createHubspotContact({
         [HubspotPropertiesEnum.LAST_NAME]: contact.lastName,
         [HubspotPropertiesEnum.EMAIL]: contact.email,
         [HubspotPropertiesEnum.PHONE]: contact.phone,
+        [HubspotPropertiesEnum.BUSINESS]: company.business || '',
       },
       hubspotClient,
     });
@@ -195,11 +197,11 @@ export async function createHubspotCompanyForContact({
   contactId,
   companyName,
   phone,
-}: {
-  contactId: string;
-  companyName: string;
-  phone: string;
-}): Promise<{ hubspotCompanyId: string; associatedCompanyName?: string | null }> {
+  business,
+}: InitHubspotCompanyBody): Promise<{
+  hubspotCompanyId: string;
+  associatedCompanyName?: string | null;
+}> {
   const hubspotClient = getHubspotClient();
 
   logger.info(`Retrieving hubspot company associated for contact id: ${contactId} ...`);
@@ -223,7 +225,13 @@ export async function createHubspotCompanyForContact({
 
     return { hubspotCompanyId: associatedCompanyId, associatedCompanyName };
   }
-  const companyId = await createHubspotCompanyAction(companyName, contactId, phone, hubspotClient);
+  const companyId = await createHubspotCompanyAction(
+    companyName,
+    contactId,
+    phone,
+    business,
+    hubspotClient,
+  );
 
   logger.info(
     `Created hubspot company for ${JSON.stringify({
@@ -238,6 +246,7 @@ async function createHubspotCompanyAction(
   name: string,
   contactId: string,
   phone: string,
+  business: string,
   hubspotClient: HubspotClient,
 ): Promise<string> {
   const associations: any[] = [];
@@ -259,7 +268,7 @@ async function createHubspotCompanyAction(
 
   try {
     const response = await hubspotClient.crm.companies.basicApi.create({
-      properties: { name, phone },
+      properties: { name, phone, business },
       associations,
     });
 
@@ -528,6 +537,7 @@ export async function getHubspotContactCompanyInfo(
     'email',
     'firstname',
     'lastname',
+    'account_type',
   ]);
 
   const companyId = resultContact.properties['associatedcompanyid'] || null;
@@ -542,6 +552,7 @@ export async function getHubspotContactCompanyInfo(
       lastName: resultContact.properties['lastname'] || '',
       phone: resultContact.properties['phone'] || '',
       email: resultContact.properties['email'] || '',
+      business: resultCompany?.properties['business'] || '',
     },
 
     company: {
@@ -552,6 +563,7 @@ export async function getHubspotContactCompanyInfo(
       phone:
         (resultCompany ? resultCompany.properties['phone'] : resultContact.properties['phone']) ||
         '',
+      business: resultCompany?.properties['business'] || '',
     },
   };
 }

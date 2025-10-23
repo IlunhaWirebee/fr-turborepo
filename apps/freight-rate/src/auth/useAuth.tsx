@@ -41,7 +41,7 @@ export const useAuth = () => {
     phone: string;
     password: string;
     affiliateId?: string | null;
-    isIndividualUser: boolean;
+    isIndividualUser: string;
   }): Promise<any> => {
     try {
       const promisesToValidate = officeNumber
@@ -65,6 +65,7 @@ export const useAuth = () => {
           firstName: formatStringToFirstCapitalLetter(firstName),
           lastName: formatStringToFirstCapitalLetter(lastName),
           officeNumber,
+          business: isIndividualUser === 'true' ? 'No' : 'Yes',
         });
 
       if (error) {
