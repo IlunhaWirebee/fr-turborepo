@@ -26,9 +26,9 @@ import { formatStringToFirstCapitalLetter } from '@/lib/helpers';
 import { buildQueryParams } from '@/lib/utils';
 import { CheckCircle } from 'lucide-react';
 import PinField from 'react-pin-field';
-import { StatusLabel } from '@/components/Shared/UserStatus';
 import { Refresh } from '@/components/Shared/Icons';
 import { useTimer } from '@/hooks/useTimer';
+import { PhoneNumber } from '@/components/Shared/PhoneNumber';
 import { phoneNumberValidation } from '@/lib/validations';
 
 enum SignUpFormStage {
@@ -165,7 +165,6 @@ const SignUpForm = ({ verifiedPhone }: { verifiedPhone: string }) => {
       {({ isSubmitting, values, errors, touched }) => {
         return (
           <SignUpFormSlot>
-            <InputLarge name="email" type="email" label="Email*" data-1p-ignore></InputLarge>
             <div className="relative">
               <InputPhone
                 name="phone"
@@ -181,6 +180,8 @@ const SignUpForm = ({ verifiedPhone }: { verifiedPhone: string }) => {
                 </div>
               </InputPhone>
             </div>
+            <InputLarge name="email" type="email" label="Email*" data-1p-ignore></InputLarge>
+
             <InputLarge
               name="firstName"
               type="text"
@@ -291,14 +292,18 @@ const SignUpForm = ({ verifiedPhone }: { verifiedPhone: string }) => {
 enum PhoneVerificationStep {
   InputPhone = 'inputPhone',
   CodeSent = 'codeSent',
+  MaxVerifyAttemptsReached = 'maxVerifyAttemptsReached',
 }
+const MAX_RESEND_ATTEMPTS = 1;
+const MAX_ATTEMPTS_REACHED_API_MESSAGE = 'Max check attempts reached';
+
 const SignUpPhoneVerification = ({ setPhone, setFullFormActive }) => {
   const [step, setStep] = useState<PhoneVerificationStep>(PhoneVerificationStep.InputPhone);
   const [timer, setTimer] = useState(true);
   const [loading, setLoading] = useState(false);
   const [pinError, setPinError] = useState(null);
-  const [pinErrorString, setPinErrorString] = useState('');
   const pinField = useRef(null);
+  const [resendAttempts, setResendAttempts] = useState(0);
   const { sendPhoneNumberVerification, verifyPhoneSecretCode } = useAuth();
   return (
     <Formik
@@ -324,7 +329,7 @@ const SignUpPhoneVerification = ({ setPhone, setFullFormActive }) => {
           .test('phone', 'Please enter valid phone number', phoneNumberValidation),
       })}
     >
-      {({ isSubmitting, values }) => {
+      {({ isSubmitting, values, setFieldValue }) => {
         return (
           <SignUpFormSlot>
             {step === PhoneVerificationStep.InputPhone ? (
@@ -339,16 +344,26 @@ const SignUpPhoneVerification = ({ setPhone, setFullFormActive }) => {
                 <Button
                   isLoading={isSubmitting}
                   disabled={isSubmitting}
-                  className="w-full flex justify-center text-base"
+                  className="w-full flex justify-center text-base h-11"
                   type="submit"
                   variant={'tertiary'}
                 >
                   Verify
                 </Button>
               </>
-            ) : (
+            ) : null}
+            {step === PhoneVerificationStep.CodeSent ? (
               <>
                 <div className="mb-5 space-y-[8px]">
+                  <div className="flex justify-center mb-4">
+                    <div className="flex flex-col items-start justify-center w-[230px] text-sm">
+                      <span className="text-gray-400">Phone number</span>
+                      <div className="text-gray-700 font-semibold">
+                        <PhoneNumber phoneNumber={values.phone} />
+                      </div>
+                    </div>
+                  </div>
+
                   <div className="flex gap-3 justify-center">
                     <PinField
                       disabled={loading}
@@ -374,8 +389,9 @@ const SignUpPhoneVerification = ({ setPhone, setFullFormActive }) => {
                         } catch (error: any) {
                           (pinField?.current as any).forEach((input) => (input.value = ''));
                           setPinError(true);
-                          if (error?.response?.data?.error) {
-                            setPinErrorString(error?.response?.data?.error);
+
+                          if (error?.response?.data?.error === MAX_ATTEMPTS_REACHED_API_MESSAGE) {
+                            setStep(PhoneVerificationStep.MaxVerifyAttemptsReached);
                           }
                         }
 
@@ -387,10 +403,8 @@ const SignUpPhoneVerification = ({ setPhone, setFullFormActive }) => {
                     />
                   </div>
                   {pinError ? (
-                    <div className="w-auto flex justify-center">
-                      <StatusLabel variant="error">
-                        {pinErrorString || 'Code incorrect. Try again'}
-                      </StatusLabel>
+                    <div className="w-auto flex justify-center text-error-500 text-sm mt-2">
+                      {'Code incorrect. Try again'}
                     </div>
                   ) : null}
                 </div>
@@ -403,9 +417,10 @@ const SignUpPhoneVerification = ({ setPhone, setFullFormActive }) => {
                     <Button
                       className="shadow-none !bg-white -ml-4"
                       variant="ghost"
-                      disabled={isSubmitting || timer}
+                      disabled={isSubmitting || timer || resendAttempts >= MAX_RESEND_ATTEMPTS}
                       type="button"
                       onClick={async () => {
+                        setResendAttempts((prev) => prev + 1);
                         setTimer(true);
                         await sendPhoneNumberVerification({
                           phone: values.phone,
@@ -415,6 +430,11 @@ const SignUpPhoneVerification = ({ setPhone, setFullFormActive }) => {
                       <Refresh className="w-4" />
                       Resend Code
                     </Button>
+                    {resendAttempts >= MAX_RESEND_ATTEMPTS ? (
+                      <span className="text-xs font-medium text-gray-600 relative -left-2">
+                        (Limit reached)
+                      </span>
+                    ) : null}
 
                     {timer ? (
                       <Timer
@@ -426,7 +446,37 @@ const SignUpPhoneVerification = ({ setPhone, setFullFormActive }) => {
                   </div>{' '}
                 </div>
               </>
-            )}
+            ) : null}
+            {step === PhoneVerificationStep.MaxVerifyAttemptsReached ? (
+              <>
+                <div className="text-center text-error-500">
+                  You've reached the maximum number of verification attempts. Your phone number is
+                  temporarily blocked—please try again later.
+                </div>
+                <div className="flex gap-2 w-full mt-4">
+                  <Button
+                    className="w-full flex justify-center text-base h-11 "
+                    type="button"
+                    onClick={() => {
+                      setResendAttempts(0);
+                      setTimer(false);
+                      setFieldValue('phone', '+1');
+                      setStep(PhoneVerificationStep.InputPhone);
+                    }}
+                  >
+                    Change number
+                  </Button>
+                  <Button
+                    className="w-full flex justify-center text-base h-11"
+                    type="button"
+                    variant={'tertiary'}
+                    href={'/'}
+                  >
+                    Close
+                  </Button>
+                </div>
+              </>
+            ) : null}
           </SignUpFormSlot>
         );
       }}
