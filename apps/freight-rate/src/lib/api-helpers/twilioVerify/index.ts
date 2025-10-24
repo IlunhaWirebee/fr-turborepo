@@ -30,13 +30,3 @@ export async function createVerificationCheck(to: string, code: string) {
     code,
   });
 }
-
-// curl -X POST "https://verify.twilio.com/v2/Services/$VERIFY_SERVICE_SID/Verifications" \
-// --data-urlencode "To=$YOUR_PHONE_NUMBER" \
-// --data-urlencode "Channel=sms" \
-// -u $TWILIO_ACCOUNT_SID:$TWILIO_AUTH_TOKEN
-
-// curl -X POST "https://verify.twilio.com/v2/Services/$VERIFY_SERVICE_SID/VerificationCheck" \
-// --data-urlencode "To=$YOUR_PHONE_NUMBER" \
-// --data-urlencode "Code=1234567" \
-// -u $TWILIO_ACCOUNT_SID:$TWILIO_AUTH_TOKEN

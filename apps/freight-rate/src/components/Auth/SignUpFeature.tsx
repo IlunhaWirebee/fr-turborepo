@@ -67,7 +67,11 @@ export function SignUpFeature() {
                 }}
               />
             ) : (
-              <SignUpForm verifiedPhone={verifiedPhone} />
+              <SignUpForm
+                verifiedPhone={verifiedPhone}
+                setFormStage={setFormStage}
+                setVerifiedPhone={setVerifiedPhone}
+              />
             )}
           </div>
         </Container>
@@ -76,7 +80,15 @@ export function SignUpFeature() {
   );
 }
 
-const SignUpForm = ({ verifiedPhone }: { verifiedPhone: string }) => {
+const SignUpForm = ({
+  verifiedPhone,
+  setFormStage,
+  setVerifiedPhone,
+}: {
+  verifiedPhone: string;
+  setFormStage: (stage: SignUpFormStage) => void;
+  setVerifiedPhone: (phone: string) => void;
+}) => {
   const { signUp } = useAuth();
   const [error, setError] = useState<string | null>(null);
   const [agreementsValue, setAgreementsValue] = useState<boolean>(false);
@@ -173,12 +185,26 @@ const SignUpForm = ({ verifiedPhone }: { verifiedPhone: string }) => {
                 isLargeInput={true}
                 data-1p-ignore
                 disabled={true}
+                className="mb-1.5"
               >
                 <div className="flex gap-2 items-center text-sm font-medium absolute right-3 top-1/2 -translate-y-1/2 opacity-60">
                   <span>Verified</span>
                   <CheckCircle className="w-4 h-4 text-green-500" />
                 </div>
               </InputPhone>
+              <div className="w-full flex justify-end">
+                <Button
+                  className="text-xs text-gray-500 font-medium hover:underline hover:text-gray-600 cursor-pointer h-auto p-0.5"
+                  variant="link"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    setFormStage(SignUpFormStage.PhoneVerification);
+                    setVerifiedPhone('');
+                  }}
+                >
+                  Change number
+                </Button>
+              </div>
             </div>
             <InputLarge name="email" type="email" label="Email*" data-1p-ignore></InputLarge>
 
@@ -329,7 +355,7 @@ const SignUpPhoneVerification = ({ setPhone, setFullFormActive }) => {
           .test('phone', 'Please enter valid phone number', phoneNumberValidation),
       })}
     >
-      {({ isSubmitting, values, setFieldValue }) => {
+      {({ isSubmitting, values, setFieldValue, setFieldError, setFieldTouched }) => {
         return (
           <SignUpFormSlot>
             {step === PhoneVerificationStep.InputPhone ? (
@@ -348,7 +374,7 @@ const SignUpPhoneVerification = ({ setPhone, setFullFormActive }) => {
                   type="submit"
                   variant={'tertiary'}
                 >
-                  Verify
+                  Verify with SMS code
                 </Button>
               </>
             ) : null}
@@ -363,7 +389,9 @@ const SignUpPhoneVerification = ({ setPhone, setFullFormActive }) => {
                       </div>
                     </div>
                   </div>
-
+                  <div className="flex justify-center mb-4">
+                    <div className="w-[230px] text-sm text-gray-500">Please enter the SMS code</div>
+                  </div>
                   <div className="flex gap-3 justify-center">
                     <PinField
                       disabled={loading}
@@ -410,7 +438,7 @@ const SignUpPhoneVerification = ({ setPhone, setFullFormActive }) => {
                 </div>
 
                 <div className="flex flex-col items-center justify-center gap-1">
-                  <div className="text-xs font-medium text-gray-600">
+                  <div className="text-xs font-medium text-gray-600 text-center">
                     If you didn't receive the verification code try the following
                   </div>
                   <div className="flex items-center">
@@ -453,14 +481,17 @@ const SignUpPhoneVerification = ({ setPhone, setFullFormActive }) => {
                   You've reached the maximum number of verification attempts. Your phone number is
                   temporarily blocked—please try again later.
                 </div>
-                <div className="flex gap-2 w-full mt-4">
+                <div className="flex gap-2 w-full mt-8">
                   <Button
-                    className="w-full flex justify-center text-base h-11 "
+                    className="w-full flex justify-center text-base h-11 border-gray-300 border"
                     type="button"
-                    onClick={() => {
+                    variant="secondary"
+                    onClick={async () => {
                       setResendAttempts(0);
                       setTimer(false);
-                      setFieldValue('phone', '+1');
+                      await setFieldValue('phone', '+1');
+                      await setFieldTouched('phone', false);
+                      setPinError(false);
                       setStep(PhoneVerificationStep.InputPhone);
                     }}
                   >
