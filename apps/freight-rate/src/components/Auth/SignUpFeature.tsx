@@ -29,7 +29,6 @@ import PinField from 'react-pin-field';
 import { Refresh } from '@/components/Shared/Icons';
 import { useTimer } from '@/hooks/useTimer';
 import { PhoneNumber } from '@/components/Shared/PhoneNumber';
-import { phoneNumberValidation } from '@/lib/validations';
 
 enum SignUpFormStage {
   PhoneVerification = 'phoneVerification',
@@ -350,9 +349,8 @@ const SignUpPhoneVerification = ({ setPhone, setFullFormActive }) => {
         verificationCode: '',
       }}
       validationSchema={Yup.object({
-        phone: Yup.string()
-          .required('Required')
-          .test('phone', 'Please enter valid phone number', phoneNumberValidation),
+        phone: Yup.string().required('Required'),
+        // .test('phone', 'Please enter valid phone number', phoneNumberValidation),
       })}
     >
       {({ isSubmitting, values, setFieldValue, setFieldError, setFieldTouched }) => {
