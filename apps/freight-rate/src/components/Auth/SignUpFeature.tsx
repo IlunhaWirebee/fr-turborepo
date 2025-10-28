@@ -26,10 +26,16 @@ import { formatStringToFirstCapitalLetter } from '@/lib/helpers';
 import { buildQueryParams } from '@/lib/utils';
 import { CheckCircle } from 'lucide-react';
 import PinField from 'react-pin-field';
-import { Refresh } from '@/components/Shared/Icons';
+import { PencilLine, Refresh } from '@/components/Shared/Icons';
 import { useTimer } from '@/hooks/useTimer';
 import { PhoneNumber } from '@/components/Shared/PhoneNumber';
 import { phoneNumberValidation } from '@/lib/validations';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/Shared/Tooltip';
 
 enum SignUpFormStage {
   PhoneVerification = 'phoneVerification',
@@ -383,8 +389,30 @@ const SignUpPhoneVerification = ({ setPhone, setFullFormActive }) => {
                   <div className="flex justify-center mb-4">
                     <div className="flex flex-col items-start justify-center w-[230px] text-sm">
                       <span className="text-gray-400">Phone number</span>
-                      <div className="text-gray-700 font-semibold">
-                        <PhoneNumber phoneNumber={values.phone} />
+                      <div className="flex gap-1 items-center">
+                        <div className="text-gray-700 font-semibold">
+                          <PhoneNumber phoneNumber={values.phone} />
+                        </div>
+                        <TooltipProvider>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                className="text-xs text-gray-900 hover:bg-gray-100 cursor-pointer h-auto p-[3px] rounded-sm relative -bottom-px"
+                                variant="link"
+                                onClick={async (e) => {
+                                  e.preventDefault();
+                                  setStep(PhoneVerificationStep.InputPhone);
+                                  await setFieldValue('phone', '+1');
+                                  await setFieldTouched('phone', false);
+                                  setPinError(false);
+                                }}
+                              >
+                                <PencilLine className="w-[13px] h-[13px] inline-block " />
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>Change number</TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
                       </div>
                     </div>
                   </div>
