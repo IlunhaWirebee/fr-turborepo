@@ -393,6 +393,8 @@ const SignUpPhoneVerification = ({ setPhone, setFullFormActive }) => {
                   <div className="flex gap-3 justify-center">
                     <PinField
                       disabled={loading}
+                      autoComplete="one-time-code"
+                      inputMode="numeric"
                       onComplete={async (secret) => {
                         setLoading(true);
                         setPinError(false);
