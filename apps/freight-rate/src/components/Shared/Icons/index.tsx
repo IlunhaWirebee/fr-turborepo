@@ -83,3 +83,5 @@ export * from './Mail';
 export * from './CheckCircle';
 export * from './MapPinX';
 export * from './DotsVertical';
+export * from './Refresh';
+export * from './PencilLine';

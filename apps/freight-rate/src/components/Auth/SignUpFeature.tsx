@@ -2,7 +2,7 @@ import { Form, Formik } from 'formik';
 import * as Yup from 'yup';
 import { SignUpAgreements } from '@/components/Auth/SignUpAgreements';
 import { useAuth } from '@/auth';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import { Container } from '@/components/Shared/Container';
 import Head from 'next/head';
@@ -24,8 +24,27 @@ import {
 import { RadioBoxClassic } from '@/components/Shared/RadioBoxGroup';
 import { formatStringToFirstCapitalLetter } from '@/lib/helpers';
 import { buildQueryParams } from '@/lib/utils';
+import { CheckCircle } from 'lucide-react';
+import PinField from 'react-pin-field';
+import { PencilLine, Refresh } from '@/components/Shared/Icons';
+import { useTimer } from '@/hooks/useTimer';
+import { PhoneNumber } from '@/components/Shared/PhoneNumber';
+import { phoneNumberValidation } from '@/lib/validations';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/Shared/Tooltip';
+
+enum SignUpFormStage {
+  PhoneVerification = 'phoneVerification',
+  FullForm = 'fullForm',
+}
 
 export function SignUpFeature() {
+  const [formStage, setFormStage] = useState<SignUpFormStage>(SignUpFormStage.PhoneVerification);
+  const [verifiedPhone, setVerifiedPhone] = useState<string>('');
   return (
     <>
       <Head>
@@ -46,7 +65,20 @@ export function SignUpFeature() {
             />
           </div>
           <div className="relative min-h-screen flex-col items-center justify-center lg:max-w-2xl py-12 lg:px-8 mx-auto">
-            <SignUpForm />
+            {formStage === SignUpFormStage.PhoneVerification ? (
+              <SignUpPhoneVerification
+                setPhone={setVerifiedPhone}
+                setFullFormActive={() => {
+                  setFormStage(SignUpFormStage.FullForm);
+                }}
+              />
+            ) : (
+              <SignUpForm
+                verifiedPhone={verifiedPhone}
+                setFormStage={setFormStage}
+                setVerifiedPhone={setVerifiedPhone}
+              />
+            )}
           </div>
         </Container>
       </DashboardMainSlot>
@@ -54,7 +86,15 @@ export function SignUpFeature() {
   );
 }
 
-const SignUpForm = () => {
+const SignUpForm = ({
+  verifiedPhone,
+  setFormStage,
+  setVerifiedPhone,
+}: {
+  verifiedPhone: string;
+  setFormStage: (stage: SignUpFormStage) => void;
+  setVerifiedPhone: (phone: string) => void;
+}) => {
   const { signUp } = useAuth();
   const [error, setError] = useState<string | null>(null);
   const [agreementsValue, setAgreementsValue] = useState<boolean>(false);
@@ -83,7 +123,7 @@ const SignUpForm = () => {
         lastName: '',
         companyName: '',
         officeNumber: '',
-        phone: '',
+        phone: verifiedPhone,
         password: '',
         confirmPassword: '',
         agreements: '',
@@ -142,130 +182,382 @@ const SignUpForm = () => {
     >
       {({ isSubmitting, values, errors, touched }) => {
         return (
-          <Form>
-            <div className="rounded-xl border border-gray-200 bg-card text-card-foreground shadow-xl pt-[44px] pb-[50px] lg:px-[50px] px-5 relative z-[2]">
-              <h1 className="text-3xl font-semibold tracking-tight text-center">
-                Sign up free account
-              </h1>
-
-              <Paragraph className="text-center mt-3 mb-8">
-                Get unlimited freight quotes 24/7
-              </Paragraph>
-              <InputLarge name="email" type="email" label="Email*" data-1p-ignore></InputLarge>
-
+          <SignUpFormSlot>
+            <div className="relative">
               <InputPhone
                 name="phone"
                 label="Mobile number*"
                 placeholder="Enter your number"
                 isLargeInput={true}
                 data-1p-ignore
-              ></InputPhone>
-              <InputLarge
-                name="firstName"
-                type="text"
-                label="First name*"
-                inputClassName={'pr-6'}
-                data-1p-ignore
-              ></InputLarge>
-              <InputLarge
-                name="lastName"
-                type="text"
-                label="Last name*"
-                inputClassName={'pr-6'}
-                data-1p-ignore
-              ></InputLarge>
-
-              <div className="mb-5">
-                <div className="flex gap-3">
-                  <RadioBoxClassic
-                    name="companyType"
-                    title="Company"
-                    value={CompanyType.COMPANY}
-                    className="border-gray-900"
-                    onChange={() => {
-                      setValidationSchema(fullSignUpSchemaObject);
-                    }}
-                  />
-                  <RadioBoxClassic
-                    name="companyType"
-                    title="Individual"
-                    value={CompanyType.INDIVIDUAL}
-                    className="border-gray-900"
-                    onChange={() => {
-                      setValidationSchema(baseSignUpSchemaObject);
-                    }}
-                  />
+                disabled={true}
+                className="mb-1.5"
+              >
+                <div className="flex gap-2 items-center text-sm font-medium absolute right-3 top-1/2 -translate-y-1/2 opacity-60">
+                  <span>Verified</span>
+                  <CheckCircle className="w-4 h-4 text-green-500" />
                 </div>
-                {errors['companyType'] && touched['companyType'] && (
-                  <div className="mt-1 text-sm text-error-500 text-left">
-                    {errors['companyType']}
-                  </div>
-                )}
-              </div>
-
-              {values.companyType === 'company' && (
-                <>
-                  <InputLarge
-                    name="companyName"
-                    type="text"
-                    label="Company name*"
-                    inputClassName={'pr-6'}
-                    data-1p-ignore
-                  ></InputLarge>
-
-                  <InputPhone
-                    name="officeNumber"
-                    label="Office number"
-                    placeholder="Enter your number"
-                    isLargeInput={true}
-                    data-1p-ignore
-                  ></InputPhone>
-                </>
-              )}
-
-              <InputLarge
-                name="password"
-                type="password"
-                label="Password*"
-                showPasswordEye
-              ></InputLarge>
-              <InputLarge
-                name="confirmPassword"
-                type="password"
-                label="Confirm password*"
-                showPasswordEye
-              ></InputLarge>
-
-              <div className="mb-6">
-                <FormCheckbox
-                  onChange={(event) => {
-                    setAgreementsValue(event);
+              </InputPhone>
+              <div className="w-full flex justify-end">
+                <Button
+                  className="text-xs text-gray-500 font-medium hover:underline hover:text-gray-600 cursor-pointer h-auto p-0.5"
+                  variant="link"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    setFormStage(SignUpFormStage.PhoneVerification);
+                    setVerifiedPhone('');
                   }}
-                  error={agreementsTouched && !agreementsValue ? 'Required' : undefined}
-                  name="agreements"
-                  id="agreements"
-                  variant={'secondary'}
-                  label={<SignUpAgreements />}
-                  checkedIconClass="text-freight-rate-primary-600 w-3 h-3"
+                >
+                  Change number
+                </Button>
+              </div>
+            </div>
+            <InputLarge name="email" type="email" label="Email*" data-1p-ignore></InputLarge>
+            <InputLarge
+              name="firstName"
+              type="text"
+              label="First name*"
+              inputClassName={'pr-6'}
+              data-1p-ignore
+            ></InputLarge>
+            <InputLarge
+              name="lastName"
+              type="text"
+              label="Last name*"
+              inputClassName={'pr-6'}
+              data-1p-ignore
+            ></InputLarge>
+
+            <div className="mb-5">
+              <div className="flex gap-3">
+                <RadioBoxClassic
+                  name="companyType"
+                  title="Company"
+                  value={CompanyType.COMPANY}
+                  className="border-gray-900"
+                  onChange={() => {
+                    setValidationSchema(fullSignUpSchemaObject);
+                  }}
+                />
+                <RadioBoxClassic
+                  name="companyType"
+                  title="Individual"
+                  value={CompanyType.INDIVIDUAL}
+                  className="border-gray-900"
+                  onChange={() => {
+                    setValidationSchema(baseSignUpSchemaObject);
+                  }}
                 />
               </div>
-              {error && <div className="mb-2 text-sm text-error-500 text-left">{error}</div>}
-              <Button
-                onClick={() => {
-                  checkAgreementValue();
-                }}
-                isLoading={isSubmitting}
-                disabled={isSubmitting}
-                className="w-full flex justify-center text-base"
-                type="submit"
-                variant={'tertiary'}
-              >
-                Get started
-              </Button>
+              {errors['companyType'] && touched['companyType'] && (
+                <div className="mt-1 text-sm text-error-500 text-left">{errors['companyType']}</div>
+              )}
             </div>
-          </Form>
+
+            {values.companyType === 'company' && (
+              <>
+                <InputLarge
+                  name="companyName"
+                  type="text"
+                  label="Company name*"
+                  inputClassName={'pr-6'}
+                  data-1p-ignore
+                ></InputLarge>
+
+                <InputPhone
+                  name="officeNumber"
+                  label="Office number"
+                  placeholder="Enter your number"
+                  isLargeInput={true}
+                  data-1p-ignore
+                ></InputPhone>
+              </>
+            )}
+
+            <InputLarge
+              name="password"
+              type="password"
+              label="Password*"
+              showPasswordEye
+            ></InputLarge>
+            <InputLarge
+              name="confirmPassword"
+              type="password"
+              label="Confirm password*"
+              showPasswordEye
+            ></InputLarge>
+
+            <div className="mb-6">
+              <FormCheckbox
+                onChange={(event) => {
+                  setAgreementsValue(event);
+                }}
+                error={agreementsTouched && !agreementsValue ? 'Required' : undefined}
+                name="agreements"
+                id="agreements"
+                variant={'secondary'}
+                label={<SignUpAgreements />}
+                checkedIconClass="text-freight-rate-primary-600 w-3 h-3"
+              />
+            </div>
+            {error && <div className="mb-2 text-sm text-error-500 text-left">{error}</div>}
+            <Button
+              onClick={() => {
+                checkAgreementValue();
+              }}
+              isLoading={isSubmitting}
+              disabled={isSubmitting}
+              className="w-full flex justify-center text-base"
+              type="submit"
+              variant={'tertiary'}
+            >
+              Get started
+            </Button>
+          </SignUpFormSlot>
         );
       }}
     </Formik>
+  );
+};
+
+enum PhoneVerificationStep {
+  InputPhone = 'inputPhone',
+  CodeSent = 'codeSent',
+  MaxVerifyAttemptsReached = 'maxVerifyAttemptsReached',
+}
+const MAX_RESEND_ATTEMPTS = 1;
+const MAX_ATTEMPTS_REACHED_API_MESSAGE = 'Max check attempts reached';
+
+const SignUpPhoneVerification = ({ setPhone, setFullFormActive }) => {
+  const [step, setStep] = useState<PhoneVerificationStep>(PhoneVerificationStep.InputPhone);
+  const [timer, setTimer] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const [pinError, setPinError] = useState(null);
+  const pinField = useRef(null);
+  const [resendAttempts, setResendAttempts] = useState(0);
+  const { sendPhoneNumberVerification, verifyPhoneSecretCode } = useAuth();
+  return (
+    <Formik
+      onSubmit={async (values, { setFieldError }) => {
+        setPhone(values.phone);
+        try {
+          await sendPhoneNumberVerification({ phone: values.phone });
+          setStep(PhoneVerificationStep.CodeSent);
+        } catch (error: any) {
+          if (error?.response?.data?.error) {
+            setFieldError('phone', error?.response?.data?.error);
+          }
+          console.error('Error sending phone number verification:', error);
+        }
+      }}
+      initialValues={{
+        phone: '',
+        verificationCode: '',
+      }}
+      validationSchema={Yup.object({
+        phone: Yup.string()
+          .required('Required')
+          .test('phone', 'Please enter valid phone number', phoneNumberValidation),
+      })}
+    >
+      {({ isSubmitting, values, setFieldValue, setFieldError, setFieldTouched }) => {
+        return (
+          <SignUpFormSlot>
+            {step === PhoneVerificationStep.InputPhone ? (
+              <>
+                <InputPhone
+                  name="phone"
+                  label="Phone number"
+                  placeholder="Enter your number"
+                  isLargeInput={true}
+                  data-1p-ignore
+                ></InputPhone>
+                <Button
+                  isLoading={isSubmitting}
+                  disabled={isSubmitting}
+                  className="w-full flex justify-center text-base h-11"
+                  type="submit"
+                  variant={'tertiary'}
+                >
+                  Verify with SMS code
+                </Button>
+              </>
+            ) : null}
+            {step === PhoneVerificationStep.CodeSent ? (
+              <>
+                <div className="mb-5 space-y-[8px]">
+                  <div className="flex justify-center mb-4">
+                    <div className="flex flex-col items-start justify-center w-[230px] text-sm">
+                      <span className="text-gray-400">Phone number</span>
+                      <div className="flex gap-1 items-center">
+                        <div className="text-gray-700 font-semibold">
+                          <PhoneNumber phoneNumber={values.phone} />
+                        </div>
+                        <TooltipProvider>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                className="text-xs text-gray-900 hover:bg-gray-100 cursor-pointer h-auto p-[3px] rounded-sm relative -bottom-px"
+                                variant="link"
+                                onClick={async (e) => {
+                                  e.preventDefault();
+                                  setStep(PhoneVerificationStep.InputPhone);
+                                  await setFieldValue('phone', '+1');
+                                  await setFieldTouched('phone', false);
+                                  setPinError(false);
+                                }}
+                              >
+                                <PencilLine className="w-[13px] h-[13px] inline-block " />
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>Change number</TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex justify-center mb-4">
+                    <div className="w-[230px] text-sm text-gray-500">Please enter the SMS code</div>
+                  </div>
+                  <div className="flex gap-3 justify-center">
+                    <PinField
+                      disabled={loading}
+                      autoComplete="one-time-code"
+                      inputMode="numeric"
+                      onComplete={async (secret) => {
+                        setLoading(true);
+                        setPinError(false);
+
+                        try {
+                          const response = await verifyPhoneSecretCode({
+                            phone: values.phone,
+                            code: secret,
+                          });
+
+                          if (response.success && !response.result.valid) {
+                            (pinField?.current as any).forEach((input) => (input.value = ''));
+                            setPinError(true);
+                          }
+                          if (response.success && response.result.valid) {
+                            setFullFormActive();
+                            setLoading(false);
+                            return;
+                          }
+                        } catch (error: any) {
+                          (pinField?.current as any).forEach((input) => (input.value = ''));
+                          setPinError(true);
+
+                          if (error?.response?.data?.error === MAX_ATTEMPTS_REACHED_API_MESSAGE) {
+                            setStep(PhoneVerificationStep.MaxVerifyAttemptsReached);
+                          }
+                        }
+
+                        setLoading(false);
+                      }}
+                      className="pin-input placeholder:text-gray-300"
+                      ref={pinField}
+                      length={4}
+                    />
+                  </div>
+                  {pinError ? (
+                    <div className="w-auto flex justify-center text-error-500 text-sm mt-2">
+                      {'Code incorrect. Try again'}
+                    </div>
+                  ) : null}
+                </div>
+
+                <div className="flex flex-col items-center justify-center gap-1">
+                  <div className="text-xs font-medium text-gray-600 text-center">
+                    If you didn't receive the verification code try the following
+                  </div>
+                  <div className="flex items-center">
+                    <Button
+                      className="shadow-none !bg-white -ml-4"
+                      variant="ghost"
+                      disabled={isSubmitting || timer || resendAttempts >= MAX_RESEND_ATTEMPTS}
+                      type="button"
+                      onClick={async () => {
+                        setResendAttempts((prev) => prev + 1);
+                        setTimer(true);
+                        await sendPhoneNumberVerification({
+                          phone: values.phone,
+                        });
+                      }}
+                    >
+                      <Refresh className="w-4" />
+                      Resend Code
+                    </Button>
+                    {resendAttempts >= MAX_RESEND_ATTEMPTS ? (
+                      <span className="text-xs font-medium text-gray-600 relative -left-2">
+                        (Limit reached)
+                      </span>
+                    ) : null}
+
+                    {timer ? (
+                      <Timer
+                        onTimeout={() => {
+                          setTimer(false);
+                        }}
+                      />
+                    ) : null}
+                  </div>{' '}
+                </div>
+              </>
+            ) : null}
+            {step === PhoneVerificationStep.MaxVerifyAttemptsReached ? (
+              <>
+                <div className="text-center text-error-500">
+                  You've reached the maximum number of verification attempts. Your phone number is
+                  temporarily blocked—please try again later.
+                </div>
+                <div className="flex gap-2 w-full mt-8">
+                  <Button
+                    className="w-full flex justify-center text-base h-11 border-gray-300 border"
+                    type="button"
+                    variant="secondary"
+                    onClick={async () => {
+                      setResendAttempts(0);
+                      setTimer(false);
+                      await setFieldValue('phone', '+1');
+                      await setFieldTouched('phone', false);
+                      setPinError(false);
+                      setStep(PhoneVerificationStep.InputPhone);
+                    }}
+                  >
+                    Change number
+                  </Button>
+                  <Button
+                    className="w-full flex justify-center text-base h-11"
+                    type="button"
+                    variant={'tertiary'}
+                    href={'/'}
+                  >
+                    Close
+                  </Button>
+                </div>
+              </>
+            ) : null}
+          </SignUpFormSlot>
+        );
+      }}
+    </Formik>
+  );
+};
+const Timer = ({ onTimeout }: { onTimeout: () => void }) => {
+  const time = useTimer({ delay: 60, onTimeout });
+
+  return <div className="text-sm text-gray-900 font-semibold">{time}</div>;
+};
+
+const SignUpFormSlot = ({ children }) => {
+  return (
+    <Form>
+      <div className="rounded-xl border border-gray-200 bg-card text-card-foreground shadow-xl pt-[44px] pb-[50px] lg:px-[50px] px-5 relative z-[2]">
+        <h1 className="text-3xl font-semibold tracking-tight text-center">Sign up free account</h1>
+
+        <Paragraph className="text-center mt-3 mb-8">Get unlimited freight quotes 24/7</Paragraph>
+        {children}
+      </div>
+    </Form>
   );
 };
