@@ -35,6 +35,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/Shared/Tooltip';
+import { phoneNumberValidation } from '@/lib/validations';
 
 enum SignUpFormStage {
   PhoneVerification = 'phoneVerification',
@@ -359,8 +360,9 @@ const SignUpPhoneVerification = ({ setPhone, setFullFormActive }) => {
         verificationCode: '',
       }}
       validationSchema={Yup.object({
-        phone: Yup.string().required('Required'),
-        // .test('phone', 'Please enter valid phone number', phoneNumberValidation),
+        phone: Yup.string()
+          .required('Required')
+          .test('phone', 'Please enter valid phone number', phoneNumberValidation),
       })}
     >
       {({ isSubmitting, values, setFieldValue, setFieldError, setFieldTouched }) => {
