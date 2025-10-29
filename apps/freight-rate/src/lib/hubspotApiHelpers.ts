@@ -537,7 +537,7 @@ export async function getHubspotContactCompanyInfo(
     'email',
     'firstname',
     'lastname',
-    'account_type',
+    'business',
   ]);
 
   const companyId = resultContact.properties['associatedcompanyid'] || null;
