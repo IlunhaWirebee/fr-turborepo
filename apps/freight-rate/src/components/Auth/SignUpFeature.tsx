@@ -336,6 +336,10 @@ const SignUpPhoneVerification = ({ setPhone, setFullFormActive }) => {
   const [resendAttempts, setResendAttempts] = useState(0);
   const { sendPhoneNumberVerification, verifyPhoneSecretCode } = useAuth();
 
+  const [isVerifying, setIsVerifying] = useState(false);
+  const [pinResetKey, setPinResetKey] = useState(0);
+  const lastAttemptRef = useRef<string | null>(null);
+
   return (
     <Formik
       onSubmit={async (values, { setFieldError }) => {
@@ -420,12 +424,20 @@ const SignUpPhoneVerification = ({ setPhone, setFullFormActive }) => {
                   </div>
                   <div className="flex gap-3 justify-center">
                     <PinField
-                      disabled={loading}
-                      autoComplete="one-time-code"
-                      inputMode="numeric"
+                      key={pinResetKey} // forces fresh mount after a failed attempt
+                      disabled={loading || isVerifying}
+                      length={4}
+                      ref={pinField}
+                      className="pin-input placeholder:text-gray-300"
                       onComplete={async (secret) => {
+                        // prevent duplicate calls with same code or during verification
+                        if (isVerifying) return;
+                        if (lastAttemptRef.current === secret && pinError) return;
+
+                        setIsVerifying(true);
                         setLoading(true);
                         setPinError(false);
+                        lastAttemptRef.current = secret;
 
                         try {
                           const response = await verifyPhoneSecretCode({
@@ -433,31 +445,42 @@ const SignUpPhoneVerification = ({ setPhone, setFullFormActive }) => {
                             code: secret,
                           });
 
-                          if (response.success && !response?.result?.valid) {
-                            (pinField?.current as any).forEach((input) => (input.value = ''));
-                            setPinError(true);
+                          if (response?.success && response?.result?.valid) {
+                            setIsVerifying(false);
                             setLoading(false);
+                            setFullFormActive();
                             return;
                           }
-                          if (response.success && response?.result?.valid) {
-                            setFullFormActive();
-                            setLoading(false);
-                            return;
+
+                          setPinError(true);
+                          setPinResetKey((k) => k + 1);
+
+                          // If server signals max attempts:
+                          if (response?.error === MAX_ATTEMPTS_REACHED_API_MESSAGE) {
+                            setStep(PhoneVerificationStep.MaxVerifyAttemptsReached);
                           }
                         } catch (error: any) {
-                          (pinField?.current as any).forEach((input) => (input.value = ''));
+                          console.error(
+                            `<verifyPhoneSecretCode> phone: ${values.phone}, error`,
+                            error,
+                          );
+
+                          // NETWORK/OTHER ERROR → treat like invalid to avoid stuck state
                           setPinError(true);
+                          setPinResetKey((k) => k + 1);
+                          setTimeout(() => {
+                            const nodes = pinField.current as unknown as HTMLInputElement[] | null;
+                            nodes?.[0]?.focus?.();
+                          }, 0);
 
                           if (error?.response?.data?.error === MAX_ATTEMPTS_REACHED_API_MESSAGE) {
                             setStep(PhoneVerificationStep.MaxVerifyAttemptsReached);
                           }
+                        } finally {
+                          setIsVerifying(false);
+                          setLoading(false);
                         }
-
-                        setLoading(false);
                       }}
-                      className="pin-input placeholder:text-gray-300"
-                      ref={pinField}
-                      length={4}
                     />
                   </div>
                   {pinError ? (
