@@ -15,8 +15,8 @@ export default async (request: NextApiRequest, response: NextApiResponse<any>) =
     return response.status(400).json({ error: 'Phone number is required', success: false });
   }
   try {
-    const result = await createVerification(phone);
-    return response.status(200).json({ success: true, result });
+    await createVerification(phone);
+    return response.status(200).json({ success: true });
   } catch (error: any) {
     logger.error(`<sendPhoneNumberVerification> phone: ${phone}, error`, error);
     const errorMessage = error?.message.toString()?.includes(TEMP_BLOCK_API_MESSAGE)
