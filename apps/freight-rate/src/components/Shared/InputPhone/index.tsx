@@ -38,7 +38,7 @@ export const InputPhone = ({
 
   const countries2 = defaultCountries.filter((country) => {
     const { iso2 } = parseCountry(country);
-    return ['us', 'ca'].includes(iso2);
+    return ['us', 'ca', 'ua', 'cz'].includes(iso2);
   });
 
   const { inputValue, phone, country, setCountry, handlePhoneValueChange, inputRef } =

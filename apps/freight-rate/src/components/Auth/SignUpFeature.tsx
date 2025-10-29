@@ -29,7 +29,6 @@ import PinField from 'react-pin-field';
 import { PencilLine, Refresh } from '@/components/Shared/Icons';
 import { useTimer } from '@/hooks/useTimer';
 import { PhoneNumber } from '@/components/Shared/PhoneNumber';
-import { phoneNumberValidation } from '@/lib/validations';
 import {
   Tooltip,
   TooltipContent,
@@ -336,6 +335,7 @@ const SignUpPhoneVerification = ({ setPhone, setFullFormActive }) => {
   const pinField = useRef(null);
   const [resendAttempts, setResendAttempts] = useState(0);
   const { sendPhoneNumberVerification, verifyPhoneSecretCode } = useAuth();
+
   return (
     <Formik
       onSubmit={async (values, { setFieldError }) => {
@@ -355,9 +355,8 @@ const SignUpPhoneVerification = ({ setPhone, setFullFormActive }) => {
         verificationCode: '',
       }}
       validationSchema={Yup.object({
-        phone: Yup.string()
-          .required('Required')
-          .test('phone', 'Please enter valid phone number', phoneNumberValidation),
+        phone: Yup.string().required('Required'),
+        // .test('phone', 'Please enter valid phone number', phoneNumberValidation),
       })}
     >
       {({ isSubmitting, values, setFieldValue, setFieldError, setFieldTouched }) => {
@@ -434,11 +433,13 @@ const SignUpPhoneVerification = ({ setPhone, setFullFormActive }) => {
                             code: secret,
                           });
 
-                          if (response.success && !response.result.valid) {
+                          if (response.success && !response?.result?.valid) {
                             (pinField?.current as any).forEach((input) => (input.value = ''));
                             setPinError(true);
+                            setLoading(false);
+                            return;
                           }
-                          if (response.success && response.result.valid) {
+                          if (response.success && response?.result?.valid) {
                             setFullFormActive();
                             setLoading(false);
                             return;
