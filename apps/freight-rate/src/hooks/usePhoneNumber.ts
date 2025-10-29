@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 
 export const usePhoneNumber = (e164PhoneNumber: string) => {
   const NANPFormat = useMemo(() => e164ToNanp(e164PhoneNumber), [e164PhoneNumber]);
-  console.log('🚀 ~ usePhoneNumber ~ NANPFormat:', NANPFormat);
 
   return NANPFormat;
 };
