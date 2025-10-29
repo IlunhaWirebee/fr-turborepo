@@ -428,6 +428,8 @@ const SignUpPhoneVerification = ({ setPhone, setFullFormActive }) => {
                       disabled={loading || isVerifying}
                       length={4}
                       ref={pinField}
+                      autoComplete="one-time-code"
+                      inputMode="numeric"
                       className="pin-input placeholder:text-gray-300"
                       onComplete={async (secret) => {
                         // prevent duplicate calls with same code or during verification
