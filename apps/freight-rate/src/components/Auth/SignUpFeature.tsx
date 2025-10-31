@@ -2,7 +2,7 @@ import { Form, Formik } from 'formik';
 import * as Yup from 'yup';
 import { SignUpAgreements } from '@/components/Auth/SignUpAgreements';
 import { useAuth } from '@/auth';
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import { Container } from '@/components/Shared/Container';
 import Head from 'next/head';
@@ -43,7 +43,12 @@ enum SignUpFormStage {
 }
 
 export function SignUpFeature() {
-  const [formStage, setFormStage] = useState<SignUpFormStage>(SignUpFormStage.PhoneVerification);
+  const [formStage, setFormStage] = useState<SignUpFormStage>(() => {
+    if (process.env.NEXT_PUBLIC_PHONE_VERIFICATION_VISIBLE !== 'true') {
+      return SignUpFormStage.FullForm;
+    }
+    return SignUpFormStage.PhoneVerification;
+  });
   const [verifiedPhone, setVerifiedPhone] = useState<string>('');
   return (
     <>
@@ -112,6 +117,10 @@ const SignUpForm = ({
       setAgreementsTouched(true);
     }
   }
+
+  const isPhoneVerificationEnabled = useMemo(() => {
+    return process.env.NEXT_PUBLIC_PHONE_VERIFICATION_VISIBLE === 'true';
+  }, []);
 
   return (
     <Formik
@@ -190,27 +199,31 @@ const SignUpForm = ({
                 placeholder="Enter your number"
                 isLargeInput={true}
                 data-1p-ignore
-                disabled={true}
-                className="mb-1.5"
+                disabled={isPhoneVerificationEnabled}
+                className={isPhoneVerificationEnabled ? 'mb-1.5' : ''}
               >
-                <div className="flex gap-2 items-center text-sm font-medium absolute right-3 top-1/2 -translate-y-1/2 opacity-60">
-                  <span>Verified</span>
-                  <CheckCircle className="w-4 h-4 text-green-500" />
-                </div>
+                {isPhoneVerificationEnabled ? (
+                  <div className="flex gap-2 items-center text-sm font-medium absolute right-3 top-1/2 -translate-y-1/2 opacity-60">
+                    <span>Verified</span>
+                    <CheckCircle className="w-4 h-4 text-green-500" />
+                  </div>
+                ) : null}
               </InputPhone>
-              <div className="w-full flex justify-end">
-                <Button
-                  className="text-xs text-gray-500 font-medium hover:underline hover:text-gray-600 cursor-pointer h-auto p-0.5"
-                  variant="link"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    setFormStage(SignUpFormStage.PhoneVerification);
-                    setVerifiedPhone('');
-                  }}
-                >
-                  Change number
-                </Button>
-              </div>
+              {isPhoneVerificationEnabled ? (
+                <div className="w-full flex justify-end">
+                  <Button
+                    className="text-xs text-gray-500 font-medium hover:underline hover:text-gray-600 cursor-pointer h-auto p-0.5"
+                    variant="link"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      setFormStage(SignUpFormStage.PhoneVerification);
+                      setVerifiedPhone('');
+                    }}
+                  >
+                    Change number
+                  </Button>
+                </div>
+              ) : null}
             </div>
             <InputLarge name="email" type="email" label="Email*" data-1p-ignore></InputLarge>
             <InputLarge
