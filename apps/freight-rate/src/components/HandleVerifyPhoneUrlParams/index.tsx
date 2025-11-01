@@ -1,3 +1,4 @@
+import { COOKIE_VERIFY_PHONE_NAME } from '@/components/HandleVerifyPhoneUrlParams/constants';
 import { getCookie, setCookie } from '@/lib/helpers';
 import { verifyPhoneState } from '@/states';
 import { useRouter } from 'next/router';
@@ -12,15 +13,17 @@ const HandleVerifyPhoneUrlParams = () => {
 
     if (verifyPhone) {
       const week = 7 * 24 * 60 * 60 * 1000;
-      setCookie('verify_phone', verifyPhone, week);
-      setVerifyPhone(verifyPhone);
+      setCookie(COOKIE_VERIFY_PHONE_NAME, verifyPhone, week);
+      setVerifyPhone({ value: verifyPhone, isLoaded: true });
       return;
     }
-    const verify_phone = getCookie('verify_phone');
+    const verifyPhoneCookieValue = getCookie(COOKIE_VERIFY_PHONE_NAME);
 
-    if (verify_phone) {
-      setVerifyPhone(verify_phone);
+    if (verifyPhoneCookieValue) {
+      setVerifyPhone({ value: verifyPhoneCookieValue, isLoaded: true });
+      return;
     }
+    setVerifyPhone({ value: null, isLoaded: true });
   }, [router.isReady]);
   return null;
 };

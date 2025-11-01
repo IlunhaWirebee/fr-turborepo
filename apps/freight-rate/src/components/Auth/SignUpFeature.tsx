@@ -13,7 +13,7 @@ import { Paragraph } from '../Typography/Paragraph';
 import { InputLarge } from '../Shared/InputLarge';
 import { FormCheckbox } from '../Shared/Checkbox';
 import { InputPhone } from '../Shared/InputPhone';
-import { affiliateIdState } from '@/states';
+import { affiliateIdState, verifyPhoneState } from '@/states';
 import { useRecoilValue } from 'recoil';
 import { Button } from '@/components/Shared/Button';
 import {
@@ -36,20 +36,44 @@ import {
   TooltipTrigger,
 } from '@/components/Shared/Tooltip';
 import { phoneNumberValidation } from '@/lib/validations';
+import {
+  COOKIE_VERIFY_PHONE_NAME,
+  VERIFY_PHONE_QUERY_TRUE_PARAM,
+} from '@/components/HandleVerifyPhoneUrlParams/constants';
 
 enum SignUpFormStage {
   PhoneVerification = 'phoneVerification',
   FullForm = 'fullForm',
 }
 
-export function SignUpFeature() {
+export const SignUpFeatureWrapper = ({ query }) => {
+  const verifyPhoneUrlState = useRecoilValue(verifyPhoneState);
+  if (
+    !verifyPhoneUrlState.isLoaded &&
+    query?.[COOKIE_VERIFY_PHONE_NAME] !== VERIFY_PHONE_QUERY_TRUE_PARAM
+  ) {
+    return null;
+  }
+  return <SignUpFeature query={query} />;
+};
+
+function SignUpFeature({ query }) {
+  const verifyPhoneUrlState = useRecoilValue(verifyPhoneState);
   const [formStage, setFormStage] = useState<SignUpFormStage>(() => {
+    if (
+      verifyPhoneUrlState?.value === VERIFY_PHONE_QUERY_TRUE_PARAM ||
+      query?.[COOKIE_VERIFY_PHONE_NAME] === VERIFY_PHONE_QUERY_TRUE_PARAM
+    ) {
+      return SignUpFormStage.PhoneVerification;
+    }
     if (process.env.NEXT_PUBLIC_PHONE_VERIFICATION_VISIBLE !== 'true') {
       return SignUpFormStage.FullForm;
     }
     return SignUpFormStage.PhoneVerification;
   });
+
   const [verifiedPhone, setVerifiedPhone] = useState<string>('');
+
   return (
     <>
       <Head>
@@ -82,6 +106,7 @@ export function SignUpFeature() {
                 verifiedPhone={verifiedPhone}
                 setFormStage={setFormStage}
                 setVerifiedPhone={setVerifiedPhone}
+                query={query}
               />
             )}
           </div>
@@ -95,16 +120,19 @@ const SignUpForm = ({
   verifiedPhone,
   setFormStage,
   setVerifiedPhone,
+  query,
 }: {
   verifiedPhone: string;
   setFormStage: (stage: SignUpFormStage) => void;
   setVerifiedPhone: (phone: string) => void;
+  query: any;
 }) => {
   const { signUp } = useAuth();
   const [error, setError] = useState<string | null>(null);
   const [agreementsValue, setAgreementsValue] = useState<boolean>(false);
   const [agreementsTouched, setAgreementsTouched] = useState<boolean>(false);
   const affiliateId = useRecoilValue(affiliateIdState);
+  const verifyPhoneUrlState = useRecoilValue(verifyPhoneState);
 
   const [validationSchema, setValidationSchema] = useState<Yup.ObjectSchema<{}> | undefined>(
     baseSignUpSchemaObject,
@@ -119,8 +147,14 @@ const SignUpForm = ({
   }
 
   const isPhoneVerificationEnabled = useMemo(() => {
+    if (
+      verifyPhoneUrlState.value === VERIFY_PHONE_QUERY_TRUE_PARAM ||
+      query?.[COOKIE_VERIFY_PHONE_NAME] === VERIFY_PHONE_QUERY_TRUE_PARAM
+    ) {
+      return true;
+    }
     return process.env.NEXT_PUBLIC_PHONE_VERIFICATION_VISIBLE === 'true';
-  }, []);
+  }, [verifyPhoneUrlState, query]);
 
   return (
     <Formik
