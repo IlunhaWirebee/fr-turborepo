@@ -38,6 +38,7 @@ import {
 import { phoneNumberValidation } from '@/lib/validations';
 import {
   COOKIE_VERIFY_PHONE_NAME,
+  VERIFY_PHONE_QUERY_FALSE_PARAM,
   VERIFY_PHONE_QUERY_TRUE_PARAM,
 } from '@/components/HandleVerifyPhoneUrlParams/constants';
 
@@ -57,6 +58,8 @@ export const SignUpFeatureWrapper = ({ query }) => {
   return <SignUpFeature query={query} />;
 };
 
+const PHONE_VERIFICATION_VISIBLE_TRUE = 'true';
+
 function SignUpFeature({ query }) {
   const verifyPhoneUrlState = useRecoilValue(verifyPhoneState);
   const [formStage, setFormStage] = useState<SignUpFormStage>(() => {
@@ -66,7 +69,13 @@ function SignUpFeature({ query }) {
     ) {
       return SignUpFormStage.PhoneVerification;
     }
-    if (process.env.NEXT_PUBLIC_PHONE_VERIFICATION_VISIBLE !== 'true') {
+    if (
+      verifyPhoneUrlState?.value === VERIFY_PHONE_QUERY_FALSE_PARAM ||
+      query?.[COOKIE_VERIFY_PHONE_NAME] === VERIFY_PHONE_QUERY_FALSE_PARAM
+    ) {
+      return SignUpFormStage.FullForm;
+    }
+    if (process.env.NEXT_PUBLIC_PHONE_VERIFICATION_VISIBLE !== PHONE_VERIFICATION_VISIBLE_TRUE) {
       return SignUpFormStage.FullForm;
     }
     return SignUpFormStage.PhoneVerification;
@@ -152,6 +161,12 @@ const SignUpForm = ({
       query?.[COOKIE_VERIFY_PHONE_NAME] === VERIFY_PHONE_QUERY_TRUE_PARAM
     ) {
       return true;
+    }
+    if (
+      verifyPhoneUrlState.value === VERIFY_PHONE_QUERY_FALSE_PARAM ||
+      query?.[COOKIE_VERIFY_PHONE_NAME] === VERIFY_PHONE_QUERY_FALSE_PARAM
+    ) {
+      return false;
     }
     return process.env.NEXT_PUBLIC_PHONE_VERIFICATION_VISIBLE === 'true';
   }, [verifyPhoneUrlState, query]);
