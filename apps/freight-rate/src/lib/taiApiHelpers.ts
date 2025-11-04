@@ -268,6 +268,46 @@ export const taiApiHelpers = () => {
       return { error: 'Error creating TAI customer' };
     }
   };
+  const createTaiCustomerWithInternalApi = async (params: {
+    name: string;
+    phone?: string;
+    mobile?: string;
+  }): Promise<{ organizationId: number } | { error: string }> => {
+    try {
+      const body = {
+        invoiceAddress: { address: { country: 1 }, companyName: params.name },
+        address: { country: 1 },
+        enabled: 1,
+        parentId: process.env.NEXT_PRIVATE_TAI_ADMIN_PARENT_COMPANY_ID,
+        defaultFreightClass: 'Class0',
+        billToSameAsPhysical: true,
+        name: params.name,
+        alertEmail: null,
+        phone: params.phone,
+        mobile: params.mobile,
+      };
+      const response = await taiPrivateApiMiddleware('post', `api/customer`, body);
+
+      return {
+        organizationId: response.data,
+      };
+    } catch (error: any) {
+      logger.error('<createTaiCustomer> Error creating TAI customer', { error, params });
+
+      if (
+        'response' in error &&
+        error?.response?.data?.[0].includes('Organization') &&
+        error?.response?.data?.[0].includes('was not found.')
+      ) {
+        const organizationId = error?.response?.data?.[0].match(
+          /Organization (.+?) was not found./,
+        )?.[1];
+        logger.warn('<createTaiCustomer> organizationId from error', { organizationId });
+        if (organizationId) return { organizationId: Number(organizationId) };
+      }
+      return { error: 'Error creating TAI customer' };
+    }
+  };
   const createTaiShipment = async (body: any): Promise<any> => {
     const response = await axios.post(
       `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Shipping/v2/Shipments`,
@@ -586,5 +626,6 @@ export const taiApiHelpers = () => {
     updateShipmentReferenceNumbers,
     getTaiShipmentPricingDetails,
     createTaiCustomer,
+    createTaiCustomerWithInternalApi,
   };
 };
