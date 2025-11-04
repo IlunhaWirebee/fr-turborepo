@@ -2,7 +2,7 @@ import { Form, Formik } from 'formik';
 import * as Yup from 'yup';
 import { SignUpAgreements } from '@/components/Auth/SignUpAgreements';
 import { useAuth } from '@/auth';
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import { Container } from '@/components/Shared/Container';
 import Head from 'next/head';
@@ -13,7 +13,7 @@ import { Paragraph } from '../Typography/Paragraph';
 import { InputLarge } from '../Shared/InputLarge';
 import { FormCheckbox } from '../Shared/Checkbox';
 import { InputPhone } from '../Shared/InputPhone';
-import { affiliateIdState } from '@/states';
+import { affiliateIdState, verifyPhoneState } from '@/states';
 import { useRecoilValue } from 'recoil';
 import { Button } from '@/components/Shared/Button';
 import {
@@ -36,15 +36,53 @@ import {
   TooltipTrigger,
 } from '@/components/Shared/Tooltip';
 import { phoneNumberValidation } from '@/lib/validations';
+import {
+  COOKIE_VERIFY_PHONE_NAME,
+  VERIFY_PHONE_QUERY_FALSE_PARAM,
+  VERIFY_PHONE_QUERY_TRUE_PARAM,
+} from '@/components/HandleVerifyPhoneUrlParams/constants';
 
 enum SignUpFormStage {
   PhoneVerification = 'phoneVerification',
   FullForm = 'fullForm',
 }
 
-export function SignUpFeature() {
-  const [formStage, setFormStage] = useState<SignUpFormStage>(SignUpFormStage.PhoneVerification);
+export const SignUpFeatureWrapper = ({ query }) => {
+  const verifyPhoneUrlState = useRecoilValue(verifyPhoneState);
+  if (
+    !verifyPhoneUrlState.isLoaded &&
+    query?.[COOKIE_VERIFY_PHONE_NAME] !== VERIFY_PHONE_QUERY_TRUE_PARAM
+  ) {
+    return null;
+  }
+  return <SignUpFeature query={query} />;
+};
+
+const PHONE_VERIFICATION_VISIBLE_TRUE = 'true';
+
+function SignUpFeature({ query }) {
+  const verifyPhoneUrlState = useRecoilValue(verifyPhoneState);
+  const [formStage, setFormStage] = useState<SignUpFormStage>(() => {
+    if (
+      verifyPhoneUrlState?.value === VERIFY_PHONE_QUERY_TRUE_PARAM ||
+      query?.[COOKIE_VERIFY_PHONE_NAME] === VERIFY_PHONE_QUERY_TRUE_PARAM
+    ) {
+      return SignUpFormStage.PhoneVerification;
+    }
+    if (
+      verifyPhoneUrlState?.value === VERIFY_PHONE_QUERY_FALSE_PARAM ||
+      query?.[COOKIE_VERIFY_PHONE_NAME] === VERIFY_PHONE_QUERY_FALSE_PARAM
+    ) {
+      return SignUpFormStage.FullForm;
+    }
+    if (process.env.NEXT_PUBLIC_PHONE_VERIFICATION_VISIBLE !== PHONE_VERIFICATION_VISIBLE_TRUE) {
+      return SignUpFormStage.FullForm;
+    }
+    return SignUpFormStage.PhoneVerification;
+  });
+
   const [verifiedPhone, setVerifiedPhone] = useState<string>('');
+
   return (
     <>
       <Head>
@@ -77,6 +115,7 @@ export function SignUpFeature() {
                 verifiedPhone={verifiedPhone}
                 setFormStage={setFormStage}
                 setVerifiedPhone={setVerifiedPhone}
+                query={query}
               />
             )}
           </div>
@@ -90,16 +129,19 @@ const SignUpForm = ({
   verifiedPhone,
   setFormStage,
   setVerifiedPhone,
+  query,
 }: {
   verifiedPhone: string;
   setFormStage: (stage: SignUpFormStage) => void;
   setVerifiedPhone: (phone: string) => void;
+  query: any;
 }) => {
   const { signUp } = useAuth();
   const [error, setError] = useState<string | null>(null);
   const [agreementsValue, setAgreementsValue] = useState<boolean>(false);
   const [agreementsTouched, setAgreementsTouched] = useState<boolean>(false);
   const affiliateId = useRecoilValue(affiliateIdState);
+  const verifyPhoneUrlState = useRecoilValue(verifyPhoneState);
 
   const [validationSchema, setValidationSchema] = useState<Yup.ObjectSchema<{}> | undefined>(
     baseSignUpSchemaObject,
@@ -112,6 +154,22 @@ const SignUpForm = ({
       setAgreementsTouched(true);
     }
   }
+
+  const isPhoneVerificationEnabled = useMemo(() => {
+    if (
+      verifyPhoneUrlState.value === VERIFY_PHONE_QUERY_TRUE_PARAM ||
+      query?.[COOKIE_VERIFY_PHONE_NAME] === VERIFY_PHONE_QUERY_TRUE_PARAM
+    ) {
+      return true;
+    }
+    if (
+      verifyPhoneUrlState.value === VERIFY_PHONE_QUERY_FALSE_PARAM ||
+      query?.[COOKIE_VERIFY_PHONE_NAME] === VERIFY_PHONE_QUERY_FALSE_PARAM
+    ) {
+      return false;
+    }
+    return process.env.NEXT_PUBLIC_PHONE_VERIFICATION_VISIBLE === 'true';
+  }, [verifyPhoneUrlState, query]);
 
   return (
     <Formik
@@ -190,27 +248,31 @@ const SignUpForm = ({
                 placeholder="Enter your number"
                 isLargeInput={true}
                 data-1p-ignore
-                disabled={true}
-                className="mb-1.5"
+                disabled={isPhoneVerificationEnabled}
+                className={isPhoneVerificationEnabled ? 'mb-1.5' : ''}
               >
-                <div className="flex gap-2 items-center text-sm font-medium absolute right-3 top-1/2 -translate-y-1/2 opacity-60">
-                  <span>Verified</span>
-                  <CheckCircle className="w-4 h-4 text-green-500" />
-                </div>
+                {isPhoneVerificationEnabled ? (
+                  <div className="flex gap-2 items-center text-sm font-medium absolute right-3 top-1/2 -translate-y-1/2 opacity-60">
+                    <span>Verified</span>
+                    <CheckCircle className="w-4 h-4 text-green-500" />
+                  </div>
+                ) : null}
               </InputPhone>
-              <div className="w-full flex justify-end">
-                <Button
-                  className="text-xs text-gray-500 font-medium hover:underline hover:text-gray-600 cursor-pointer h-auto p-0.5"
-                  variant="link"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    setFormStage(SignUpFormStage.PhoneVerification);
-                    setVerifiedPhone('');
-                  }}
-                >
-                  Change number
-                </Button>
-              </div>
+              {isPhoneVerificationEnabled ? (
+                <div className="w-full flex justify-end">
+                  <Button
+                    className="text-xs text-gray-500 font-medium hover:underline hover:text-gray-600 cursor-pointer h-auto p-0.5"
+                    variant="link"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      setFormStage(SignUpFormStage.PhoneVerification);
+                      setVerifiedPhone('');
+                    }}
+                  >
+                    Change number
+                  </Button>
+                </div>
+              ) : null}
             </div>
             <InputLarge name="email" type="email" label="Email*" data-1p-ignore></InputLarge>
             <InputLarge
