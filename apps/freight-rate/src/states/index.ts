@@ -29,13 +29,3 @@ export const affiliateIdState = atom<string | null>({
   key: 'affiliateIdState',
   default: null,
 });
-export const verifyPhoneState = atom<{
-  value: string | null;
-  isLoaded: boolean;
-} | null>({
-  key: 'verifyPhoneState',
-  default: {
-    value: null,
-    isLoaded: false,
-  },
-});
