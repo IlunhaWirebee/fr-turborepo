@@ -342,7 +342,8 @@ export const confirmEmailHelpers = () => {
   async function createCompanyAndStaffInTai(
     createTaiAccountsBody: CreateTaiAccountsBody,
   ): Promise<CreateAccountsInTaiResponse> {
-    const { createTaiCustomer, createTaiStaffAccount, updateTaiCompany } = taiApiHelpers();
+    const { createTaiCustomerWithInternalApi, createTaiStaffAccount, updateTaiCompany } =
+      taiApiHelpers();
 
     const { companyName, officeNumber, phone, email, password, contactName } =
       createTaiAccountsBody;
@@ -351,7 +352,7 @@ export const confirmEmailHelpers = () => {
       logger.info(
         `Get affiliate credentials: ${JSON.stringify(credentials)} for user with email ${email}`,
       );
-      const companyResponse = await createTaiCustomer({
+      const companyResponse = await createTaiCustomerWithInternalApi({
         name: companyName,
         phone: officeNumber,
         mobile: phone,
