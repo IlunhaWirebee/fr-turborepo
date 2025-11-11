@@ -8,6 +8,7 @@ import {
   HubspotDealTypeEnum,
   HubspotPropertiesEnum,
   HubspotPropertyValueEnum,
+  HubspotShipmentTotalsPropertiesEnum,
   HubspotUpdateDealDataType,
   HubspotWebhookDataType,
   IHSSubmissionsForm,
@@ -27,6 +28,7 @@ import { AssociationTypes } from '@hubspot/api-client';
 import { Client as HubspotClient } from '@hubspot/api-client/lib/src/client';
 import { createHash } from 'node:crypto';
 import { Readable } from 'node:stream';
+import { getCompanyShipmentTotalsByCompanyId } from '@/lib/api-helpers/companyShipmentsTotalsByStatus';
 
 export const getHubspotClient = (withBasePath?: boolean) => {
   const accessToken = process.env.NEXT_PRIVATE_HUBSPOT_ACCESS_TOKEN;
@@ -602,4 +604,39 @@ export const isTaiProcess = (payload: HubspotWebhookDataType): boolean => {
   return (
     payload.propertyName === 'tai' && payload.propertyValue === HubspotPropertyValueEnum.Process
   );
+};
+
+export const updateShipmentStatusesTotalsInHubspot = async ({
+  companyId,
+  hubspotCompanyId,
+}: {
+  companyId: number;
+  hubspotCompanyId: string;
+}): Promise<void> => {
+  const hubspotClient = getHubspotClient();
+
+  const shipmentTotals = await getCompanyShipmentTotalsByCompanyId(companyId);
+
+  if (!shipmentTotals) {
+    logger.error(
+      `<updateShipmentStatusesTotalsInHubspot>: No shipment totals found for company ${companyId}`,
+    );
+    return;
+  }
+
+  const properties: Record<string, string> = {
+    [HubspotShipmentTotalsPropertiesEnum.totalShipmentsBooked]:
+      shipmentTotals.totalBooked.toString() || '0',
+    [HubspotShipmentTotalsPropertiesEnum.totalShipmentsDelivered]:
+      shipmentTotals.totalDelivered.toString() || '0',
+    [HubspotShipmentTotalsPropertiesEnum.totalShipmentsCanceled]:
+      shipmentTotals.totalCanceled.toString() || '0',
+    [HubspotShipmentTotalsPropertiesEnum.lastBookedShipmentDate]:
+      shipmentTotals.dateOfLastBookedShipment || '',
+  };
+  await updateHubspotCompanyAction({
+    companyId: hubspotCompanyId,
+    properties,
+    hubspotClient,
+  });
 };
