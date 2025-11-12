@@ -165,6 +165,17 @@ export const updateCompanyShipmentsTotals = async ({
   }
 
   if (deliveredShipmentStatuses.includes(taiShipment.status)) {
+    if (
+      (taiShipmentStatusBeforeUpdate === shipmentStatuses.complete &&
+        taiShipment.status === shipmentStatuses.delivered) ||
+      (taiShipmentStatusBeforeUpdate === shipmentStatuses.delivered &&
+        taiShipment.status === shipmentStatuses.complete)
+    ) {
+      logger.warn(
+        `<updateCompanyShipmentsTotals>: Shipment ${taiShipment.shipmentId} moved between delivered statuses, skipping totals update`,
+      );
+      return;
+    }
     await updateCompanyShipmentsTotalsByStatus(companyId, ShipmentTotalStatus.DELIVERED, 1);
   }
 
