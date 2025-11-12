@@ -120,7 +120,15 @@ export const updateCompanyShipmentsTotals = async ({
   logger.info(
     `<updateCompanyShipmentsTotals>: Updating shipment totals for company ${taiShipment.payerOrganization.organizationId} due to ${actionType} action on shipment ${taiShipment.shipmentId}. Old status: ${taiShipmentStatusBeforeUpdate}, New status: ${taiShipment.status}`,
   );
-  const bookedShipmentStatuses = [shipmentStatuses.booked, shipmentStatuses.committed];
+  const bookedShipmentStatuses = [
+    shipmentStatuses.booked,
+    shipmentStatuses.committed,
+    shipmentStatuses.inTransit,
+    shipmentStatuses.ready,
+    shipmentStatuses.sent,
+    shipmentStatuses.outForDelivery,
+    shipmentStatuses.dispatched,
+  ];
   const deliveredShipmentStatuses = [shipmentStatuses.delivered, shipmentStatuses.complete];
 
   const companyId = taiShipment.payerOrganization.organizationId;
@@ -156,6 +164,15 @@ export const updateCompanyShipmentsTotals = async ({
   }
 
   if (bookedShipmentStatuses.includes(taiShipment.status)) {
+    if (
+      taiShipmentStatusBeforeUpdate &&
+      bookedShipmentStatuses.includes(taiShipmentStatusBeforeUpdate)
+    ) {
+      logger.warn(
+        `<updateCompanyShipmentsTotals>: Shipment ${taiShipment.shipmentId} moved between booked statuses from ${taiShipmentStatusBeforeUpdate} to ${taiShipment.status}, skipping totals update`,
+      );
+      return;
+    }
     await updateCompanyShipmentsTotalsByStatus(
       companyId,
       ShipmentTotalStatus.BOOKED,
