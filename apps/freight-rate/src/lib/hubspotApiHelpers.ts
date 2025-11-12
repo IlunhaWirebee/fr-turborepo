@@ -29,6 +29,7 @@ import { Client as HubspotClient } from '@hubspot/api-client/lib/src/client';
 import { createHash } from 'node:crypto';
 import { Readable } from 'node:stream';
 import { getCompanyShipmentTotalsByCompanyId } from '@/lib/api-helpers/companyShipmentsTotalsByStatus';
+import { format } from 'date-fns';
 
 export const getHubspotClient = (withBasePath?: boolean) => {
   const accessToken = process.env.NEXT_PRIVATE_HUBSPOT_ACCESS_TOKEN;
@@ -632,7 +633,7 @@ export const updateShipmentStatusesTotalsInHubspot = async ({
     [HubspotShipmentTotalsPropertiesEnum.totalShipmentsCanceled]:
       shipmentTotals.totalCanceled.toString() || '0',
     [HubspotShipmentTotalsPropertiesEnum.lastBookedShipmentDate]:
-      shipmentTotals.dateOfLastBookedShipment || '',
+      format(new Date(shipmentTotals.dateOfLastBookedShipment), 'yyyy-MM-dd') || '',
   };
   await updateHubspotCompanyAction({
     companyId: hubspotCompanyId,

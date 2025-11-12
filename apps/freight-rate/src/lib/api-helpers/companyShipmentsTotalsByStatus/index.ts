@@ -73,40 +73,68 @@ export const getCompanyShipmentTotalsByCompanyId = async (
   }
 };
 
-// places to update totals :
-// 1. When a new shipment is created from FR side (createShipment function)
-// 2. When a shipment status is updated (webhook)
-// 3. When a shipment is deleted (deleteShipment function)
-// 4. When a shipment is created from TMS side (webhook or sync function)
-// hs
-// total_shipments_booked - done
-// total_shipments_delivered
-// total_shipments_canceled
-// last_booked_shipment_date
-
-// questions:
-// it is important to make historical data for shipment because we don't know what is went there before we started to track it?
+/**
+ * Create a new shipment totals record for a company
+ * @param companyId - The ID of the company
+ * @returns void
+ */
+export const createCompanyShipmentTotalsRecord = async (companyId: number): Promise<void> => {
+  try {
+    await db.insert(companyShipmentsTotalsByStatus).values({
+      companyId,
+      totalBooked: 0,
+      totalDelivered: 0,
+      totalCanceled: 0,
+      dateOfLastBookedShipment: null,
+    });
+  } catch (error) {
+    logger.error(
+      `<createCompanyShipmentTotalsRecord>: Error creating shipment totals record for company ${companyId}: ${error}`,
+    );
+  }
+};
 
 export enum ShipmentActionType {
   CREATE = 'create',
   UPDATE = 'update',
 }
-
+/**
+ * Update company shipment totals based on shipment action and status
+ * @param taiShipment - The TAI shipment object
+ * @param actionType - The action type (create or update)
+ * @param hubspotCompanyId - The HubSpot company ID
+ * @param taiShipmentStatusBeforeUpdate - Optional previous status of the shipment before update
+ * @returns void
+ */
 export const updateCompanyShipmentsTotals = async ({
   taiShipment,
   actionType,
   hubspotCompanyId,
+  taiShipmentStatusBeforeUpdate,
 }: {
   taiShipment: TaiShipmentResponse;
   actionType: ShipmentActionType;
   hubspotCompanyId: string;
+  taiShipmentStatusBeforeUpdate?: string;
 }): Promise<void> => {
+  logger.info(
+    `<updateCompanyShipmentsTotals>: Updating shipment totals for company ${taiShipment.payerOrganization.organizationId} due to ${actionType} action on shipment ${taiShipment.shipmentId}. Old status: ${taiShipmentStatusBeforeUpdate}, New status: ${taiShipment.status}`,
+  );
   const bookedShipmentStatuses = [shipmentStatuses.booked, shipmentStatuses.committed];
   const deliveredShipmentStatuses = [shipmentStatuses.delivered, shipmentStatuses.complete];
 
   const companyId = taiShipment.payerOrganization.organizationId;
   const lastBookedShipmentDate = new Date().toISOString();
 
+  const companyShipmentsTotalsExisting = await getCompanyShipmentTotalsByCompanyId(companyId);
+
+  if (!companyShipmentsTotalsExisting) {
+    logger.info(
+      `<updateCompanyShipmentsTotals>: No existing totals for company ${companyId}, creating new record`,
+    );
+    await createCompanyShipmentTotalsRecord(companyId);
+  }
+  // handle create tai shipment webhook
   if (
     actionType === ShipmentActionType.CREATE &&
     bookedShipmentStatuses.includes(taiShipment.status)
@@ -118,12 +146,37 @@ export const updateCompanyShipmentsTotals = async ({
       lastBookedShipmentDate,
     );
   }
+
+  // handle shipment update webhook without status change
+  if (taiShipmentStatusBeforeUpdate && taiShipmentStatusBeforeUpdate === taiShipment.status) {
+    logger.warn(
+      `<updateCompanyShipmentsTotals>: No status change for shipment ${taiShipment.shipmentId}, skipping totals update`,
+    );
+    return;
+  }
+
+  if (bookedShipmentStatuses.includes(taiShipment.status)) {
+    await updateCompanyShipmentsTotalsByStatus(
+      companyId,
+      ShipmentTotalStatus.BOOKED,
+      1,
+      lastBookedShipmentDate,
+    );
+  }
+
   if (deliveredShipmentStatuses.includes(taiShipment.status)) {
     await updateCompanyShipmentsTotalsByStatus(companyId, ShipmentTotalStatus.DELIVERED, 1);
   }
 
   if (taiShipment.status === shipmentStatuses.canceled) {
     await updateCompanyShipmentsTotalsByStatus(companyId, ShipmentTotalStatus.CANCELED, 1);
+  }
+
+  if (!hubspotCompanyId) {
+    logger.error(
+      `<updateCompanyShipmentsTotals>: Missing hubspotCompanyId for company ${companyId}`,
+    );
+    return;
   }
   await updateShipmentStatusesTotalsInHubspot({
     companyId,

@@ -83,7 +83,7 @@ export enum HubspotShipmentTotalsPropertiesEnum {
   totalShipmentsBooked = 'total_shipments_booked',
   totalShipmentsDelivered = 'total_shipments_delivered',
   totalShipmentsCanceled = 'total_shipments_canceled',
-  lastBookedShipmentDate = 'last_booked_shipment_date',
+  lastBookedShipmentDate = 'date_of_the_last_shipment',
 }
 
 export const HubspotDealStageMapperType = {
