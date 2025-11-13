@@ -12,4 +12,16 @@ Sentry.init({
 
   // Setting this option to true will print useful information to the console while you're setting up Sentry.
   debug: false,
+  beforeSend(event, hint) {
+    const error = hint.originalException;
+    if (
+      error instanceof Error &&
+      error.message.includes("Cannot read properties of undefined (reading '5')")
+    ) {
+      // drop event
+      return null;
+    }
+
+    return event;
+  },
 });

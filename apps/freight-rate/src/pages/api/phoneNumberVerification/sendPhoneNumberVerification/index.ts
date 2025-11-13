@@ -1,5 +1,5 @@
 import { createVerification } from '@/lib/api-helpers/twilioVerify';
-import { logger } from '@sentry/nextjs';
+import { logger } from '@/lib/services/logsApiProvider';
 import { NextApiRequest, NextApiResponse } from 'next';
 
 const TEMP_BLOCK_API_MESSAGE =
