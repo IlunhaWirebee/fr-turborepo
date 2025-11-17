@@ -797,6 +797,13 @@ export const disclaimerAgreements = mysqlTable(
   }),
 );
 
+export const quickBooksRefreshTokens = mysqlTable('quickbooksRefreshTokens', {
+  id: bigint('id', { mode: 'number' }).autoincrement().primaryKey(),
+  refreshToken: text('refreshToken').notNull(),
+  createdAt: timestamp('created_at').default(sql`CURRENT_TIMESTAMP`),
+  updatedAt: timestamp('updatedAt').onUpdateNow(),
+});
+
 export type User = InferSelectModel<typeof user>;
 export type UserInsert = InferInsertModel<typeof user>;
 
@@ -857,3 +864,6 @@ export type ShipmentCancellationRequests = InferSelectModel<typeof shipmentCance
 export type ShipmentCancellationRequestsInsert = InferInsertModel<
   typeof shipmentCancellationRequests
 >;
+
+export type QuickBooksRefreshToken = InferSelectModel<typeof quickBooksRefreshTokens>;
+export type QuickBooksRefreshTokenInsert = InferInsertModel<typeof quickBooksRefreshTokens>;
