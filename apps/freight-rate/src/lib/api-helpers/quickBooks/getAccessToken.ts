@@ -8,13 +8,24 @@ const logPrefix = '<getQuickBooksAccessToken>';
 const qbClientId = process.env.QUICK_BOOKS_CLIENT_ID || '';
 const qbClientSecret = process.env.QUICK_BOOKS_CLIENT_SECRET || '';
 
+let quickBooksAccessTokenCache: {
+  token: string;
+  expiresAt: number;
+} | null = null;
+
+const ACCESS_TOKEN_TTL_MS = 59 * 60 * 1000;
+
 export async function getQuickBooksAccessToken() {
   try {
-    // const redis = getRedis();
-    // const accessToken = await redis.get('quickBooksAccessToken');
-    // if (accessToken) {
-    //   return accessToken;
-    // }
+    const now = Date.now();
+
+    if (
+      quickBooksAccessTokenCache &&
+      quickBooksAccessTokenCache.token &&
+      quickBooksAccessTokenCache.expiresAt > now
+    ) {
+      return quickBooksAccessTokenCache.token;
+    }
     const basicAuth = 'Basic ' + Buffer.from(`${qbClientId}:${qbClientSecret}`).toString('base64');
 
     const quickBooksRefreshToken = await getQuickBooksRefreshToken();
@@ -54,6 +65,14 @@ export async function getQuickBooksAccessToken() {
       id: quickBooksRefreshToken.id,
       refreshToken: newRefreshToken,
     });
+
+    const expiresAt = Date.now() + ACCESS_TOKEN_TTL_MS;
+
+    quickBooksAccessTokenCache = {
+      token: newAccessToken,
+      expiresAt,
+    };
+
     return newAccessToken;
   } catch (error) {
     logger.error(`${logPrefix} Error: ${error}`);
