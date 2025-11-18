@@ -823,6 +823,76 @@ export const companyShipmentsTotalsByStatus = mysqlTable(
   }),
 );
 
+export const vendors = mysqlTable(
+  'vendors',
+  {
+    id: bigint('id', { mode: 'number' }).primaryKey().autoincrement(),
+    name: varchar('name', { length: 256 }).notNull(),
+    taiId: int('taiId'),
+    qbId: varchar('qbId', { length: 256 }),
+    type: varchar('type', { length: 256 }),
+    country: varchar('country', { length: 256 }),
+    state: varchar('state', { length: 256 }),
+    city: varchar('city', { length: 256 }),
+    streetAddress: varchar('streetAddress', { length: 256 }),
+    zipCode: varchar('zipCode', { length: 256 }),
+    phone: varchar('phone', { length: 256 }),
+    createdAt: timestamp('created_at')
+      .default(sql`CURRENT_TIMESTAMP`)
+      .notNull(),
+    updatedAt: timestamp('updatedAt').onUpdateNow(),
+  },
+  (vendors) => ({
+    taiIdIndex: index('taiId_idx').on(vendors.taiId),
+    qbIdIndex: index('qbId_idx').on(vendors.qbId),
+  }),
+);
+
+export const bills = mysqlTable(
+  'bills',
+  {
+    id: bigint('id', { mode: 'number' }).primaryKey().autoincrement(),
+    taiBillId: int('taiBillId').notNull(),
+    qbBillId: varchar('qbBillId', { length: 256 }),
+    vendorId: int('vendorId').notNull(),
+    totalAmount: double('totalAmount').notNull(),
+    totalAmountApplied: double('totalAmountApplied').notNull(),
+    rawTaiBill: json('rawTaiBill'),
+    createdAt: timestamp('created_at')
+      .default(sql`CURRENT_TIMESTAMP`)
+      .notNull(),
+    updatedAt: timestamp('updatedAt').onUpdateNow(),
+  },
+  (bills) => ({
+    taiBillIdIndex: index('taiBillId_idx').on(bills.taiBillId),
+    qbBillIdIndex: index('qbBillId_idx').on(bills.qbBillId),
+    vendorIdIndex: index('vendorId_idx').on(bills.vendorId),
+  }),
+);
+
+export const quickBooksPayments = mysqlTable(
+  'quickBooksPayments',
+  {
+    id: bigint('id', { mode: 'number' }).primaryKey().autoincrement(),
+    taiBillPaymentId: int('taiPaymentId'),
+    qbPaymentId: varchar('qbPaymentId', { length: 256 }),
+    billId: int('billId'),
+    amount: double('amount'),
+    paymentDate: varchar('paymentDate', { length: 256 }),
+    type: varchar('type', { length: 256 }),
+    rawQBPayment: json('rawQBPayment'),
+    createdAt: timestamp('created_at')
+      .default(sql`CURRENT_TIMESTAMP`)
+      .notNull(),
+    updatedAt: timestamp('updatedAt').onUpdateNow(),
+  },
+  (quickBooksPayments) => ({
+    taiBillPaymentIdIndex: index('taiBillPaymentId_idx').on(quickBooksPayments.taiBillPaymentId),
+    qbPaymentIdIndex: index('qbPaymentId_idx').on(quickBooksPayments.qbPaymentId),
+    billIdIndex: index('billId_idx').on(quickBooksPayments.billId),
+  }),
+);
+
 export type User = InferSelectModel<typeof user>;
 export type UserInsert = InferInsertModel<typeof user>;
 
@@ -888,3 +958,13 @@ export type QuickBooksRefreshToken = InferSelectModel<typeof quickBooksRefreshTo
 export type QuickBooksRefreshTokenInsert = InferInsertModel<typeof quickBooksRefreshTokens>;
 
 export type CustomerShipmentsTotals = InferSelectModel<typeof companyShipmentsTotalsByStatus>;
+export type CustomerShipmentsTotalsInsert = InferInsertModel<typeof companyShipmentsTotalsByStatus>;
+
+export type Vendor = InferSelectModel<typeof vendors>;
+export type VendorInsert = InferInsertModel<typeof vendors>;
+
+export type Bill = InferSelectModel<typeof bills>;
+export type BillInsert = InferInsertModel<typeof bills>;
+
+export type QuickBooksPayment = InferSelectModel<typeof quickBooksPayments>;
+export type QuickBooksPaymentInsert = InferInsertModel<typeof quickBooksPayments>;
