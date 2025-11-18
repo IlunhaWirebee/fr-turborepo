@@ -48,6 +48,10 @@ import {
 } from '@/lib/api-helpers/paymentLineItems';
 import { getInternalUserByStaffId } from '@/lib/api-helpers/users';
 import { sendAdditionalChargeEmailToCustomer } from '@/lib/api-helpers/invoices/invoiceWebhook';
+import {
+  ShipmentActionType,
+  updateCompanyShipmentsTotals,
+} from '@/lib/api-helpers/companyShipmentsTotalsByStatus';
 
 /**
  * If shipment amount is decreased, and there are any active extra charges - decrease them
@@ -407,6 +411,12 @@ export const initInternalShipmentUpdate = async (shipmentBody: TaiShipmentRespon
       currentShipmentInternalId: currentShipment.id,
       isShipmentHasActiveExtraCharges: !!shipmentActiveExtraCharges.length,
       shipmentTransactionsArray,
+    }),
+    updateCompanyShipmentsTotals({
+      taiShipment: shipmentBody,
+      actionType: ShipmentActionType.UPDATE,
+      hubspotCompanyId: internalUser.hubspotCompanyId,
+      taiShipmentStatusBeforeUpdate: currentShipment.taiStatus,
     }),
     updateItemCatalogWithShipmentBody(shipmentBody, currentShipment.id),
     updateShipmentDocuments(shipmentBody.shipmentId, filteredShipmentsDocuments),
