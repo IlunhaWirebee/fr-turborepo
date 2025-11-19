@@ -1,6 +1,7 @@
 import {
   CreateCustomerAndStuffBody,
   CreateCustomerAndStuffResponse,
+  CreateTaiBillPayment,
   CreateTaiStaffAccountParams,
   CreateTaiStaffAccountResponse,
   GetTaiCompanyResponse,
@@ -8,6 +9,7 @@ import {
   ShipmentReferenceNumbers,
   ShippingQuote,
   ShippingRequest,
+  TaiBill,
   TaiShipmentResponse,
   TerminalInfoRequest,
   UpdateTaiCompanyBody,
@@ -561,6 +563,42 @@ export const taiApiHelpers = () => {
     );
     return response.data;
   };
+
+  /**
+   * Creates a bill payment in TAI.
+   * @param {CreateTaiBillPayment} body - The bill payment details.
+   * @returns {Promise<any>} The response data from the TAI API.
+   */
+  const createTaiBillPayment = async (body: CreateTaiBillPayment): Promise<any> => {
+    const response = await axios.post(
+      `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Accounting/v2/BillPayments`,
+      body,
+      {
+        headers: {
+          'x-api-key': process.env.NEXT_PRIVATE_AUTH_TAI_SOTERIA_API_KEY,
+        },
+      },
+    );
+    return response.data;
+  };
+
+  /**
+   * Fetches a bill  from TAI by its associated bill ID.
+   * @param {number} billId - The ID of the bill.
+   * @returns {Promise<any>} The bill data from the TAI API.
+   */
+  const getTaiBillById = async (billId: number): Promise<TaiBill> => {
+    const response = await axios.get(
+      `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Accounting/v2/Bills/${billId}`,
+      {
+        headers: {
+          'x-api-key': process.env.NEXT_PRIVATE_AUTH_TAI_SOTERIA_API_KEY,
+        },
+      },
+    );
+    return response.data;
+  };
+
   /**
    * Get the carrier identifiers to hide from the environment variable
    * @returns {string[]} The carrier identifiers to hide (SCAC)
@@ -627,5 +665,7 @@ export const taiApiHelpers = () => {
     getTaiShipmentPricingDetails,
     createTaiCustomer,
     createTaiCustomerWithInternalApi,
+    createTaiBillPayment,
+    getTaiBillById,
   };
 };
