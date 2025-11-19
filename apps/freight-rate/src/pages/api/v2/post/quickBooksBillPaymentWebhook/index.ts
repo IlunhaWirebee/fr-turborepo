@@ -29,7 +29,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
     const isValid = isRequestValid(
       req.headers,
       JSON.stringify(req.body),
-      process.env.QUICK_BOOKS_WEBHOOKS_VERIFY_TOKEN!,
+      process.env.NEXT_PRIVATE_QUICK_BOOKS_WEBHOOKS_VERIFY_TOKEN!,
     );
     if (!isValid) {
       return res.status(500).json({ error: 'An error occurred', success: false });

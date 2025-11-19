@@ -5,8 +5,8 @@ import {
 import { logger } from '@/lib/services/logsApiProvider';
 
 const logPrefix = '<getQuickBooksAccessToken>';
-const qbClientId = process.env.QUICK_BOOKS_CLIENT_ID || '';
-const qbClientSecret = process.env.QUICK_BOOKS_CLIENT_SECRET || '';
+const qbClientId = process.env.NEXT_PRIVATE_QUICK_BOOKS_CLIENT_ID || '';
+const qbClientSecret = process.env.NEXT_PRIVATE_QUICK_BOOKS_CLIENT_SECRET || '';
 
 let quickBooksAccessTokenCache: {
   token: string;

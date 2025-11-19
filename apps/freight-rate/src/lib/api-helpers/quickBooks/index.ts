@@ -6,8 +6,8 @@ import { getQuickBooksAccessToken } from '@/lib/api-helpers/quickBooks/getAccess
 import axios from 'axios';
 import { QuickBooksBill, QuickBooksBillPayment, QuickBooksVendor } from '@/@types/QuickBooks';
 
-const qbAccountId = process.env.QUICK_BOOKS_ACCOUNT_ID;
-const qbUrl = process.env.QUICK_BOOKS_API_URL;
+const qbAccountId = process.env.NEXT_PRIVATE_QUICK_BOOKS_ACCOUNT_ID;
+const qbUrl = process.env.NEXT_PRIVATE_QUICK_BOOKS_API_URL;
 
 /**
  * Fetches the QuickBooks refresh token from the database.
