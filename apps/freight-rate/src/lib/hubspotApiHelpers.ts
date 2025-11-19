@@ -632,9 +632,12 @@ export const updateShipmentStatusesTotalsInHubspot = async ({
       shipmentTotals.totalDelivered.toString() || '0',
     [HubspotShipmentTotalsPropertiesEnum.totalShipmentsCanceled]:
       shipmentTotals.totalCanceled.toString() || '0',
-    [HubspotShipmentTotalsPropertiesEnum.lastBookedShipmentDate]:
-      format(new Date(shipmentTotals.dateOfLastBookedShipment), 'yyyy-MM-dd') || '',
   };
+  if (shipmentTotals.dateOfLastBookedShipment) {
+    properties[HubspotShipmentTotalsPropertiesEnum.lastBookedShipmentDate] =
+      format(new Date(shipmentTotals.dateOfLastBookedShipment), 'yyyy-MM-dd') || '';
+  }
+
   await updateHubspotCompanyAction({
     companyId: hubspotCompanyId,
     properties,
