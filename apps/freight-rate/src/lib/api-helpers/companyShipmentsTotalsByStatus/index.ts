@@ -163,7 +163,10 @@ export const updateCompanyShipmentsTotals = async ({
     return;
   }
 
-  if (bookedShipmentStatuses.includes(taiShipment.status)) {
+  if (
+    bookedShipmentStatuses.includes(taiShipment.status) &&
+    actionType === ShipmentActionType.UPDATE
+  ) {
     if (
       taiShipmentStatusBeforeUpdate &&
       bookedShipmentStatuses.includes(taiShipmentStatusBeforeUpdate)
@@ -181,7 +184,10 @@ export const updateCompanyShipmentsTotals = async ({
     );
   }
 
-  if (deliveredShipmentStatuses.includes(taiShipment.status)) {
+  if (
+    deliveredShipmentStatuses.includes(taiShipment.status) &&
+    actionType === ShipmentActionType.UPDATE
+  ) {
     if (
       (taiShipmentStatusBeforeUpdate === shipmentStatuses.complete &&
         taiShipment.status === shipmentStatuses.delivered) ||
@@ -196,7 +202,10 @@ export const updateCompanyShipmentsTotals = async ({
     await updateCompanyShipmentsTotalsByStatus(companyId, ShipmentTotalStatus.DELIVERED, 1);
   }
 
-  if (taiShipment.status === shipmentStatuses.canceled) {
+  if (
+    taiShipment.status === shipmentStatuses.canceled &&
+    actionType === ShipmentActionType.UPDATE
+  ) {
     await updateCompanyShipmentsTotalsByStatus(companyId, ShipmentTotalStatus.CANCELED, 1);
   }
 
