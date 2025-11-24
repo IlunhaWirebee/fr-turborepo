@@ -797,6 +797,25 @@ export const disclaimerAgreements = mysqlTable(
   }),
 );
 
+export const companyShipmentsTotalsByStatus = mysqlTable(
+  'companyShipmentsTotalsByStatus',
+  {
+    id: bigint('id', { mode: 'number' }).primaryKey().autoincrement(),
+    companyId: int('companyId').notNull(),
+    totalBooked: int('totalBooked'),
+    totalDelivered: int('totalDelivered'),
+    totalCanceled: int('totalCanceled'),
+    dateOfLastBookedShipment: varchar('dateOfLastBookedShipment', { length: 256 }),
+    createdAt: timestamp('created_at')
+      .default(sql`CURRENT_TIMESTAMP`)
+      .notNull(),
+    updatedAt: timestamp('updatedAt').onUpdateNow(),
+  },
+  (companyShipmentsTotalsByStatus) => ({
+    companyIdIndex: index('companyId_idx').on(companyShipmentsTotalsByStatus.companyId),
+  }),
+);
+
 export type User = InferSelectModel<typeof user>;
 export type UserInsert = InferInsertModel<typeof user>;
 
@@ -857,3 +876,5 @@ export type ShipmentCancellationRequests = InferSelectModel<typeof shipmentCance
 export type ShipmentCancellationRequestsInsert = InferInsertModel<
   typeof shipmentCancellationRequests
 >;
+
+export type CustomerShipmentsTotals = InferSelectModel<typeof companyShipmentsTotalsByStatus>;

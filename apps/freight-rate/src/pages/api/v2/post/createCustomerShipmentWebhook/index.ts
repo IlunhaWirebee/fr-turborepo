@@ -29,6 +29,10 @@ import { updateShipmentStops } from '@/lib/api-helpers/shipmentStops';
 import { insertItemCatalogFromShipmentBody } from '@/lib/api-helpers/itemCatalog';
 import { taiApiHelpers } from '@/lib/taiApiHelpers';
 import { createShipmentPaymentLineItems } from '@/lib/api-helpers/paymentLineItems';
+import {
+  ShipmentActionType,
+  updateCompanyShipmentsTotals,
+} from '@/lib/api-helpers/companyShipmentsTotalsByStatus';
 
 const BACK_OFFICE_ROLE = 'backOffice';
 
@@ -142,10 +146,13 @@ async function createTaiShipmentInFR({
     const shipmentExist = await getShipmentByShipmentId(shipmentBody.shipmentId);
 
     if (!!shipmentExist) {
-      await updateMileageByShipmentId({
-        shipmentId: shipmentBody.shipmentId,
-        mileage: shipmentBody.mileage,
-      });
+      await Promise.all([
+        saveShipmentTotals(shipmentBody, user.hubspotCompanyId),
+        updateMileageByShipmentId({
+          shipmentId: shipmentBody.shipmentId,
+          mileage: shipmentBody.mileage,
+        }),
+      ]);
 
       await updateShipmentStops(shipmentBody.shipmentId, shipmentBody.stops);
       if (!shipmentExist.hubspotDealId) {
@@ -170,6 +177,7 @@ async function createTaiShipmentInFR({
       : [];
 
     await Promise.allSettled([
+      saveShipmentTotals(shipmentBody, user.hubspotCompanyId),
       updateShipmentReferenceNumbers({
         shipmentId: shipmentBody.shipmentId,
         shipmentReferenceNumbers: [
@@ -204,4 +212,16 @@ async function createTaiShipmentInFR({
     logger.error('Error while shipment creation in FR', error);
     return;
   }
+}
+
+async function saveShipmentTotals(taiShipment: TaiShipmentResponse, hubspotCompanyId: string) {
+  if (!taiShipment) {
+    logger.error(`<saveShipmentTotals>: Missing taiShipment for shipment creation totals`);
+    return;
+  }
+  await updateCompanyShipmentsTotals({
+    taiShipment,
+    actionType: ShipmentActionType.CREATE,
+    hubspotCompanyId,
+  });
 }

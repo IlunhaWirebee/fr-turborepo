@@ -79,6 +79,13 @@ export enum ThirdPartyStatusesEnum {
   Canceled = 'Canceled',
 }
 
+export enum HubspotShipmentTotalsPropertiesEnum {
+  totalShipmentsBooked = 'total_shipments_booked',
+  totalShipmentsDelivered = 'total_shipments_delivered',
+  totalShipmentsCanceled = 'total_shipments_canceled',
+  lastBookedShipmentDate = 'date_of_the_last_shipment',
+}
+
 export const HubspotDealStageMapperType = {
   [ThirdPartyStatusesEnum.Quoted]: process.env.NEXT_PRIVATE_HUBSPOT_DEAL_STATUS_QUOTED,
   [ThirdPartyStatusesEnum.Booked]: process.env.NEXT_PRIVATE_HUBSPOT_DEAL_STATUS_BOOKED,

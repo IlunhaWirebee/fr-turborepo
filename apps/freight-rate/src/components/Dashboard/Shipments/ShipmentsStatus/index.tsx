@@ -2,6 +2,7 @@ import { cn } from '@/lib/utils';
 
 export const shipmentStatuses = {
   committed: 'Committed',
+  complete: 'Complete',
   quote: 'Quote',
   quoted: 'Quoted',
   booked: 'Booked',

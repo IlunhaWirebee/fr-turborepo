@@ -1,3 +1,4 @@
+import { logger } from '@/lib/services/logsApiProvider';
 import { db } from '@/server/db';
 import {
   ItemCatalog,
@@ -6,7 +7,6 @@ import {
   QuoteItemsInsert,
   RateQuotes,
 } from '@/server/db/schema';
-import { logger } from '@sentry/nextjs';
 import { and, eq, isNull } from 'drizzle-orm';
 
 /**
