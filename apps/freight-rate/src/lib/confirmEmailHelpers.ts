@@ -67,7 +67,7 @@ export const confirmEmailHelpers = () => {
       enablePastDueNotification: false,
       includeShipmentOwnerOnInvoice: false,
       invoiceAccountingProfileIntegration: [],
-      invoicingAutomationMethod: 1,
+      invoicingAutomationMethod: 2,
       payerOrganizationId: taiCustomerId,
       paymentPreference: 0,
       paymentTerms: 0,
