@@ -146,10 +146,13 @@ async function createTaiShipmentInFR({
     const shipmentExist = await getShipmentByShipmentId(shipmentBody.shipmentId);
 
     if (!!shipmentExist) {
-      await updateMileageByShipmentId({
-        shipmentId: shipmentBody.shipmentId,
-        mileage: shipmentBody.mileage,
-      });
+      await Promise.all([
+        saveShipmentTotals(shipmentBody, user.hubspotCompanyId),
+        updateMileageByShipmentId({
+          shipmentId: shipmentBody.shipmentId,
+          mileage: shipmentBody.mileage,
+        }),
+      ]);
 
       await updateShipmentStops(shipmentBody.shipmentId, shipmentBody.stops);
       if (!shipmentExist.hubspotDealId) {
