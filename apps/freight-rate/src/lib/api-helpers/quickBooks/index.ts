@@ -4,7 +4,13 @@ import { logger } from '@/lib/services/logsApiProvider';
 import { QuickBooksRefreshToken, quickBooksRefreshTokens } from '@/server/db/schema';
 import { getQuickBooksAccessToken } from '@/lib/api-helpers/quickBooks/getAccessToken';
 import axios from 'axios';
-import { QuickBooksBill, QuickBooksBillPayment, QuickBooksVendor } from '@/@types/QuickBooks';
+import {
+  QuickBooksBill,
+  QuickBooksBillPayment,
+  QuickBooksTerm,
+  QuickBooksVendor,
+} from '@/@types/QuickBooks';
+import { TAIWebhookBill } from '@/@types/TAI';
 
 const qbAccountId = process.env.NEXT_PRIVATE_QUICK_BOOKS_ACCOUNT_ID;
 const qbUrl = process.env.NEXT_PRIVATE_QUICK_BOOKS_API_URL;
@@ -90,10 +96,15 @@ export async function queryVendorByCompanyName(
 /**
  * Creates a new vendor in QuickBooks.
  * @param {any} vendorBody - The vendor data to create.
+ * @param {any} quickBooksTermsName - The name of the QuickBooks terms to associate with the vendor. For example, "Net 30".
  * @returns {Promise<QuickBooksVendor | undefined>} The created QuickBooks vendor object or undefined if an error occurred.
  */
 export async function createQuickBooksVendor(vendorBody: {
   displayName: string;
+  quickBooksTermsName: string;
+  vendorPhone: string;
+  vendorAddress: QuickBooksVendor['BillAddr'];
+  email: string;
 }): Promise<QuickBooksVendor | undefined> {
   const body = {
     DisplayName: vendorBody.displayName,
@@ -120,13 +131,104 @@ export async function createQuickBooksVendor(vendorBody: {
         },
       },
     );
-    // @TODO - make full update of a vendor after creation
+    const paymentTerm = await getQuickBooksNetTermsByName(vendorBody.quickBooksTermsName);
+    const updatedVendor = await updateQuickBooksVendor({
+      Id: response.data?.Vendor.Id,
+      SyncToken: response.data?.Vendor.SyncToken,
+      DisplayName: vendorBody.displayName,
+      CompanyName: vendorBody.displayName,
+      TermRef: {
+        value: paymentTerm.Id,
+      },
+      BillAddr: vendorBody.vendorAddress,
+      PrimaryPhone: {
+        FreeFormNumber: vendorBody.vendorPhone,
+      },
+      PrimaryEmailAddr: {
+        Address: vendorBody.email,
+      },
+    });
 
-    return response.data?.Vendor;
+    return updatedVendor;
   } catch (error: any) {
     logger.error(`<createQuickBooksVendor> Error: ${error}`, {
       errorBody: JSON.stringify(error?.response?.data),
     });
+  }
+}
+/**
+ * Updates an existing vendor in QuickBooks.
+ * @param {any} vendorBody - The vendor data to update.
+ * @returns {Promise<QuickBooksVendor | undefined>} The updated QuickBooks vendor object or undefined if an error occurred.
+ */
+export async function updateQuickBooksVendor(
+  vendorBody: Partial<QuickBooksVendor>,
+): Promise<QuickBooksVendor | undefined> {
+  const accessToken = await getQuickBooksAccessToken();
+
+  if (!accessToken) {
+    logger.error(`<updateQuickBooksVendor> Error: No access token found`);
+    return;
+  }
+  const urlencoded = new URLSearchParams();
+  urlencoded.append('minorversion', '75');
+  try {
+    const response = await axios.post(
+      `${qbUrl}/v3/company/${qbAccountId}/vendor?${urlencoded.toString()}`,
+      vendorBody,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+      },
+    );
+
+    return response.data?.Vendor;
+  } catch (error: any) {
+    logger.error(`<updateQuickBooksVendor> Error: ${error}`, {
+      errorBody: JSON.stringify(error?.response?.data),
+    });
+  }
+}
+
+/**
+ * Fetches QuickBooks net terms by name.
+ * @param {string} termsName - The name of the terms to search for (e.g., "Net 30").
+ * @returns {Promise<QuickBooksTerm | undefined>} The QuickBooks term object or undefined if not found.
+ */
+export async function getQuickBooksNetTermsByName(
+  termsName: string,
+): Promise<QuickBooksTerm | undefined> {
+  const accessToken = await getQuickBooksAccessToken();
+
+  if (!accessToken) {
+    logger.error(`<getQuickBooksNetTermsByName> Error: No access token found`);
+    return;
+  }
+
+  try {
+    const urlencoded = new URLSearchParams();
+
+    urlencoded.append('query', `select * from Term where Name = '${termsName}'`);
+    urlencoded.append('minorversion', '75');
+
+    const response = await axios.get(
+      `${qbUrl}/v3/company/${qbAccountId}/query?${urlencoded.toString()}`,
+      {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+      },
+    );
+    return response.data?.QueryResponse?.Term?.[0];
+  } catch (error) {
+    logger.error(`<getQuickBooksNetTermsByName> Error: ${error}`);
   }
 }
 
@@ -140,6 +242,8 @@ export async function createQuickBooksVendor(vendorBody: {
 export async function createQuickBooksBill(billBody: {
   amount: number;
   vendorId: string;
+  taiBill: TAIWebhookBill;
+  shipmentType?: string;
 }): Promise<QuickBooksBill | undefined> {
   const accessToken = await getQuickBooksAccessToken();
 
@@ -153,22 +257,21 @@ export async function createQuickBooksBill(billBody: {
   const accountRefId = '8'; // Bank Charges type
 
   const body = {
-    Line: [
-      {
-        DetailType: 'AccountBasedExpenseLineDetail',
-        Amount: billBody.amount,
-        Id: '0',
-        AccountBasedExpenseLineDetail: {
-          AccountRef: {
-            value: accountRefId,
-          },
+    Line: billBody.taiBill.lineItems.map((item) => ({
+      DetailType: 'AccountBasedExpenseLineDetail',
+      Amount: item.amount,
+      Description: item.description,
+      AccountBasedExpenseLineDetail: {
+        AccountRef: {
+          value: accountRefId,
         },
       },
-    ],
+    })),
     VendorRef: {
       value: billBody.vendorId,
     },
   };
+
   try {
     const response = await axios.post(
       `${qbUrl}/v3/company/${qbAccountId}/bill?${urlencoded.toString()}`,
@@ -183,9 +286,55 @@ export async function createQuickBooksBill(billBody: {
       },
     );
 
+    const updatedBill = await updateQuickBooksBill({
+      updateBody: {
+        ...response.data?.Bill,
+        DocNumber: billBody.taiBill.billId,
+        DueDate: billBody.taiBill.billDueDate,
+      },
+    });
+
+    return updatedBill;
+  } catch (error: any) {
+    logger.error(`<createQuickBooksBill> Error: ${JSON.stringify(error)}`);
+  }
+}
+/**
+ * Updates an existing QuickBooks bill.
+ * @param {object} updateBody - The bill data to update.
+ * @returns {Promise<QuickBooksBill | undefined>} The updated QuickBooks bill object or undefined if an error occurred.
+ */
+export async function updateQuickBooksBill({
+  updateBody,
+}: {
+  updateBody: QuickBooksBill;
+}): Promise<QuickBooksBill | undefined> {
+  const accessToken = await getQuickBooksAccessToken();
+
+  if (!accessToken) {
+    logger.error(`<updateQuickBooksBill> Error: No access token found`);
+    return;
+  }
+  const urlencoded = new URLSearchParams();
+  urlencoded.append('minorversion', '75');
+
+  try {
+    const response = await axios.post(
+      `${qbUrl}/v3/company/${qbAccountId}/bill?${urlencoded.toString()}`,
+      updateBody,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+      },
+    );
+
     return response.data?.Bill;
   } catch (error) {
-    logger.error(`<createQuickBooksBill> Error: ${error}`);
+    logger.error(`<updateQuickBooksBill> Error: ${error}`);
   }
 }
 

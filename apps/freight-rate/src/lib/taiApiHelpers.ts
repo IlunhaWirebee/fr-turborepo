@@ -10,6 +10,7 @@ import {
   ShippingQuote,
   ShippingRequest,
   TaiBill,
+  TaiLCPCarrier,
   TaiShipmentResponse,
   TerminalInfoRequest,
   UpdateTaiCompanyBody,
@@ -598,6 +599,22 @@ export const taiApiHelpers = () => {
     );
     return response.data;
   };
+  /**
+   * Fetches a LCP carrier from TAI by its associated carrier master ID.
+   * @param {number} id - The carrier master ID.
+   * @returns {Promise<any>} The carrier data from the TAI API.
+   */
+  const getTaiLCPCarrierByCarrierMasterId = async (id: number): Promise<TaiLCPCarrier> => {
+    const response = await axios.get(
+      `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Carriers/v2/Carriers/Master/${id}`,
+      {
+        headers: {
+          'x-api-key': process.env.NEXT_PRIVATE_AUTH_TAI_SOTERIA_API_KEY,
+        },
+      },
+    );
+    return response.data;
+  };
 
   /**
    * Get the carrier identifiers to hide from the environment variable
@@ -667,5 +684,6 @@ export const taiApiHelpers = () => {
     createTaiCustomerWithInternalApi,
     createTaiBillPayment,
     getTaiBillById,
+    getTaiLCPCarrierByCarrierMasterId,
   };
 };

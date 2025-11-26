@@ -30,7 +30,6 @@ export async function getQuickBooksAccessToken() {
     const basicAuth = 'Basic ' + Buffer.from(`${qbClientId}:${qbClientSecret}`).toString('base64');
 
     const quickBooksRefreshToken = await getQuickBooksRefreshToken();
-    console.log('🚀 ~ getQuickBooksAccessToken ~ quickBooksRefreshToken:', quickBooksRefreshToken);
 
     if (!quickBooksRefreshToken) {
       logger.error(`${logPrefix} Error: No refresh token found in DB`);

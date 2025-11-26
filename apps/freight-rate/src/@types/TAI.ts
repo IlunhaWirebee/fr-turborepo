@@ -780,3 +780,68 @@ export interface CreateTaiBillPayment {
   checkMemo?: string;
   checkType: TaiBillPaymentCheckTypes;
 }
+
+export interface TaiLCPCarrier {
+  acceptCreditCard: boolean;
+  masterCarrierId: number;
+  lspCarrierId: number;
+  carrierMasterInfo: {
+    address: {
+      streetAddress: string;
+      city: string;
+      state: string;
+      zipCode: string;
+      country: string;
+    };
+    brokerAuthority: string;
+    carrierName: string;
+    commonAuthority: string;
+    contractAuthority: string;
+    dotNumber: string;
+    dotStatus: string;
+    drivers: number;
+    fax: string;
+    intrastate: boolean;
+    mailingAddress: {
+      streetAddress: string;
+      city: string;
+      state: string;
+      zipCode: string;
+      country: string;
+    };
+    mailingPhone: string;
+    mailingFax: string;
+    motorCarrierNumber: string;
+    outOfService: boolean;
+    phone: string;
+    powerUnits: number;
+    rating: string;
+    scac: string;
+    trackingUrl: string;
+    tsaCompliance: string;
+    webUrl: string;
+  };
+  netTerms: number;
+  paymentFrequency: string;
+  remitPaymentAddress: {
+    companyName: string;
+    address: {
+      streetAddress: string;
+      streetAddressTwo: string;
+      city: string;
+      zipCode: string;
+      country: string;
+    };
+    phone: string;
+    fax: string;
+    email: string;
+  };
+  requires1099: boolean;
+  supportedShipmentTypes: string[];
+  lspCarrierContacts: any[];
+  lspCarrierInsurances: any[];
+  lspCarrierSupportedTrailerTypes: any[];
+  lspCarrierParameters: any[];
+  brokerCarrierLabels: any[];
+  status: string;
+}
