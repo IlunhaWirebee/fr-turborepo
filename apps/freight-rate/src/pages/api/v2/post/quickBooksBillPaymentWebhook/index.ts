@@ -86,6 +86,7 @@ const handleBillPaymentCreationEvent = async (billPaymentId: string): Promise<vo
   const taiBillPaymentLineItems: CreateTaiBillPayment['lineItems'] = [];
 
   const internalLineItems: any[] = [];
+  let shipmentId: number | null = null;
 
   for (const line of qbBillPayment?.Line || []) {
     const internalBill = await getInternalBillByQBBillId(line.LinkedTxn[0]?.TxnId);
@@ -96,6 +97,8 @@ const handleBillPaymentCreationEvent = async (billPaymentId: string): Promise<vo
       );
       continue;
     }
+    shipmentId = internalBill.rawTaiBill.shipmentId;
+
     const id = await createInternalQBBillPayment({
       qbPaymentId: qbBillPayment?.Id,
       qbBillId: line.LinkedTxn[0]?.TxnId,
@@ -122,6 +125,7 @@ const handleBillPaymentCreationEvent = async (billPaymentId: string): Promise<vo
     vendorId: internalVendor?.taiId,
     checkDate: qbBillPayment.TxnDate,
     checkType: TaiBillPaymentCheckTypes.ACH,
+    checkMemo: shipmentId.toString(),
   });
 
   await updateInternalQbPaymentsWithTaiIds(internalLineItems);
