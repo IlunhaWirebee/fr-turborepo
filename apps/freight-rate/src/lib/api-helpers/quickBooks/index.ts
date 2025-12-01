@@ -254,7 +254,12 @@ export async function createQuickBooksBill(billBody: {
   const urlencoded = new URLSearchParams();
   urlencoded.append('minorversion', '75');
 
-  const accountRefId = '8'; // Bank Charges type
+  const ltlAccountRefId = process.env.NEXT_PRIVATE_QUICK_BOOKS_LTL_ACCOUNT_ID;
+  const truckloadAccountRefId = process.env.NEXT_PRIVATE_QUICK_BOOKS_TRUCKLOAD_ACCOUNT_ID;
+  const TRUCKLOAD_SHIPMENT_TYPE = 'Truckload';
+
+  const accountRefId =
+    billBody?.shipmentType === TRUCKLOAD_SHIPMENT_TYPE ? truckloadAccountRefId : ltlAccountRefId;
 
   const body = {
     Line: billBody.taiBill.lineItems.map((item) => ({

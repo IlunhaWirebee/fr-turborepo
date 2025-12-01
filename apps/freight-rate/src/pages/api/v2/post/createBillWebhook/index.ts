@@ -108,6 +108,8 @@ const createVendor = async ({ taiBill }: { taiBill: TAIWebhookBill }) => {
     getTaiLCPCarrierByCarrierMasterId(taiBill.carrierMasterId),
   ]);
 
+  const isCarrierVendor = taiBill.vendor.vendorType === TaiVendorType.Carrier;
+
   const internalVendorBody: any = {
     name: taiBill.vendor.name,
     taiId: taiBill.vendor.vendorId,
@@ -125,15 +127,23 @@ const createVendor = async ({ taiBill }: { taiBill: TAIWebhookBill }) => {
       quickBooksTermsName: `Net ${vendorNetTerms}`,
       vendorPhone: taiLCPCarrier.carrierMasterInfo.phone,
       vendorAddress: {
-        Line1: taiLCPCarrier.carrierMasterInfo.address.streetAddress,
-        City: taiLCPCarrier.carrierMasterInfo.address.city,
-        Country: taiLCPCarrier.carrierMasterInfo.address.country,
-        PostalCode: taiLCPCarrier.carrierMasterInfo.address.zipCode,
+        Line1: isCarrierVendor
+          ? taiLCPCarrier.carrierMasterInfo.address.streetAddress
+          : taiBill.vendor.remitToAddress?.streetAddress,
+        City: isCarrierVendor
+          ? taiLCPCarrier.carrierMasterInfo.address.city
+          : taiBill.vendor.remitToAddress?.city,
+        Country: isCarrierVendor
+          ? taiLCPCarrier.carrierMasterInfo.address.country
+          : taiBill.vendor.remitToAddress?.country,
+        PostalCode: isCarrierVendor
+          ? taiLCPCarrier.carrierMasterInfo.address.zipCode
+          : taiBill.vendor.remitToAddress?.zipCode,
       },
       email: taiLCPCarrier.remitPaymentAddress?.email,
     });
     internalVendorBody.qbId = qbVendor.Id;
-    if (internalVendorBody.type === TaiVendorType.Carrier) {
+    if (isCarrierVendor) {
       internalVendorBody.country = taiLCPCarrier.carrierMasterInfo.address.country;
       internalVendorBody.state = taiLCPCarrier.carrierMasterInfo.address.state;
       internalVendorBody.city = taiLCPCarrier.carrierMasterInfo.address.city;
