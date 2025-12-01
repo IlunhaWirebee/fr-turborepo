@@ -653,6 +653,35 @@ export const taiApiHelpers = () => {
     return taiPrivateApiMiddleware('delete', `/api/invoicePaymentHistory/${paymentId}`, {});
   };
 
+  const syncTaiBill = async (body: { billId: number; transactionId: string }): Promise<any> => {
+    const response = await axios.put(
+      `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Accounting/v2/Bills/Sync`,
+      { ...body, status: 'Complete' },
+      {
+        headers: {
+          'x-api-key': process.env.NEXT_PRIVATE_AUTH_TAI_SOTERIA_API_KEY,
+        },
+      },
+    );
+    return response.data;
+  };
+
+  const syncTaiBillPayment = async (body: {
+    billId: number;
+    transactionId: string;
+  }): Promise<any> => {
+    const response = await axios.put(
+      `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Accounting/v2/BillPayments/Sync`,
+      { ...body, status: 'Complete' },
+      {
+        headers: {
+          'x-api-key': process.env.NEXT_PRIVATE_AUTH_TAI_SOTERIA_API_KEY,
+        },
+      },
+    );
+    return response.data;
+  };
+
   return {
     getTaiAuthCookie,
     updateCustomerStatus,
@@ -685,5 +714,7 @@ export const taiApiHelpers = () => {
     createTaiBillPayment,
     getTaiBillById,
     getTaiLCPCarrierByCarrierMasterId,
+    syncTaiBill,
+    syncTaiBillPayment,
   };
 };

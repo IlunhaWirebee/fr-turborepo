@@ -7,7 +7,7 @@ import {
   getVendorById,
   getVendorByTaiVendorId,
 } from '@/lib/api-helpers/vendors';
-import { BillInsert, VendorInsert } from '@/server/db/schema';
+import { BillInsert } from '@/server/db/schema';
 import {
   createQuickBooksBill,
   createQuickBooksVendor,
@@ -49,16 +49,7 @@ const handleBillCreation = async (bill: TAIWebhookBill): Promise<void> => {
   let vendor = await getVendorByTaiVendorId(bill.vendor.vendorId);
 
   if (!vendor) {
-    const body = {
-      name: bill.vendor.name,
-      taiId: bill.vendor.vendorId,
-      qbId: null,
-      type: bill.vendor.vendorType,
-      phone: bill.vendor.phone,
-    };
-
     const vendorId = await createVendor({
-      internalVendorBody: body,
       taiBill: bill,
     });
     vendor = await getVendorById(vendorId);
@@ -90,6 +81,7 @@ const createBill = async ({
   taiBill: TAIWebhookBill;
   qbVendorId: string;
 }) => {
+  const { syncTaiBill } = taiApiHelpers();
   const shipment = await getShipmentByShipmentId(taiBill.shipmentId);
   // create bill in QuickBooks logic here
   const quickBooksBill = await createQuickBooksBill({
@@ -102,21 +94,27 @@ const createBill = async ({
     ...internalBillBody,
     qbBillId: quickBooksBill.Id,
   });
+  await syncTaiBill({
+    billId: taiBill.billId,
+    transactionId: quickBooksBill.Id,
+  });
 };
 
-const createVendor = async ({
-  internalVendorBody,
-  taiBill,
-}: {
-  internalVendorBody: VendorInsert;
-  taiBill: TAIWebhookBill;
-}) => {
+const createVendor = async ({ taiBill }: { taiBill: TAIWebhookBill }) => {
   const { getTaiLCPCarrierByCarrierMasterId } = taiApiHelpers();
 
   const [quickBooksVendor, taiLCPCarrier] = await Promise.all([
     queryVendorByCompanyName(taiBill.vendor.name),
     getTaiLCPCarrierByCarrierMasterId(taiBill.carrierMasterId),
   ]);
+
+  const internalVendorBody: any = {
+    name: taiBill.vendor.name,
+    taiId: taiBill.vendor.vendorId,
+    qbId: null,
+    type: taiBill.vendor.vendorType,
+    phone: taiBill.vendor.phone,
+  };
 
   if (quickBooksVendor) {
     internalVendorBody.qbId = quickBooksVendor.Id;
@@ -135,11 +133,19 @@ const createVendor = async ({
       email: taiLCPCarrier.remitPaymentAddress?.email,
     });
     internalVendorBody.qbId = qbVendor.Id;
-    internalVendorBody.country = taiLCPCarrier.carrierMasterInfo.address.country;
-    internalVendorBody.state = taiLCPCarrier.carrierMasterInfo.address.state;
-    internalVendorBody.city = taiLCPCarrier.carrierMasterInfo.address.city;
-    internalVendorBody.streetAddress = taiLCPCarrier.carrierMasterInfo.address.streetAddress;
-    internalVendorBody.zipCode = taiLCPCarrier.carrierMasterInfo.address.zipCode;
+    if (internalVendorBody.type === TaiVendorType.Carrier) {
+      internalVendorBody.country = taiLCPCarrier.carrierMasterInfo.address.country;
+      internalVendorBody.state = taiLCPCarrier.carrierMasterInfo.address.state;
+      internalVendorBody.city = taiLCPCarrier.carrierMasterInfo.address.city;
+      internalVendorBody.streetAddress = taiLCPCarrier.carrierMasterInfo.address.streetAddress;
+      internalVendorBody.zipCode = taiLCPCarrier.carrierMasterInfo.address.zipCode;
+    } else {
+      internalVendorBody.country = taiBill.vendor.remitToAddress?.country;
+      internalVendorBody.state = taiBill.vendor.remitToAddress?.state;
+      internalVendorBody.city = taiBill.vendor.remitToAddress?.city;
+      internalVendorBody.streetAddress = taiBill.vendor.remitToAddress?.streetAddress;
+      internalVendorBody.zipCode = taiBill.vendor.remitToAddress?.zipCode;
+    }
   }
 
   const vendorId = await createInternalVendor(internalVendorBody);

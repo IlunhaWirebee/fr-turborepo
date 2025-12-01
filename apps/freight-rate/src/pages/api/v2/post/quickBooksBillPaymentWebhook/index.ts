@@ -73,7 +73,8 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
 };
 
 const handleBillPaymentCreationEvent = async (billPaymentId: string): Promise<void> => {
-  const { createTaiBillPayment } = taiApiHelpers();
+  const { createTaiBillPayment, syncTaiBillPayment } = taiApiHelpers();
+
   const qbBillPayment = await getQuickBooksBillPaymentById(billPaymentId);
 
   if (!qbBillPayment?.VendorRef?.value) {
@@ -87,6 +88,13 @@ const handleBillPaymentCreationEvent = async (billPaymentId: string): Promise<vo
 
   const internalLineItems: any[] = [];
   let shipmentId: number | null = null;
+
+  if (!internalVendor) {
+    logger.warn(
+      `<handleBillPaymentCreationEvent> - No internal vendor found for QB Vendor ID: ${qbBillPayment?.VendorRef?.value}`,
+    );
+    return;
+  }
 
   for (const line of qbBillPayment?.Line || []) {
     const internalBill = await getInternalBillByQBBillId(line.LinkedTxn[0]?.TxnId);
@@ -126,6 +134,10 @@ const handleBillPaymentCreationEvent = async (billPaymentId: string): Promise<vo
     checkDate: qbBillPayment.TxnDate,
     checkType: TaiBillPaymentCheckTypes.ACH,
     checkMemo: shipmentId.toString(),
+  });
+  await syncTaiBillPayment({
+    billId: parseInt(billPaymentId),
+    transactionId: qbBillPayment.Id,
   });
 
   await updateInternalQbPaymentsWithTaiIds(internalLineItems);
