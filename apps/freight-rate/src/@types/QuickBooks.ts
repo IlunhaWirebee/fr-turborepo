@@ -1,12 +1,13 @@
 export interface QuickBooksVendor {
   BillAddr: {
-    Id: string;
+    Id?: string;
     Line1: string;
     City: string;
-    CountrySubDivisionCode: string;
+    CountrySubDivisionCode?: string;
+    Country: string;
     PostalCode: string;
-    Lat: string;
-    Long: string;
+    Lat?: string;
+    Long?: string;
   };
   Balance: number;
   AcctNum: string;
@@ -38,6 +39,10 @@ export interface QuickBooksVendor {
   };
   WebAddr: {
     URI: string;
+  };
+  TermRef: {
+    value: string;
+    name?: string;
   };
 }
 
@@ -118,6 +123,21 @@ export interface QuickBooksBillPayment {
       value: string;
     };
   };
+  MetaData: {
+    CreateTime: string;
+    LastUpdatedTime: string;
+  };
+}
+export interface QuickBooksTerm {
+  Name: string;
+  Active: boolean;
+  Type: string;
+  DueDays: number;
+  DiscountDays: number;
+  domain: string;
+  sparse: boolean;
+  Id: string;
+  SyncToken: string;
   MetaData: {
     CreateTime: string;
     LastUpdatedTime: string;

@@ -1,18 +1,20 @@
 import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
-import { TAIWebhookBill } from '@/@types/TAI';
+import { TaiLCPCarrier, TAIWebhookBill } from '@/@types/TAI';
 import { createInternalBill } from '@/lib/api-helpers/bills';
 import {
   createInternalVendor,
   getVendorById,
   getVendorByTaiVendorId,
 } from '@/lib/api-helpers/vendors';
-import { BillInsert, VendorInsert } from '@/server/db/schema';
+import { BillInsert } from '@/server/db/schema';
 import {
   createQuickBooksBill,
   createQuickBooksVendor,
   queryVendorByCompanyName,
 } from '@/lib/api-helpers/quickBooks';
+import { getShipmentByShipmentId } from '@/lib/api-helpers/shipments';
+import { taiApiHelpers } from '@/lib/taiApiHelpers';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   if (req.method !== 'POST') {
@@ -30,17 +32,13 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       return res.status(401).json({ error: 'Unauthorized', success: false });
     }
 
-    // logger.info('<createBillWebhook> - bill created successfully', {
-    //   shipmentId: bill.shipmentId,
-    // });
     await handleBillCreation(bill);
 
     return res.status(200).json({
       success: true,
     });
   } catch (error: any) {
-    logger.error(`<createBillWebhook> - error`, {
-      error: JSON.stringify(error),
+    logger.error(`<createBillWebhook> - error: ${JSON.stringify(error)}`, {
       body: req.body,
     });
     return res.status(500).json({ error: 'An error occurred', success: false });
@@ -48,27 +46,10 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
 };
 
 const handleBillCreation = async (bill: TAIWebhookBill): Promise<void> => {
-  // Implement the logic to handle the bill creation here
-  // For example, you might want to save the bill to your database
-
   let vendor = await getVendorByTaiVendorId(bill.vendor.vendorId);
 
   if (!vendor) {
-    const body = {
-      name: bill.vendor.name,
-      taiId: bill.vendor.vendorId,
-      qbId: null,
-      type: bill.vendor.vendorType,
-      country: bill.vendor.remitToAddress.country,
-      state: bill.vendor.remitToAddress.state,
-      city: bill.vendor.remitToAddress.city,
-      streetAddress: bill.vendor.remitToAddress.streetAddress,
-      zipCode: bill.vendor.remitToAddress.zipCode,
-      phone: bill.vendor.phone,
-    };
-
     const vendorId = await createVendor({
-      internalVendorBody: body,
       taiBill: bill,
     });
     vendor = await getVendorById(vendorId);
@@ -84,14 +65,14 @@ const handleBillCreation = async (bill: TAIWebhookBill): Promise<void> => {
     rawTaiBill: bill,
   };
 
-  await createBilling({
+  await createBill({
     internalBillBody,
     taiBill: bill,
     qbVendorId: vendor!.qbId!,
   });
 };
 
-const createBilling = async ({
+const createBill = async ({
   internalBillBody,
   taiBill,
   qbVendorId,
@@ -100,35 +81,104 @@ const createBilling = async ({
   taiBill: TAIWebhookBill;
   qbVendorId: string;
 }) => {
+  const { syncTaiBill } = taiApiHelpers();
+  const shipment = await getShipmentByShipmentId(taiBill.shipmentId);
   // create bill in QuickBooks logic here
   const quickBooksBill = await createQuickBooksBill({
     amount: taiBill.totalAmount,
     vendorId: qbVendorId,
+    taiBill,
+    shipmentType: shipment?.shipmentType,
   });
   await createInternalBill({
     ...internalBillBody,
     qbBillId: quickBooksBill.Id,
   });
+  await syncTaiBill({
+    billId: taiBill.billId,
+    transactionId: quickBooksBill.Id,
+  });
 };
 
-const createVendor = async ({
-  internalVendorBody,
-  taiBill,
-}: {
-  internalVendorBody: VendorInsert;
-  taiBill: TAIWebhookBill;
-}) => {
-  const quickBooksVendor = await queryVendorByCompanyName(taiBill.vendor.name);
+const createVendor = async ({ taiBill }: { taiBill: TAIWebhookBill }) => {
+  const { getTaiLCPCarrierByCarrierMasterId } = taiApiHelpers();
+
+  const [quickBooksVendor, taiLCPCarrier] = await Promise.all([
+    queryVendorByCompanyName(taiBill.vendor.name),
+    getTaiLCPCarrierByCarrierMasterId(taiBill.carrierMasterId),
+  ]);
+
+  const isCarrierVendor = taiBill.vendor.vendorType === TaiVendorType.Carrier;
+
+  const internalVendorBody: any = {
+    name: taiBill.vendor.name,
+    taiId: taiBill.vendor.vendorId,
+    qbId: null,
+    type: taiBill.vendor.vendorType,
+    phone: taiBill.vendor.phone,
+  };
 
   if (quickBooksVendor) {
     internalVendorBody.qbId = quickBooksVendor.Id;
   } else {
+    const vendorNetTerms = await getVendorNetTerms(taiBill, taiLCPCarrier);
     const qbVendor = await createQuickBooksVendor({
       displayName: taiBill.vendor.name,
+      quickBooksTermsName: `Net ${vendorNetTerms}`,
+      vendorPhone: taiLCPCarrier.carrierMasterInfo.phone,
+      vendorAddress: {
+        Line1:
+          isCarrierVendor && taiLCPCarrier
+            ? taiLCPCarrier.carrierMasterInfo.address.streetAddress
+            : taiBill.vendor.remitToAddress?.streetAddress,
+        City:
+          isCarrierVendor && taiLCPCarrier
+            ? taiLCPCarrier.carrierMasterInfo.address.city
+            : taiBill.vendor.remitToAddress?.city,
+        Country:
+          isCarrierVendor && taiLCPCarrier
+            ? taiLCPCarrier.carrierMasterInfo.address.country
+            : taiBill.vendor.remitToAddress?.country,
+        PostalCode:
+          isCarrierVendor && taiLCPCarrier
+            ? taiLCPCarrier.carrierMasterInfo.address.zipCode
+            : taiBill.vendor.remitToAddress?.zipCode,
+      },
+      email: taiLCPCarrier?.remitPaymentAddress?.email,
     });
     internalVendorBody.qbId = qbVendor.Id;
+    if (isCarrierVendor && taiLCPCarrier) {
+      internalVendorBody.country = taiLCPCarrier.carrierMasterInfo.address.country;
+      internalVendorBody.state = taiLCPCarrier.carrierMasterInfo.address.state;
+      internalVendorBody.city = taiLCPCarrier.carrierMasterInfo.address.city;
+      internalVendorBody.streetAddress = taiLCPCarrier.carrierMasterInfo.address.streetAddress;
+      internalVendorBody.zipCode = taiLCPCarrier.carrierMasterInfo.address.zipCode;
+    } else {
+      internalVendorBody.country = taiBill.vendor.remitToAddress?.country;
+      internalVendorBody.state = taiBill.vendor.remitToAddress?.state;
+      internalVendorBody.city = taiBill.vendor.remitToAddress?.city;
+      internalVendorBody.streetAddress = taiBill.vendor.remitToAddress?.streetAddress;
+      internalVendorBody.zipCode = taiBill.vendor.remitToAddress?.zipCode;
+    }
   }
 
   const vendorId = await createInternalVendor(internalVendorBody);
   return vendorId;
+};
+
+enum TaiVendorType {
+  Carrier = 'Carrier',
+  Organization = 'Organization',
+}
+
+const getVendorNetTerms = async (
+  taiBill: TAIWebhookBill,
+  taiLCPCarrier: TaiLCPCarrier,
+): Promise<number> => {
+  if (taiBill.vendor.vendorType === TaiVendorType.Carrier) {
+    if (taiLCPCarrier.netTerms) {
+      return taiLCPCarrier.netTerms;
+    }
+  }
+  return 30;
 };

@@ -1,5 +1,5 @@
 import { TaiInvoice } from '@/@types/Shipments';
-import { TaiShipmentResponse } from '@/@types/TAI';
+import { TaiBill, TaiShipmentResponse } from '@/@types/TAI';
 import { InferInsertModel, InferSelectModel, relations, sql } from 'drizzle-orm';
 import {
   bigint,
@@ -858,7 +858,7 @@ export const bills = mysqlTable(
     taiVendorId: int('taiVendorId').notNull(),
     totalAmount: double('totalAmount').notNull(),
     totalAmountApplied: double('totalAmountApplied').notNull(),
-    rawTaiBill: json('rawTaiBill'),
+    rawTaiBill: json('rawTaiBill').$type<TaiBill>(),
     createdAt: timestamp('created_at')
       .default(sql`CURRENT_TIMESTAMP`)
       .notNull(),
