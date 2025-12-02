@@ -32,6 +32,10 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       process.env.NEXT_PRIVATE_QUICK_BOOKS_WEBHOOKS_VERIFY_TOKEN!,
     );
     if (!isValid) {
+      logger.error(`<quickBooksBillPaymentWebhook> - Invalid request signature`, {
+        headers: req.headers,
+        body: req.body,
+      });
       return res.status(500).json({ error: 'An error occurred', success: false });
     }
 
@@ -41,24 +45,12 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
     logger.info(`<quickBooksBillPaymentWebhook> Received bill payment payment webhook`, {
       billPayment,
     });
-
-    for (const event of billPayment.eventNotifications) {
-      for (const entity of event.dataChangeEvent.entities) {
-        logger.info(`<quickBooksBillPaymentWebhook> Processing bill payment with ID: ${entity.id}`);
-
-        if (
-          entity.operation !== QUICK_BOOKS_CREATE_OPERATION ||
-          entity.name !== QUICK_BOOKS_BILL_PAYMENT_ENTITY
-        ) {
-          logger.info(
-            `<quickBooksBillPaymentWebhook> Skipping non-create bill payment event for entity ID: ${entity.id}`,
-          );
-          continue;
-        }
-        await handleBillPaymentCreationEvent(entity.id);
-        // Here you can add logic to process the bill payment, e.g., update your database
-      }
-    }
+    handleBillPaymentWebhook(billPayment).catch((error) => {
+      logger.error(`<quickBooksBillPaymentWebhook> - handleBillPaymentWebhook error`, {
+        error: JSON.stringify(error),
+        body: req.body,
+      });
+    });
 
     return res.status(200).json({
       success: true,
@@ -69,6 +61,26 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       body: req.body,
     });
     return res.status(500).json({ error: 'An error occurred', success: false });
+  }
+};
+
+const handleBillPaymentWebhook = async (billPayment: QuickBooksWebhookResponse): Promise<void> => {
+  for (const event of billPayment.eventNotifications) {
+    for (const entity of event.dataChangeEvent.entities) {
+      logger.info(`<quickBooksBillPaymentWebhook> Processing bill payment with ID: ${entity.id}`);
+
+      if (
+        entity.operation !== QUICK_BOOKS_CREATE_OPERATION ||
+        entity.name !== QUICK_BOOKS_BILL_PAYMENT_ENTITY
+      ) {
+        logger.info(
+          `<quickBooksBillPaymentWebhook> Skipping non-create bill payment event for entity ID: ${entity.id}`,
+        );
+        continue;
+      }
+      await handleBillPaymentCreationEvent(entity.id);
+      // Here you can add logic to process the bill payment, e.g., update your database
+    }
   }
 };
 
