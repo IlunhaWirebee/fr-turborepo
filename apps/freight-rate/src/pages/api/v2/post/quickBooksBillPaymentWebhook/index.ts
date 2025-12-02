@@ -5,7 +5,6 @@ import { QuickBooksWebhookResponse } from '@/@types/QuickBooks';
 import { getQuickBooksBillPaymentById } from '@/lib/api-helpers/quickBooks';
 import {
   createInternalQBBillPayment,
-  getQBPaymentByTaiBillPaymentId,
   updateInternalQBBillPayment,
 } from '@/lib/api-helpers/billPayments';
 import { getInternalBillByQBBillId } from '@/lib/api-helpers/bills';
@@ -85,7 +84,7 @@ const handleBillPaymentWebhook = async (billPayment: QuickBooksWebhookResponse):
 };
 
 const handleBillPaymentCreationEvent = async (billPaymentId: string): Promise<void> => {
-  const { createTaiBillPayment, syncTaiBillPayment } = taiApiHelpers();
+  const { createTaiBillPayment } = taiApiHelpers();
 
   const qbBillPayment = await getQuickBooksBillPaymentById(billPaymentId);
 
@@ -100,7 +99,6 @@ const handleBillPaymentCreationEvent = async (billPaymentId: string): Promise<vo
 
   const internalLineItems: any[] = [];
   let shipmentId: number | null = null;
-  let taiBillId: number | null = null;
 
   if (!internalVendor) {
     logger.warn(
@@ -119,7 +117,6 @@ const handleBillPaymentCreationEvent = async (billPaymentId: string): Promise<vo
       continue;
     }
     shipmentId = internalBill.rawTaiBill.shipmentId;
-    taiBillId = internalBill.taiBillId;
 
     const id = await createInternalQBBillPayment({
       qbPaymentId: qbBillPayment?.Id,
@@ -138,6 +135,7 @@ const handleBillPaymentCreationEvent = async (billPaymentId: string): Promise<vo
       id,
       taiBillId: internalBill.taiBillId,
       amountApplied: qbBillPayment?.TotalAmt || 0,
+      shipmentId: internalBill.rawTaiBill.shipmentId,
     });
   }
 
@@ -150,57 +148,45 @@ const handleBillPaymentCreationEvent = async (billPaymentId: string): Promise<vo
     checkMemo: shipmentId.toString(),
   });
 
-  if (taiBillId) {
-    await syncTaiBillPayment({
-      billPaymentId: taiBillId,
-      transactionId: qbBillPayment.Id,
-    });
-  }
-
-  await updateInternalQbPaymentsWithTaiIds(internalLineItems);
+  await updateInternalQbPaymentsWithTaiIds(internalLineItems, billPaymentId);
 };
 
 const updateInternalQbPaymentsWithTaiIds = async (
-  internalLineItems: { id: number; taiBillId: number; amountApplied: number }[],
+  internalLineItems: {
+    id: number;
+    taiBillId: number;
+    amountApplied: number;
+    shipmentId: number;
+  }[],
+  qbBillPaymentId: string,
 ): Promise<void> => {
-  const { getTaiBillById } = taiApiHelpers();
+  const { syncTaiBillPayment, getTaiBillPaymentsByShipmentId } = taiApiHelpers();
   try {
     for (const item of internalLineItems) {
-      const taiBill = await getTaiBillById(item.taiBillId);
-      const paymentLineItems = taiBill.paymentLineItems.filter(
-        (payment) =>
-          payment.amountApplied === item.amountApplied && payment.billId === item.taiBillId,
+      const shipmentBillPayments = await getTaiBillPaymentsByShipmentId(item.shipmentId);
+
+      const shipmentBillPayment = shipmentBillPayments.find((bp) =>
+        bp.lineItems.some(
+          (lli) => lli.billId === item.taiBillId && lli.amountApplied === item.amountApplied,
+        ),
       );
 
-      if (!paymentLineItems.length) {
+      if (!shipmentBillPayments.length || !shipmentBillPayment) {
         logger.warn(
-          `<updateInternalQbPaymentsWithTaiIds> - No matching payment line items found for TAI Bill ID: ${item.taiBillId} and amountApplied: ${item.amountApplied}`,
+          `<updateInternalQbPaymentsWithTaiIds> - No matching bill payments found for TAI Bill ID: ${item.taiBillId} and amountApplied: ${item.amountApplied}`,
         );
         continue;
       }
-      if (paymentLineItems.length === 1) {
-        await updateInternalQBBillPayment(item.id, {
-          taiBillPaymentId: paymentLineItems[0].billPaymentLineItemId,
-        });
-        continue;
-      }
 
-      logger.warn(
-        `<updateInternalQbPaymentsWithTaiIds> - Multiple matching payment line items found for TAI Bill ID: ${item.taiBillId} and amountApplied: ${item.amountApplied}`,
-      );
-      for (const paymentLineItem of paymentLineItems) {
-        // check if billPaymentLineItemId already exist in internal QBBillPayments
-        const existingQBBillPayment = await getQBPaymentByTaiBillPaymentId(
-          paymentLineItem.billPaymentLineItemId,
-        );
-
-        if (!existingQBBillPayment) {
-          await updateInternalQBBillPayment(item.id, {
-            taiBillPaymentId: paymentLineItem.billPaymentLineItemId,
-          });
-          break;
-        }
-      }
+      await Promise.all([
+        updateInternalQBBillPayment(item.id, {
+          taiBillPaymentId: shipmentBillPayment.billPaymentId,
+        }),
+        syncTaiBillPayment({
+          billPaymentId: shipmentBillPayment.billPaymentId,
+          transactionId: qbBillPaymentId,
+        }),
+      ]);
     }
   } catch (error) {
     logger.error(`<updateInternalQbPaymentsWithTaiIds> - error`, { error });

@@ -29,7 +29,6 @@ export const updateInternalQBBillPayment = async (
   billPayment: Partial<QuickBooksPayment>,
 ): Promise<void> => {
   try {
-    console.log('🚀 ~ updateInternalQBBillPayment ~ billPayment:', { billPayment, id });
     await db.update(quickBooksPayments).set(billPayment).where(eq(quickBooksPayments.id, id));
   } catch (error) {
     logger.error(`<updateInternalQBBillPayment> - error`, { error });

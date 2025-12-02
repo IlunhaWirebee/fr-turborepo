@@ -845,3 +845,23 @@ export interface TaiLCPCarrier {
   brokerCarrierLabels: any[];
   status: string;
 }
+
+export interface TaiBillPayment {
+  billPaymentId: number;
+  payerOrganization: TaiPayerOrganization;
+  vendor: TaiVendor;
+  checkDate: string;
+  checkMemo?: string;
+  checkType: TaiBillPaymentCheckTypes;
+  externalSync?: {
+    status: string;
+  };
+  lineItems: Array<{
+    billPaymentLineItemId: number;
+    billId: number;
+    billNumber: string;
+    shipmentId: number;
+    amountApplied: number;
+  }>;
+  billType: string;
+}

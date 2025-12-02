@@ -10,6 +10,7 @@ import {
   ShippingQuote,
   ShippingRequest,
   TaiBill,
+  TaiBillPayment,
   TaiLCPCarrier,
   TaiShipmentResponse,
   TerminalInfoRequest,
@@ -600,6 +601,22 @@ export const taiApiHelpers = () => {
     return response.data;
   };
   /**
+   * Fetches a bill payments from TAI by its associated bill ID.
+   * @param {number} shipmentId - The ID of the shipment.
+   * @returns {Promise<TaiBillPayment[]>} The bill payments from the TAI API.
+   */
+  const getTaiBillPaymentsByShipmentId = async (shipmentId: number): Promise<TaiBillPayment[]> => {
+    const response = await axios.get(
+      `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Accounting/v2/BillPayments/Shipment/${shipmentId}`,
+      {
+        headers: {
+          'x-api-key': process.env.NEXT_PRIVATE_AUTH_TAI_SOTERIA_API_KEY,
+        },
+      },
+    );
+    return response.data;
+  };
+  /**
    * Fetches a LCP carrier from TAI by its associated carrier master ID.
    * @param {number} id - The carrier master ID.
    * @returns {Promise<any>} The carrier data from the TAI API.
@@ -716,5 +733,6 @@ export const taiApiHelpers = () => {
     getTaiLCPCarrierByCarrierMasterId,
     syncTaiBill,
     syncTaiBillPayment,
+    getTaiBillPaymentsByShipmentId,
   };
 };
