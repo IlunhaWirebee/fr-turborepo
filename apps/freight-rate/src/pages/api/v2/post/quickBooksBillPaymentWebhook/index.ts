@@ -100,6 +100,7 @@ const handleBillPaymentCreationEvent = async (billPaymentId: string): Promise<vo
 
   const internalLineItems: any[] = [];
   let shipmentId: number | null = null;
+  let taiBillId: number | null = null;
 
   if (!internalVendor) {
     logger.warn(
@@ -118,6 +119,7 @@ const handleBillPaymentCreationEvent = async (billPaymentId: string): Promise<vo
       continue;
     }
     shipmentId = internalBill.rawTaiBill.shipmentId;
+    taiBillId = internalBill.taiBillId;
 
     const id = await createInternalQBBillPayment({
       qbPaymentId: qbBillPayment?.Id,
@@ -147,10 +149,13 @@ const handleBillPaymentCreationEvent = async (billPaymentId: string): Promise<vo
     checkType: TaiBillPaymentCheckTypes.ACH,
     checkMemo: shipmentId.toString(),
   });
-  await syncTaiBillPayment({
-    billId: parseInt(billPaymentId),
-    transactionId: qbBillPayment.Id,
-  });
+
+  if (taiBillId) {
+    await syncTaiBillPayment({
+      billPaymentId: taiBillId,
+      transactionId: qbBillPayment.Id,
+    });
+  }
 
   await updateInternalQbPaymentsWithTaiIds(internalLineItems);
 };

@@ -667,7 +667,7 @@ export const taiApiHelpers = () => {
   };
 
   const syncTaiBillPayment = async (body: {
-    billId: number;
+    billPaymentId: number;
     transactionId: string;
   }): Promise<any> => {
     const response = await axios.put(
