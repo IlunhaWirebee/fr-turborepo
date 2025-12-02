@@ -261,6 +261,15 @@ export async function createQuickBooksBill(billBody: {
   const accountRefId =
     billBody?.shipmentType === TRUCKLOAD_SHIPMENT_TYPE ? truckloadAccountRefId : ltlAccountRefId;
 
+  if (!accountRefId) {
+    logger.error(
+      `<createQuickBooksBill> Error: Missing QuickBooks AccountRefId. ` +
+        `shipmentType=${billBody?.shipmentType}, ` +
+        `ltlAccountRefId=${ltlAccountRefId}, truckloadAccountRefId=${truckloadAccountRefId}`,
+    );
+    return;
+  }
+
   const body = {
     Line: billBody.taiBill.lineItems.map((item) => ({
       DetailType: 'AccountBasedExpenseLineDetail',
@@ -294,7 +303,7 @@ export async function createQuickBooksBill(billBody: {
     const updatedBill = await updateQuickBooksBill({
       updateBody: {
         ...response.data?.Bill,
-        DocNumber: billBody.taiBill.billId,
+        DocNumber: String(billBody.taiBill.billId),
         DueDate: billBody.taiBill.billDueDate,
       },
     });
