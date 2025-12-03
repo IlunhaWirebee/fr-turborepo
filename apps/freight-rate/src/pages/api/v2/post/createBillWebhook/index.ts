@@ -73,6 +73,7 @@ const handleBillCreation = async (bill: TAIWebhookBill): Promise<void> => {
     totalAmount: bill.totalAmount,
     totalAmountApplied: bill.totalAmountApplied,
     rawTaiBill: bill,
+    taiBillNumber: bill.billNumber,
   };
 
   await createBill({

@@ -303,7 +303,7 @@ export async function createQuickBooksBill(billBody: {
     const updatedBill = await updateQuickBooksBill({
       updateBody: {
         ...response.data?.Bill,
-        DocNumber: String(billBody.taiBill.billId),
+        DocNumber: String(billBody.taiBill.billNumber),
         DueDate: billBody.taiBill.billDueDate,
       },
     });
