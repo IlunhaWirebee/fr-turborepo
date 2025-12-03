@@ -229,7 +229,7 @@ export const taiApiHelpers = () => {
           preferredInvoicingMethod: 'Email',
           statementDeliveryFrequency: 'Never',
           collectionNoticeDeliveryFrequency: 'Never',
-          invoicingAutomationMethod: 'Manually Invoice',
+          invoicingAutomationMethod: 'Auto Invoice at Delivery', // old - Manually Invoice
           podRequiredWithInvoice: true,
           bolRequiredWithInvoice: true,
           includeShipmentOwnerOnInvoice: true,
