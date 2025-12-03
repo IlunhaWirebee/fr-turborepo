@@ -7,7 +7,7 @@ import {
   createInternalQBBillPayment,
   updateInternalQBBillPayment,
 } from '@/lib/api-helpers/billPayments';
-import { getInternalBillByQBBillId } from '@/lib/api-helpers/bills';
+import { getInternalBillByQBBillId, updateInternalBill } from '@/lib/api-helpers/bills';
 import {
   CreateTaiBillPayment,
   TaiBillPaymentCheckTypes,
@@ -116,36 +116,45 @@ const handleBillPaymentCreationEvent = async (billPaymentId: string): Promise<vo
       );
       continue;
     }
+
+    updateInternalBill({
+      updateBody: {
+        totalAmountApplied: qbBillPayment?.TotalAmt,
+      },
+      id: internalBill.id,
+    });
+
     shipmentId = internalBill.rawTaiBill.shipmentId;
 
     const id = await createInternalQBBillPayment({
       qbPaymentId: qbBillPayment?.Id,
       qbBillId: line.LinkedTxn[0]?.TxnId,
       billId: internalBill?.id,
-      amount: qbBillPayment?.TotalAmt,
+      amount: line.Amount,
       paymentDate: qbBillPayment?.TxnDate,
       type: qbBillPayment?.PayType,
       rawQBPayment: qbBillPayment,
     });
     taiBillPaymentLineItems.push({
       billId: internalBill.taiBillId,
-      amountApplied: qbBillPayment?.TotalAmt || 0,
+      amountApplied: line.Amount || 0,
     });
     internalLineItems.push({
       id,
       taiBillId: internalBill.taiBillId,
-      amountApplied: qbBillPayment?.TotalAmt || 0,
+      amountApplied: line.Amount || 0,
       shipmentId: internalBill.rawTaiBill.shipmentId,
     });
   }
 
   await createTaiBillPayment({
-    vendorType: TaiBillPaymentVendorTypes.Carrier,
+    vendorType: internalVendor.type as TaiBillPaymentVendorTypes,
     lineItems: taiBillPaymentLineItems,
     vendorId: internalVendor?.taiId,
     checkDate: qbBillPayment.TxnDate,
     checkType: TaiBillPaymentCheckTypes.ACH,
     checkMemo: shipmentId.toString(),
+    checkRef: qbBillPayment.Id,
   });
 
   await updateInternalQbPaymentsWithTaiIds(internalLineItems, billPaymentId);

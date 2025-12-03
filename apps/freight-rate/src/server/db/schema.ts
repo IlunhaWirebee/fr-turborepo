@@ -853,6 +853,7 @@ export const bills = mysqlTable(
   {
     id: bigint('id', { mode: 'number' }).primaryKey().autoincrement(),
     taiBillId: int('taiBillId').notNull(),
+    taiBillNumber: varchar('taiBillNumber', { length: 256 }).notNull(),
     qbBillId: varchar('qbBillId', { length: 256 }),
     vendorId: int('vendorId').notNull(),
     taiVendorId: int('taiVendorId').notNull(),

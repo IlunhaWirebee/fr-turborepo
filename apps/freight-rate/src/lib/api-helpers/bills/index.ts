@@ -32,3 +32,23 @@ export const getInternalBillByQBBillId = async (qbBillId: string): Promise<Bill 
     logger.error(`<getInternalBillByQBBillId> - error`, { error });
   }
 };
+
+/**
+ * Updates an existing internal bill in the database.
+ * @param updateBody The data to update the bill with.
+ * @param id The ID of the bill to update.
+ * @returns void
+ */
+export const updateInternalBill = async ({
+  updateBody,
+  id,
+}: {
+  updateBody: Partial<Bill>;
+  id: number;
+}): Promise<void> => {
+  try {
+    await db.update(bills).set(updateBody).where(eq(bills.id, id));
+  } catch (error) {
+    logger.error(`<updateInternalBill> - error`, { error });
+  }
+};
