@@ -29,10 +29,20 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
     const { authorization } = req.headers;
 
     if (authorization !== process.env.NEXT_PRIVATE_TAI_ADMIN_WEBHOOKS_API_KEY) {
+      logger.error(`<createBillWebhook> - Unauthorized`, {
+        authorization,
+        bill,
+      });
       return res.status(401).json({ error: 'Unauthorized', success: false });
     }
 
-    await handleBillCreation(bill);
+    handleBillCreation(bill)
+      .then(() => {
+        logger.info(`<createBillWebhook> - Bill created successfully`, { bill });
+      })
+      .catch((error) => {
+        logger.error(`<createBillWebhook> - error: ${JSON.stringify(error)}`, { bill });
+      });
 
     return res.status(200).json({
       success: true,
