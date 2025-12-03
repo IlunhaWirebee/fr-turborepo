@@ -88,10 +88,6 @@ const handleBillPaymentCreationEvent = async (billPaymentId: string): Promise<vo
 
   const qbBillPayment = await getQuickBooksBillPaymentById(billPaymentId);
 
-  logger.info(`<handleBillPaymentCreationEvent> - Fetched QB Bill Payment`, {
-    qbBillPayment,
-  });
-
   if (!qbBillPayment?.VendorRef?.value) {
     logger.warn(
       `<handleBillPaymentCreationEvent> - No VendorRef found for QB Bill Payment ID: ${billPaymentId}`,
