@@ -39,11 +39,11 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
     }
 
     const billPayment: QuickBooksWebhookResponse = req.body;
-    // there are CRUD possible actions, we care about 'Create' only ?
 
     logger.info(`<quickBooksBillPaymentWebhook> Received bill payment payment webhook`, {
       billPayment,
     });
+
     handleBillPaymentWebhook(billPayment).catch((error) => {
       logger.error(`<quickBooksBillPaymentWebhook> - handleBillPaymentWebhook error`, {
         error: JSON.stringify(error),
@@ -65,6 +65,10 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
 
 const handleBillPaymentWebhook = async (billPayment: QuickBooksWebhookResponse): Promise<void> => {
   for (const event of billPayment.eventNotifications) {
+    if (event.realmId !== process.env.NEXT_PRIVATE_QUICK_BOOKS_ACCOUNT_ID) {
+      logger.info(`<quickBooksBillPaymentWebhook> Skipping event for realmId: ${event.realmId}`);
+      continue;
+    }
     for (const entity of event.dataChangeEvent.entities) {
       logger.info(`<quickBooksBillPaymentWebhook> Processing bill payment with ID: ${entity.id}`);
 
