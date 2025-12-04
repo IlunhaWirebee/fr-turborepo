@@ -57,11 +57,14 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
 const handleBillCreation = async (bill: TAIWebhookBill): Promise<void> => {
   let vendor = await getVendorByTaiVendorId(bill.vendor.vendorId);
 
+  console.log('🚀 ~ handleBillCreation ~ vendor found:', vendor);
+
   if (!vendor) {
     const vendorId = await createVendor({
       taiBill: bill,
     });
     vendor = await getVendorById(vendorId);
+    logger.info(`<createBillWebhook> - Vendor created`, { vendor });
   }
 
   const internalBillBody = {
