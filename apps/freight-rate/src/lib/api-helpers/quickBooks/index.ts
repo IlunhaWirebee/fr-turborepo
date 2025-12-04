@@ -243,7 +243,7 @@ export async function createQuickBooksBill(billBody: {
   amount: number;
   vendorId: string;
   taiBill: TAIWebhookBill;
-  shipmentType?: string;
+  shipmentType: string;
 }): Promise<QuickBooksBill | undefined> {
   const accessToken = await getQuickBooksAccessToken();
 

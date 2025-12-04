@@ -123,7 +123,7 @@ const handleBillPaymentCreationEvent = async (billPaymentId: string): Promise<vo
 
     updateInternalBill({
       updateBody: {
-        totalAmountApplied: qbBillPayment?.TotalAmt,
+        totalAmountApplied: line.Amount,
       },
       id: internalBill.id,
     });

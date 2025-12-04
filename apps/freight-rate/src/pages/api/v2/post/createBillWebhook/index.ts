@@ -13,7 +13,6 @@ import {
   createQuickBooksVendor,
   queryVendorByCompanyName,
 } from '@/lib/api-helpers/quickBooks';
-import { getShipmentByShipmentId } from '@/lib/api-helpers/shipments';
 import { taiApiHelpers } from '@/lib/taiApiHelpers';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
@@ -92,8 +91,8 @@ const createBill = async ({
   taiBill: TAIWebhookBill;
   qbVendorId: string;
 }) => {
-  const { syncTaiBill } = taiApiHelpers();
-  const shipment = await getShipmentByShipmentId(taiBill.shipmentId);
+  const { syncTaiBill, getTaiShipment } = taiApiHelpers();
+  const shipment = await getTaiShipment(taiBill.shipmentId);
   // create bill in QuickBooks logic here
   const quickBooksBill = await createQuickBooksBill({
     amount: taiBill.totalAmount,
