@@ -152,7 +152,7 @@ const handleBillPaymentCreationEvent = async (billPaymentId: string): Promise<vo
     lineItems: taiBillPaymentLineItems,
     vendorId: internalVendor?.taiId,
     checkDate: qbBillPayment.TxnDate,
-    checkType: TaiBillPaymentCheckTypes.ACH,
+    checkType: qbBillPayment.PayType as TaiBillPaymentCheckTypes.CreditCard,
     checkMemo: shipmentId.toString(),
     checkRef: qbBillPayment.Id,
   });
