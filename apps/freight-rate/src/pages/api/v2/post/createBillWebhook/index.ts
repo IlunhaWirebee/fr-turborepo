@@ -109,7 +109,7 @@ const createBill = async ({
   });
   await syncTaiBill({
     billId: taiBill.billId,
-    transactionId: quickBooksBill.Id,
+    transactionId: `FR-${quickBooksBill.Id}`,
   });
 };
 

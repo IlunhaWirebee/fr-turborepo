@@ -197,7 +197,7 @@ const updateInternalQbPaymentsWithTaiIds = async (
         }),
         syncTaiBillPayment({
           billPaymentId: shipmentBillPayment.billPaymentId,
-          transactionId: qbBillPaymentId,
+          transactionId: `FR-${qbBillPaymentId}`,
         }),
       ]);
     }
