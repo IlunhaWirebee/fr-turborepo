@@ -1,6 +1,7 @@
 import {
   CreateCustomerAndStuffBody,
   CreateCustomerAndStuffResponse,
+  CreateTaiBillPayment,
   CreateTaiStaffAccountParams,
   CreateTaiStaffAccountResponse,
   GetTaiCompanyResponse,
@@ -8,6 +9,9 @@ import {
   ShipmentReferenceNumbers,
   ShippingQuote,
   ShippingRequest,
+  TaiBill,
+  TaiBillPayment,
+  TaiLCPCarrier,
   TaiShipmentResponse,
   TerminalInfoRequest,
   UpdateTaiCompanyBody,
@@ -561,6 +565,74 @@ export const taiApiHelpers = () => {
     );
     return response.data;
   };
+
+  /**
+   * Creates a bill payment in TAI.
+   * @param {CreateTaiBillPayment} body - The bill payment details.
+   * @returns {Promise<any>} The response data from the TAI API.
+   */
+  const createTaiBillPayment = async (body: CreateTaiBillPayment): Promise<any> => {
+    const response = await axios.post(
+      `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Accounting/v2/BillPayments`,
+      body,
+      {
+        headers: {
+          'x-api-key': process.env.NEXT_PRIVATE_AUTH_TAI_SOTERIA_API_KEY,
+        },
+      },
+    );
+    return response.data;
+  };
+
+  /**
+   * Fetches a bill  from TAI by its associated bill ID.
+   * @param {number} billId - The ID of the bill.
+   * @returns {Promise<any>} The bill data from the TAI API.
+   */
+  const getTaiBillById = async (billId: number): Promise<TaiBill> => {
+    const response = await axios.get(
+      `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Accounting/v2/Bills/${billId}`,
+      {
+        headers: {
+          'x-api-key': process.env.NEXT_PRIVATE_AUTH_TAI_SOTERIA_API_KEY,
+        },
+      },
+    );
+    return response.data;
+  };
+  /**
+   * Fetches a bill payments from TAI by its associated bill ID.
+   * @param {number} shipmentId - The ID of the shipment.
+   * @returns {Promise<TaiBillPayment[]>} The bill payments from the TAI API.
+   */
+  const getTaiBillPaymentsByShipmentId = async (shipmentId: number): Promise<TaiBillPayment[]> => {
+    const response = await axios.get(
+      `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Accounting/v2/BillPayments/Shipment/${shipmentId}`,
+      {
+        headers: {
+          'x-api-key': process.env.NEXT_PRIVATE_AUTH_TAI_SOTERIA_API_KEY,
+        },
+      },
+    );
+    return response.data;
+  };
+  /**
+   * Fetches a LCP carrier from TAI by its associated carrier master ID.
+   * @param {number} id - The carrier master ID.
+   * @returns {Promise<any>} The carrier data from the TAI API.
+   */
+  const getTaiLCPCarrierByCarrierMasterId = async (id: number): Promise<TaiLCPCarrier> => {
+    const response = await axios.get(
+      `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Carriers/v2/Carriers/Master/${id}`,
+      {
+        headers: {
+          'x-api-key': process.env.NEXT_PRIVATE_AUTH_TAI_SOTERIA_API_KEY,
+        },
+      },
+    );
+    return response.data;
+  };
+
   /**
    * Get the carrier identifiers to hide from the environment variable
    * @returns {string[]} The carrier identifiers to hide (SCAC)
@@ -598,6 +670,35 @@ export const taiApiHelpers = () => {
     return taiPrivateApiMiddleware('delete', `/api/invoicePaymentHistory/${paymentId}`, {});
   };
 
+  const syncTaiBill = async (body: { billId: number; transactionId: string }): Promise<any> => {
+    const response = await axios.put(
+      `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Accounting/v2/Bills/Sync`,
+      { ...body, status: 'Complete' },
+      {
+        headers: {
+          'x-api-key': process.env.NEXT_PRIVATE_AUTH_TAI_SOTERIA_API_KEY,
+        },
+      },
+    );
+    return response.data;
+  };
+
+  const syncTaiBillPayment = async (body: {
+    billPaymentId: number;
+    transactionId: string;
+  }): Promise<any> => {
+    const response = await axios.put(
+      `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Accounting/v2/BillPayments/Sync`,
+      { ...body, status: 'Complete' },
+      {
+        headers: {
+          'x-api-key': process.env.NEXT_PRIVATE_AUTH_TAI_SOTERIA_API_KEY,
+        },
+      },
+    );
+    return response.data;
+  };
+
   return {
     getTaiAuthCookie,
     updateCustomerStatus,
@@ -627,5 +728,11 @@ export const taiApiHelpers = () => {
     getTaiShipmentPricingDetails,
     createTaiCustomer,
     createTaiCustomerWithInternalApi,
+    createTaiBillPayment,
+    getTaiBillById,
+    getTaiLCPCarrierByCarrierMasterId,
+    syncTaiBill,
+    syncTaiBillPayment,
+    getTaiBillPaymentsByShipmentId,
   };
 };
