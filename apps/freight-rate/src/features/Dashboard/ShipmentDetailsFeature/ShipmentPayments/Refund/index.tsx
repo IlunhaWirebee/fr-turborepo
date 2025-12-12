@@ -236,7 +236,6 @@ const MakeRefundModal = ({
           reason: Yup.string().required('Required'),
         })}
         onSubmit={async (values) => {
-          console.log('values', values);
           const { amount, reason } = values;
 
           await makeRefund(amount, transaction, reason);
