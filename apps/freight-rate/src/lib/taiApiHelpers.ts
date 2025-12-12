@@ -651,7 +651,6 @@ export const taiApiHelpers = () => {
     try {
       await taiPrivateApiMiddleware('put', `api/customer`, updateTaiCompanyBody);
     } catch (error: any) {
-      console.log('Update tai company first time error', { error });
       logger.error('Update tai company first time error', error);
 
       let secondTaiFetch = await taiPrivateApiMiddleware(

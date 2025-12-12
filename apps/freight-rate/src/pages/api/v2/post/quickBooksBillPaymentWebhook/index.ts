@@ -1,6 +1,6 @@
 import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
-import { isRequestValid } from '@/lib/helpers';
+import { isRequestValid, roundToTwoDigitsAfterComma } from '@/lib/helpers';
 import { QuickBooksWebhookResponse } from '@/@types/QuickBooks';
 import { getQuickBooksBillPaymentById } from '@/lib/api-helpers/quickBooks';
 import {
@@ -123,7 +123,9 @@ const handleBillPaymentCreationEvent = async (billPaymentId: string): Promise<vo
 
     updateInternalBill({
       updateBody: {
-        totalAmountApplied: line.Amount,
+        totalAmountApplied: roundToTwoDigitsAfterComma(
+          line.Amount + internalBill.totalAmountApplied,
+        ),
       },
       id: internalBill.id,
     });
