@@ -615,13 +615,8 @@ export const syncTaiPaymentWhichNotExistInFR = async (
         payment.checkRef,
         transaction.transactionId,
       );
-      const total = payment.lineItems.reduce((acc: number, item: any) => {
-        return acc + item.amountApplied;
-      }, 0);
-      return (
-        (compareTransactionsResult && total === transaction.totalAmount) ||
-        transaction.invoicePaymentId === payment.invoicePaymentId
-      );
+
+      return compareTransactionsResult || transaction.invoicePaymentId === payment.invoicePaymentId;
     });
     if (transaction) {
       // transaction paid
