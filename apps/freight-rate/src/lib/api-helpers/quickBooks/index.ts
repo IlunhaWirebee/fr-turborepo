@@ -304,6 +304,7 @@ export async function createQuickBooksBill(billBody: {
       updateBody: {
         ...response.data?.Bill,
         DocNumber: String(billBody.taiBill.billNumber),
+        TxnDate: billBody.taiBill.billDate,
         DueDate: billBody.taiBill.billDueDate,
       },
     });
