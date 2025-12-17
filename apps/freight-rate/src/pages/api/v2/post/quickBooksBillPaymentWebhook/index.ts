@@ -18,6 +18,7 @@ import { getVendorByQBVendorId } from '@/lib/api-helpers/vendors';
 
 const QUICK_BOOKS_CREATE_OPERATION = 'Create';
 const QUICK_BOOKS_BILL_PAYMENT_ENTITY = 'BillPayment';
+const TAI_GENERAL_LEDGER_ACCOUNT_ID = 1264;
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   if (req.method !== 'POST') {
@@ -102,7 +103,7 @@ const handleBillPaymentCreationEvent = async (billPaymentId: string): Promise<vo
   const taiBillPaymentLineItems: CreateTaiBillPayment['lineItems'] = [];
 
   const internalLineItems: any[] = [];
-  let shipmentId: number | null = null;
+  const shipmentIds: number[] = [];
 
   if (!internalVendor) {
     logger.warn(
@@ -130,7 +131,7 @@ const handleBillPaymentCreationEvent = async (billPaymentId: string): Promise<vo
       id: internalBill.id,
     });
 
-    shipmentId = internalBill.rawTaiBill.shipmentId;
+    shipmentIds.push(internalBill.rawTaiBill.shipmentId);
 
     const id = await createInternalQBBillPayment({
       qbPaymentId: qbBillPayment?.Id,
@@ -152,15 +153,21 @@ const handleBillPaymentCreationEvent = async (billPaymentId: string): Promise<vo
       shipmentId: internalBill.rawTaiBill.shipmentId,
     });
   }
+  // Replace check type if it is "Check" to "ACH"
+  const checkType =
+    qbBillPayment.PayType === TaiBillPaymentCheckTypes.Check
+      ? TaiBillPaymentCheckTypes.ACH
+      : TaiBillPaymentCheckTypes.CreditCard;
 
   await createTaiBillPayment({
     vendorType: internalVendor.type as TaiBillPaymentVendorTypes,
     lineItems: taiBillPaymentLineItems,
     vendorId: internalVendor?.taiId,
     checkDate: qbBillPayment.TxnDate,
-    checkType: qbBillPayment.PayType as TaiBillPaymentCheckTypes.CreditCard,
-    checkMemo: shipmentId.toString(),
-    checkRef: qbBillPayment.Id,
+    checkType,
+    checkMemo: shipmentIds.join(','),
+    checkRef: qbBillPayment.DocNumber,
+    generalLedgerAccountId: TAI_GENERAL_LEDGER_ACCOUNT_ID,
   });
 
   await updateInternalQbPaymentsWithTaiIds(internalLineItems, billPaymentId);
