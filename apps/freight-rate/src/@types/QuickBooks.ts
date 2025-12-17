@@ -108,6 +108,7 @@ export interface QuickBooksBillPayment {
   PayType: string;
   PrivateNote: string;
   sparse: boolean;
+  DocNumber: string;
   Line: Array<{
     Amount: number;
     LinkedTxn: Array<{
