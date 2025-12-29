@@ -21,6 +21,13 @@ Sentry.init({
       // drop event
       return null;
     }
+    if (
+      error instanceof Error &&
+      error.message.includes("undefined is not an object (evaluating 'n[5]')")
+    ) {
+      // drop event
+      return null;
+    }
 
     return event;
   },
