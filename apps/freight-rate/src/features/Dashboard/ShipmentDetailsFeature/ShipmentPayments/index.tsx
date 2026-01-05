@@ -61,6 +61,9 @@ export const ShipmentPayments = ({
       if (!item.totalAmount && item.totalRefunded) {
         return acc - item.totalRefunded;
       }
+      if (item.totalAmount && item.totalRefunded) {
+        return acc + item.totalAmount - item.totalRefunded;
+      }
       return acc + item.totalAmount;
     }, 0);
   }, [paymentDetails]);
