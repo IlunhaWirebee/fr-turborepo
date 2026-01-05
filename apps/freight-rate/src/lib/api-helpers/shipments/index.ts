@@ -371,7 +371,7 @@ export const runInvoicesAndPaymentsSync = async (
   });
 
   const invoicesTotalAmount = taiInvoices.reduce((acc: number, invoice: TaiInvoice) => {
-    return acc + invoice.totalAmount;
+    return roundToTwoDigitsAfterComma(acc + invoice.totalAmount);
   }, 0);
 
   if (shipment.totalSell !== invoicesTotalAmount && !ignoreShipmentUpdate) {
@@ -641,7 +641,7 @@ export const syncTaiPaymentWhichNotExistInFR = async (
         }
         return acc + item.amountApplied;
       }, 0);
-      return acc + total;
+      return roundToTwoDigitsAfterComma(acc + total);
     },
     0,
   );
@@ -650,7 +650,7 @@ export const syncTaiPaymentWhichNotExistInFR = async (
   });
   const sumOfAllActiveExtraCharges = activeExtraCharges.reduce(
     (acc: number, charge: ExtraCharge) => {
-      return acc + charge.additionalCharge;
+      return roundToTwoDigitsAfterComma(acc + charge.additionalCharge);
     },
     0,
   );
@@ -729,7 +729,7 @@ const createFRTransactions = async (
         if (item.shipmentId !== shipmentId) {
           return acc;
         }
-        return acc + item.amountApplied;
+        return roundToTwoDigitsAfterComma(acc + item.amountApplied);
       }, 0),
       status: 'paid',
       method: payment.paymentType,
