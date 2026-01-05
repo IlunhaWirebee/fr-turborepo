@@ -49,7 +49,6 @@ import {
   makeExtraChargesPaidByShipmentId,
   updateExtraChargeStatus,
 } from '@/lib/api-helpers/extraCharges';
-import { initInvoiceCreationLogic } from '@/lib/api-helpers/invoices';
 import {
   deleteFRTransaction,
   unassignTransactionFromInvoiceById,
@@ -65,6 +64,7 @@ import {
   LastShipmentPriceLineItemsHistoryDiff,
   syncShipmentPaymentLineItems,
 } from '@/lib/api-helpers/paymentLineItems';
+import { initInvoiceCreationLogic } from '@/lib/api-helpers/invoices';
 
 export const shipmentStatusesToChange = [shipmentStatuses.booked];
 export const afterInvoiceStatuses = [
@@ -363,7 +363,7 @@ export const runInvoicesAndPaymentsSync = async (
     getTaiInvoicePayments(shipment.shipmentId),
   ]);
 
-  syncInvoices({
+  await syncInvoices({
     taiInvoices,
     frInvoicesIds,
     shipmentId: shipment.shipmentId,
@@ -471,8 +471,9 @@ const syncInvoices = async ({
       description,
     },
   );
-  // create new invoices in freight rate in case of new tai invoices
+
   await Promise.all([invoicesToAdd.map((invoice) => initInvoiceCreationLogic(invoice))]);
+  await syncTransactionsWithTaiInvoices(shipmentId);
 };
 
 /**
