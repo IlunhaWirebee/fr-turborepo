@@ -35,6 +35,7 @@ import {
   ShipmentPaymentStatuses,
   ShipmentPriceLineItem,
   TaiInvoice,
+  TaiInvoicePaymentLineItem,
   TaiInvoicePaymentResponse,
 } from '@/@types/Shipments';
 import { updateInternalShipment } from '@/lib/api-helpers/invoices/invoiceWebhook';
@@ -369,7 +370,7 @@ export const runInvoicesAndPaymentsSync = async (
     companyId,
   });
 
-  const invoicesTotalAmount = taiInvoices.reduce((acc: number, invoice: any) => {
+  const invoicesTotalAmount = taiInvoices.reduce((acc: number, invoice: TaiInvoice) => {
     return acc + invoice.totalAmount;
   }, 0);
 
@@ -419,16 +420,22 @@ const syncInvoices = async ({
   companyId: string;
 }): Promise<void> => {
   try {
-    await Promise.all([taiInvoices.map((invoice: any) => updateInvoiceData(invoice.invoiceId))]);
+    await Promise.all([
+      taiInvoices.map((invoice: TaiInvoice) => updateInvoiceData(invoice.invoiceId)),
+    ]);
   } catch (error: any) {
     logger.error(`<runInvoicesAndPaymentsSync> ${shipmentId} error`, error);
   }
 
-  const invoicesToDelete = frInvoicesIds.filter((frInvoice: any) => {
-    return !taiInvoices.find((taiInvoices: any) => taiInvoices.invoiceId === frInvoice.invoiceId);
+  const invoicesToDelete = frInvoicesIds.filter((frInvoice: { invoiceId: number }) => {
+    return !taiInvoices.find(
+      (taiInvoices: TaiInvoice) => taiInvoices.invoiceId === frInvoice.invoiceId,
+    );
   });
-  const invoicesToAdd = taiInvoices.filter((taiInvoice: any) => {
-    return !frInvoicesIds.find((frInvoice: any) => taiInvoice.invoiceId === frInvoice.invoiceId);
+  const invoicesToAdd = taiInvoices.filter((taiInvoice: TaiInvoice) => {
+    return !frInvoicesIds.find(
+      (frInvoice: { invoiceId: number }) => taiInvoice.invoiceId === frInvoice.invoiceId,
+    );
   });
 
   if (!invoicesToDelete.length) {
@@ -436,7 +443,7 @@ const syncInvoices = async ({
   }
 
   await Promise.all(
-    invoicesToDelete.map((invoice: any) =>
+    invoicesToDelete.map((invoice: { invoiceId: number }) =>
       db.delete(invoices).where(eq(invoices.invoiceId, invoice.invoiceId)),
     ),
   );
@@ -610,7 +617,7 @@ export const syncTaiPaymentWhichNotExistInFR = async (
   });
 
   const paymentsToCreate = invoicePayments.filter((payment) => {
-    const transaction = transactions.find((transaction: any) => {
+    const transaction = transactions.find((transaction: ShipmentTransaction) => {
       const compareTransactionsResult = compareTaiAndFRTransactionsByTransactionId(
         payment.checkRef,
         transaction.transactionId,
@@ -626,18 +633,27 @@ export const syncTaiPaymentWhichNotExistInFR = async (
   });
   logger.info('Payments to create (syncTaiPaymentWhichNotExistInFR)', { paymentsToCreate });
 
-  const sumOfAllPaymentsToCreate = paymentsToCreate.reduce((acc: number, payment: any) => {
-    const total = payment.lineItems.reduce((acc: number, item: any) => {
-      return acc + item.amountApplied;
-    }, 0);
-    return acc + total;
-  }, 0);
+  const sumOfAllPaymentsToCreate = paymentsToCreate.reduce(
+    (acc: number, payment: TaiInvoicePaymentResponse) => {
+      const total = payment.lineItems.reduce((acc: number, item: TaiInvoicePaymentLineItem) => {
+        if (item.shipmentId !== shipmentId) {
+          return acc;
+        }
+        return acc + item.amountApplied;
+      }, 0);
+      return acc + total;
+    },
+    0,
+  );
   logger.info('Sum of all payments to create (syncTaiPaymentWhichNotExistInFR) ', {
     sumOfAllPaymentsToCreate,
   });
-  const sumOfAllActiveExtraCharges = activeExtraCharges.reduce((acc: number, charge: any) => {
-    return acc + charge.additionalCharge;
-  }, 0);
+  const sumOfAllActiveExtraCharges = activeExtraCharges.reduce(
+    (acc: number, charge: ExtraCharge) => {
+      return acc + charge.additionalCharge;
+    },
+    0,
+  );
 
   logger.info('Sum of all active extra charges (syncTaiPaymentWhichNotExistInFR)', {
     sumOfAllActiveExtraCharges,
@@ -668,7 +684,7 @@ export const syncTaiPaymentWhichNotExistInFR = async (
         const lineItem = nextItem.lineItems.find((lineItem) => lineItem.shipmentId === shipmentId);
         const invoiceId = lineItem.invoiceId;
         const extraChargesToMakePaid = activeExtraCharges.filter(
-          (charge: any) => charge.invoiceId === invoiceId,
+          (charge: ExtraCharge) => charge.invoiceId === invoiceId,
         );
         if (extraChargesToMakePaid.length) {
           return makeExtraChargesPaidByInvoiceId(invoiceId);
@@ -709,7 +725,10 @@ const createFRTransactions = async (
       companyId: companyId,
       shipmentId: shipmentId,
       transactionId: payment?.checkRef || 'N/A',
-      totalAmount: payment.lineItems.reduce((acc: number, item: any) => {
+      totalAmount: payment.lineItems.reduce((acc: number, item: TaiInvoicePaymentLineItem) => {
+        if (item.shipmentId !== shipmentId) {
+          return acc;
+        }
         return acc + item.amountApplied;
       }, 0),
       status: 'paid',
