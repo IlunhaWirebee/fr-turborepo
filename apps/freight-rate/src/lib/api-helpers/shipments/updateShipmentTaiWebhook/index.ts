@@ -450,7 +450,7 @@ export const initInternalShipmentUpdate = async (shipmentBody: TaiShipmentRespon
         if (!item?.additionalCharge) {
           return acc;
         }
-        return acc + item.additionalCharge;
+        return roundToTwoDigitsAfterComma(acc + item.additionalCharge);
       }, 0)
     : 0;
 

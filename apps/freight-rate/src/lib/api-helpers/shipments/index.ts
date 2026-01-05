@@ -49,7 +49,6 @@ import {
   makeExtraChargesPaidByShipmentId,
   updateExtraChargeStatus,
 } from '@/lib/api-helpers/extraCharges';
-import { initInvoiceCreationLogic } from '@/lib/api-helpers/invoices';
 import {
   deleteFRTransaction,
   unassignTransactionFromInvoiceById,
@@ -65,6 +64,7 @@ import {
   LastShipmentPriceLineItemsHistoryDiff,
   syncShipmentPaymentLineItems,
 } from '@/lib/api-helpers/paymentLineItems';
+import { initInvoiceCreationLogic } from '@/lib/api-helpers/invoices';
 
 export const shipmentStatusesToChange = [shipmentStatuses.booked];
 export const afterInvoiceStatuses = [
@@ -363,7 +363,7 @@ export const runInvoicesAndPaymentsSync = async (
     getTaiInvoicePayments(shipment.shipmentId),
   ]);
 
-  syncInvoices({
+  await syncInvoices({
     taiInvoices,
     frInvoicesIds,
     shipmentId: shipment.shipmentId,
@@ -371,7 +371,7 @@ export const runInvoicesAndPaymentsSync = async (
   });
 
   const invoicesTotalAmount = taiInvoices.reduce((acc: number, invoice: TaiInvoice) => {
-    return acc + invoice.totalAmount;
+    return roundToTwoDigitsAfterComma(acc + invoice.totalAmount);
   }, 0);
 
   if (shipment.totalSell !== invoicesTotalAmount && !ignoreShipmentUpdate) {
@@ -471,8 +471,9 @@ const syncInvoices = async ({
       description,
     },
   );
-  // create new invoices in freight rate in case of new tai invoices
+
   await Promise.all([invoicesToAdd.map((invoice) => initInvoiceCreationLogic(invoice))]);
+  await syncTransactionsWithTaiInvoices(shipmentId);
 };
 
 /**
@@ -641,7 +642,7 @@ export const syncTaiPaymentWhichNotExistInFR = async (
         }
         return acc + item.amountApplied;
       }, 0);
-      return acc + total;
+      return roundToTwoDigitsAfterComma(acc + total);
     },
     0,
   );
@@ -650,7 +651,7 @@ export const syncTaiPaymentWhichNotExistInFR = async (
   });
   const sumOfAllActiveExtraCharges = activeExtraCharges.reduce(
     (acc: number, charge: ExtraCharge) => {
-      return acc + charge.additionalCharge;
+      return roundToTwoDigitsAfterComma(acc + charge.additionalCharge);
     },
     0,
   );
@@ -729,7 +730,7 @@ const createFRTransactions = async (
         if (item.shipmentId !== shipmentId) {
           return acc;
         }
-        return acc + item.amountApplied;
+        return roundToTwoDigitsAfterComma(acc + item.amountApplied);
       }, 0),
       status: 'paid',
       method: payment.paymentType,
