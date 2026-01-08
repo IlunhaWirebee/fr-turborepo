@@ -103,13 +103,13 @@ export const Header = ({ isFixed, whiteBg, isHome, hideLinks, onGetAQuoteClick }
             className={cn(
               'justify-between items-center lg:gap-5 xl:gap-10 lg:pl-5 lg:flex lg:static lg:bg-transparent lg:h-auto absolute top-0 left-0 right-0 bottom-0 bg-white w-full h-screen z-[99] hidden',
               windowSize?.innerWidth && windowSize?.innerWidth <= 1024 && showMobileMenu
-                ? 'block'
+                ? 'block overflow-auto'
                 : '',
             )}
           >
             <div className="lg:block flex justify-center">
               {!hideLinks && (
-                <div className="justify-start items-end lg:items-center flex-col lg:flex-row flex pt-[100px] relative -left-4 lg:left-0 lg:pt-0 max-w-32 lg:max-w-none">
+                <div className="justify-start items-end lg:items-center flex-col lg:flex-row flex pt-[70px] relative -left-4 lg:left-0 lg:pt-0 max-w-32 lg:max-w-none">
                   <Link
                     href="/features"
                     className={cn(
