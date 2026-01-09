@@ -18,12 +18,8 @@ export const ButtonsForLoggedUser = ({
   user: User;
   onGetAQuoteClick: () => void;
 }) => {
-  const { onSignOut } = useSignOut();
-  const router = useRouter();
-  const { pathname } = router;
-  const isAdminPortal = pathname.includes('admin-portal');
   return (
-    <>
+    <div>
       <div
         className={cn(
           'lg:justify-start justify-center items-center gap-6 flex mt-6 lg:mt-0',
@@ -57,80 +53,100 @@ export const ButtonsForLoggedUser = ({
                   <Avatar className="w-11 h-11 text-base" />
                 </Link>
               </TooltipTrigger>
-              <TooltipContent
-                side="bottom"
-                align="end"
-                className=" bg-white text-gray-700 p-4 max-w-[400px] lg:block hidden"
-              >
-                <div className="flex flex-col gap-1.5 overflow-hidden relative">
-                  <div className="flex flex-col gap-1.5">
-                    {sidebarPages.map((page, index) => {
-                      return (
-                        <Link href={page.route} key={page.route}>
-                          <div
-                            className={`relative flex  text-gray-500 items-center justify-start w-fit max-w-full px-2 py-0.5 rounded-[10px] text-sm font-semibold hover:bg-gray-100 hover:text-gray-800 focus:bg-white focus:ring-[#F2F4F7] focus:ring-4 overflow-hidden ${
-                              pathname === page.route ? 'bg-white text-gray-700' : ''
-                            }`}
-                          >
-                            {page.name}
-                          </div>
-                        </Link>
-                      );
-                    })}
-                  </div>
-                  <HorizontalLine />
-                  <div className="flex flex-col gap-1.5">
-                    {shipmentPages.map((page, index) => {
-                      return (
-                        <Link href={page.route} key={page.route}>
-                          {' '}
-                          <div
-                            className={`relative flex  text-gray-500 items-center justify-start w-fit max-w-full px-2 py-0.5 rounded-[10px] text-sm font-semibold hover:bg-gray-100 hover:text-gray-800 focus:bg-white focus:ring-[#F2F4F7] focus:ring-4 overflow-hidden  ${
-                              pathname === page.route ? 'bg-white text-gray-700' : ''
-                            }`}
-                          >
-                            {page.name}
-                          </div>
-                        </Link>
-                      );
-                    })}
-                  </div>
-                  <HorizontalLine />
-                  {user?.isGodUser === 'true' && !isAdminPortal && (
-                    <div>
-                      <Link href="/admin-portal/all-shipments/?page=1&filterBy=all">
-                        <div
-                          className={`relative flex  text-gray-500 items-center justify-start w-fit max-w-full px-2 py-0.5 rounded-[10px] text-sm font-semibold hover:bg-gray-100 hover:text-gray-800 focus:bg-white focus:ring-[#F2F4F7] focus:ring-4 overflow-hidden `}
-                        >
-                          Admin portal
-                        </div>
-                      </Link>
-                    </div>
-                  )}
-                  {user?.isGodUser === 'true' && isAdminPortal && (
-                    <div>
-                      <Link href="/dashboard/profile">
-                        <div
-                          className={`relative flex  text-gray-500 items-center justify-start w-fit max-w-full px-2 py-0.5 rounded-[10px] text-sm font-semibold hover:bg-gray-100 hover:text-gray-800 focus:bg-white focus:ring-[#F2F4F7] focus:ring-4 overflow-hidden `}
-                        >
-                          Customer portal
-                        </div>
-                      </Link>
-                    </div>
-                  )}
-                  <Link href="#" onClick={onSignOut}>
-                    <div
-                      className={`relative flex  text-gray-500 items-center justify-start w-fit max-w-full px-2 py-0.5 rounded-[10px] text-sm font-semibold hover:bg-gray-100 hover:text-gray-800 focus:bg-white focus:ring-[#F2F4F7] focus:ring-4 overflow-hidden `}
-                    >
-                      Logout
-                    </div>
-                  </Link>
-                </div>
+              <TooltipContent side="bottom" align="end" className="bg-white p-4 lg:block hidden">
+                <NavigationLinks user={user} />
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>
         </div>
       </div>
-    </>
+      <div className="flex w-full justify-center lg:hidden mt-8 pb-10 relative -left-7">
+        <NavigationLinks user={user} />
+      </div>
+    </div>
+  );
+};
+
+export const NavigationLinks = ({ user }: { user: User }) => {
+  const { onSignOut } = useSignOut();
+  const router = useRouter();
+  const { pathname } = router;
+  const isAdminPortal = pathname.includes('admin-portal');
+  return (
+    <div className="flex flex-col gap-4 lg:gap-1.5 overflow-hidden relative items-end lg:items-start text-gray-700 max-w-[400px]">
+      <div className="flex flex-col gap-4 lg:gap-1.5">
+        {sidebarPages.map((page, index) => {
+          return (
+            <Link
+              href={page.route}
+              key={page.route}
+              className="w-full flex justify-end lg:justify-start"
+            >
+              <div
+                className={`relative flex  text-gray-500 items-center justify-start w-fit max-w-full px-2 py-0.5 rounded-[10px] text-sm font-semibold hover:bg-gray-100 hover:text-gray-800 focus:bg-white focus:ring-[#F2F4F7] focus:ring-4 overflow-hidden ${
+                  pathname === page.route ? 'bg-white text-gray-700' : ''
+                }`}
+              >
+                {page.name}
+              </div>
+            </Link>
+          );
+        })}
+      </div>
+      <HorizontalLine />
+      <div className="flex flex-col gap-4 lg:gap-1.5">
+        {shipmentPages.map((page, index) => {
+          return (
+            <Link
+              href={page.route}
+              key={page.route}
+              className="w-full flex justify-end lg:justify-start"
+            >
+              {' '}
+              <div
+                className={`relative flex  text-gray-500 items-center justify-start w-fit max-w-full px-2 py-0.5 rounded-[10px] text-sm font-semibold hover:bg-gray-100 hover:text-gray-800 focus:bg-white focus:ring-[#F2F4F7] focus:ring-4 overflow-hidden  ${
+                  pathname === page.route ? 'bg-white text-gray-700' : ''
+                }`}
+              >
+                {page.name}
+              </div>
+            </Link>
+          );
+        })}
+      </div>
+      <HorizontalLine />
+      {user?.isGodUser === 'true' && !isAdminPortal && (
+        <div>
+          <Link
+            href="/admin-portal/all-shipments/?page=1&filterBy=all"
+            className="w-full flex justify-center lg:justify-start"
+          >
+            <div
+              className={`relative flex  text-gray-500 items-center justify-start w-fit max-w-full px-2 py-0.5 rounded-[10px] text-sm font-semibold hover:bg-gray-100 hover:text-gray-800 focus:bg-white focus:ring-[#F2F4F7] focus:ring-4 overflow-hidden `}
+            >
+              Admin portal
+            </div>
+          </Link>
+        </div>
+      )}
+      {user?.isGodUser === 'true' && isAdminPortal && (
+        <div>
+          <Link href="/dashboard/profile">
+            <div
+              className={`relative flex  text-gray-500 items-center justify-start w-fit max-w-full px-2 py-0.5 rounded-[10px] text-sm font-semibold hover:bg-gray-100 hover:text-gray-800 focus:bg-white focus:ring-[#F2F4F7] focus:ring-4 overflow-hidden `}
+            >
+              Customer portal
+            </div>
+          </Link>
+        </div>
+      )}
+      <Link href="#" onClick={onSignOut}>
+        <div
+          className={`relative flex  text-gray-500 items-center justify-start w-fit max-w-full px-2 py-0.5 rounded-[10px] text-sm font-semibold hover:bg-gray-100 hover:text-gray-800 focus:bg-white focus:ring-[#F2F4F7] focus:ring-4 overflow-hidden `}
+        >
+          Logout
+        </div>
+      </Link>
+    </div>
   );
 };

@@ -143,14 +143,33 @@ export async function initTransactionsInTaiInvoice(
       const transactionId = cleanAndLimitTransactionId(transaction.transactionId);
       logger.info(`<initTransactionsInTaiInvoice> - clean transactionId = ${transactionId}`);
 
-      await insertTaiInvoicePayment(
-        invoice.payerOrganization.organizationId,
-        invoice.invoiceId,
-        amountToInsert,
-        transaction.transactionDate,
-        transactionId,
-        paymentType,
-      );
+      try {
+        await insertTaiInvoicePayment(
+          invoice.payerOrganization.organizationId,
+          invoice.invoiceId,
+          amountToInsert,
+          transaction.transactionDate,
+          transactionId,
+          paymentType,
+        );
+      } catch (error) {
+        logger.error(
+          `<initTransactionsInTaiInvoice> - error inserting TAI invoice payment for shipment ID: ${invoiceBody.shipmentId}, transaction ID: ${transaction.id}. Retrying to get taiInvoicePaymentLineItemId.`,
+          { error },
+        );
+        // try to get taiInvoicePaymentLineItemId even if insert failed
+        const invoicePaymentLineItemId = await getTaiInvoicePaymentLineItemId({
+          shipmentId: invoiceBody.shipmentId,
+          checkRef: transactionId,
+        });
+        if (!invoicePaymentLineItemId) {
+          logger.error(
+            `<initTransactionsInTaiInvoice> - error inserting TAI invoice payment for shipment ID: ${invoiceBody.shipmentId}, transaction ID: ${transaction.id}. Could not retrieve taiInvoicePaymentLineItemId.`,
+            { error },
+          );
+          return;
+        }
+      }
       const taiInvoicePaymentLineItemId = await getTaiInvoicePaymentLineItemId({
         shipmentId: invoiceBody.shipmentId,
         checkRef: transactionId,
@@ -281,56 +300,63 @@ const getTaiPaymentType = (paymentMethod: string | null) => {
  * @eslint-disable-next-line no-console
  */
 export const syncTransactionsWithTaiInvoices = async (shipmentId: number) => {
-  logger.info(`<syncTransactionsWithTaiInvoices> - ${shipmentId}`);
+  try {
+    logger.info(`<syncTransactionsWithTaiInvoices> - ${shipmentId}`);
 
-  const { getTaiShipmentInvoices } = taiApiHelpers();
-  const [activeExtraCharges, shipmentInvoices, shipmentTransactionsNotAddedToInvoice] =
-    await Promise.all([
-      getActiveExtraChargesByShipmentId(shipmentId),
-      getTaiShipmentInvoices(shipmentId as number),
-      getAllShipmentTransactionsNotAddedToInvoiceByShipmentId({
-        shipmentId: shipmentId,
-      }),
-    ]);
+    const { getTaiShipmentInvoices } = taiApiHelpers();
+    const [activeExtraCharges, shipmentInvoices, shipmentTransactionsNotAddedToInvoice] =
+      await Promise.all([
+        getActiveExtraChargesByShipmentId(shipmentId),
+        getTaiShipmentInvoices(shipmentId as number),
+        getAllShipmentTransactionsNotAddedToInvoiceByShipmentId({
+          shipmentId: shipmentId,
+        }),
+      ]);
 
-  logger.info(
-    '<syncTransactionsWithTaiInvoices> - shipmentTransactionsNotAddedToInvoice:',
-    shipmentTransactionsNotAddedToInvoice,
-  );
+    logger.info(
+      '<syncTransactionsWithTaiInvoices> - shipmentTransactionsNotAddedToInvoice:',
+      shipmentTransactionsNotAddedToInvoice,
+    );
 
-  const shipmentHavePendingTransaction = !!shipmentTransactionsNotAddedToInvoice.find(
-    (transaction) => transaction?.status === StripeTransactionStatuses.Pending,
-  );
-  const shipmentPaymentStatus = !!activeExtraCharges.length
-    ? shipmentPaymentStatuses.awaiting_payment
-    : shipmentHavePendingTransaction
-    ? shipmentPaymentStatuses.pending
-    : shipmentPaymentStatuses.paid;
+    const shipmentHavePendingTransaction = !!shipmentTransactionsNotAddedToInvoice.find(
+      (transaction) => transaction?.status === StripeTransactionStatuses.Pending,
+    );
+    const shipmentPaymentStatus = !!activeExtraCharges.length
+      ? shipmentPaymentStatuses.awaiting_payment
+      : shipmentHavePendingTransaction
+      ? shipmentPaymentStatuses.pending
+      : shipmentPaymentStatuses.paid;
 
-  logger.info(
-    `<syncTransactionsWithTaiInvoices> - update shipmentPaymentStatus to - ${shipmentPaymentStatus}`,
-  );
+    logger.info(
+      `<syncTransactionsWithTaiInvoices> - update shipmentPaymentStatus to - ${shipmentPaymentStatus}`,
+    );
 
-  await updateShipmentPaymentStatusByShipmentId({
-    shipmentId: shipmentId,
-    paymentStatus: shipmentPaymentStatus,
-  });
-
-  logger.info('<syncTransactionsWithTaiInvoices> - shipmentInvoices:', shipmentInvoices);
-
-  await shipmentInvoices.reduce(async (accPromise, invoice) => {
-    return accPromise.then(async () => {
-      if (invoice.totalAmount === invoice.totalAmountApplied) {
-        return;
-      }
-      logger.info('<syncTransactionsWithTaiInvoices> - invoice.totalAmount', {
-        totalAmount: invoice.totalAmount,
-        totalAmountApplied: invoice.totalAmountApplied,
-      });
-
-      await initTransactionsInTaiInvoice(shipmentTransactionsNotAddedToInvoice, invoice);
+    await updateShipmentPaymentStatusByShipmentId({
+      shipmentId: shipmentId,
+      paymentStatus: shipmentPaymentStatus,
     });
-  }, Promise.resolve());
+
+    logger.info('<syncTransactionsWithTaiInvoices> - shipmentInvoices:', shipmentInvoices);
+
+    await shipmentInvoices.reduce(async (accPromise, invoice) => {
+      return accPromise.then(async () => {
+        if (invoice.totalAmount === invoice.totalAmountApplied) {
+          return;
+        }
+        logger.info('<syncTransactionsWithTaiInvoices> - invoice.totalAmount', {
+          totalAmount: invoice.totalAmount,
+          totalAmountApplied: invoice.totalAmountApplied,
+        });
+
+        await initTransactionsInTaiInvoice(shipmentTransactionsNotAddedToInvoice, invoice);
+      });
+    }, Promise.resolve());
+  } catch (error) {
+    logger.error(
+      `<syncTransactionsWithTaiInvoices> - error syncing transactions with TAI invoices for shipment ID: ${shipmentId}`,
+      { error },
+    );
+  }
 };
 
 /**

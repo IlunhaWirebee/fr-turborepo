@@ -7,6 +7,7 @@ import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
 import { PAYMENT_CANCELLED_STATUS, PAYMENT_FAILED_STATUS } from '@/constants/dwolla';
 import { authHelpers } from '@/lib/authHelpers';
+import { roundToTwoDigitsAfterComma } from '@/lib/helpers';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   if (req.method !== 'GET') {
@@ -39,7 +40,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       ) {
         return acc;
       }
-      return acc + transaction.totalAmount;
+      return roundToTwoDigitsAfterComma(acc + transaction.totalAmount);
     }, 0);
 
     const firstPaidAmount = getFirstPaidAmount(updatedShipment.transactions);
