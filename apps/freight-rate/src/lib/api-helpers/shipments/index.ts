@@ -585,9 +585,12 @@ const syncTaiDeletedPaymentsWithFR = async ({
       if (taiPayment) {
         return;
       }
-      logger.info(`<runInvoicesAndPaymentsSync> delete transaction: ${transaction.transactionId}`, {
-        transaction,
-      });
+      logger.info(
+        `<runInvoicesAndPaymentsSync> unassign transaction: ${transaction.transactionId}`,
+        {
+          transaction,
+        },
+      );
       await unassignTransactionFromInvoiceById(transaction.id);
     }),
   );

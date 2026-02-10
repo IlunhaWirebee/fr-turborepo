@@ -33,6 +33,16 @@ export const getInternalBillByQBBillId = async (qbBillId: string): Promise<Bill 
   }
 };
 
+export const getInternalBillByTaiBillId = async (taiBillId: number): Promise<Bill | undefined> => {
+  try {
+    return await db.query.bills.findFirst({
+      where: eq(bills.taiBillId, taiBillId),
+    });
+  } catch (error) {
+    logger.error(`<getInternalBillByTaiBillId> - error`, { error });
+  }
+};
+
 /**
  * Updates an existing internal bill in the database.
  * @param updateBody The data to update the bill with.

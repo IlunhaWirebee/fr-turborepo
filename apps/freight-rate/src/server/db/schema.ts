@@ -13,6 +13,7 @@ import {
   double,
   json,
   mysqlEnum,
+  uniqueIndex,
 } from 'drizzle-orm/mysql-core';
 
 export enum UserPaymentTerms {
@@ -866,9 +867,9 @@ export const bills = mysqlTable(
     updatedAt: timestamp('updatedAt').onUpdateNow(),
   },
   (bills) => ({
-    taiBillIdIndex: index('taiBillId_idx').on(bills.taiBillId),
     qbBillIdIndex: index('qbBillId_idx').on(bills.qbBillId),
     vendorIdIndex: index('vendorId_idx').on(bills.vendorId),
+    taiBillIdUniqueIndex: uniqueIndex('taiBillId_unique_idx').on(bills.taiBillId),
   }),
 );
 
