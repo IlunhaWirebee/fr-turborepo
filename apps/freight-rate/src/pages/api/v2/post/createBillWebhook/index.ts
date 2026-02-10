@@ -1,7 +1,11 @@
 import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
 import { TaiLCPCarrier, TAIWebhookBill } from '@/@types/TAI';
-import { createInternalBill } from '@/lib/api-helpers/bills';
+import {
+  createInternalBill,
+  getInternalBillByTaiBillId,
+  updateInternalBill,
+} from '@/lib/api-helpers/bills';
 import {
   createInternalVendor,
   getVendorById,
@@ -55,6 +59,17 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
 };
 
 const handleBillCreation = async (bill: TAIWebhookBill): Promise<void> => {
+  const existingBill = await getInternalBillByTaiBillId(bill.billId);
+
+  if (existingBill) {
+    logger.info(`<createBillWebhook> - Bill already exists, skipping`, {
+      taiBillId: bill.billId,
+      billId: existingBill.id,
+      qbBillId: existingBill.qbBillId,
+    });
+    return;
+  }
+
   let vendor = await getVendorByTaiVendorId(bill.vendor.vendorId);
 
   if (!vendor) {
@@ -92,8 +107,23 @@ const createBill = async ({
   taiBill: TAIWebhookBill;
   qbVendorId: string;
 }) => {
+  const existingBill = await getInternalBillByTaiBillId(taiBill.billId);
+
+  if (existingBill) {
+    logger.info(`<createBillWebhook> - Bill already exists before creation, skipping`, {
+      taiBillId: taiBill.billId,
+      billId: existingBill.id,
+      qbBillId: existingBill.qbBillId,
+    });
+    return;
+  }
+
   const { syncTaiBill, getTaiShipment } = taiApiHelpers();
   const shipment = await getTaiShipment(taiBill.shipmentId);
+
+  const internalBillId = await createInternalBill({
+    ...internalBillBody,
+  });
   // create bill in QuickBooks logic here
   const quickBooksBill = await createQuickBooksBill({
     amount: taiBill.totalAmount,
@@ -101,10 +131,12 @@ const createBill = async ({
     taiBill,
     shipmentType: shipment?.shipmentType,
   });
-  await createInternalBill({
-    ...internalBillBody,
-    qbBillId: quickBooksBill.Id,
+
+  await updateInternalBill({
+    updateBody: { qbBillId: quickBooksBill.Id },
+    id: internalBillId,
   });
+
   await syncTaiBill({
     billId: taiBill.billId,
     transactionId: `FR-${quickBooksBill.Id}`,
