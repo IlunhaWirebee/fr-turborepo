@@ -867,10 +867,9 @@ export const bills = mysqlTable(
     updatedAt: timestamp('updatedAt').onUpdateNow(),
   },
   (bills) => ({
-    taiBillIdIndex: index('taiBillId_idx').on(bills.taiBillId),
     qbBillIdIndex: index('qbBillId_idx').on(bills.qbBillId),
     vendorIdIndex: index('vendorId_idx').on(bills.vendorId),
-    taiBillIdUnique: uniqueIndex('taiBillId_unique').on(bills.taiBillId),
+    taiBillIdUniqueIndex: uniqueIndex('taiBillId_unique_idx').on(bills.taiBillId),
   }),
 );
 
