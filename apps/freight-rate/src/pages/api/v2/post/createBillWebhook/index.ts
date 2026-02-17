@@ -124,6 +124,14 @@ const createBill = async ({
   const internalBillId = await createInternalBill({
     ...internalBillBody,
   });
+
+  if (!internalBillId) {
+    logger.error(`<createBillWebhook> - Failed to create internal bill`, {
+      taiBillId: taiBill.billId,
+      internalBillBody,
+    });
+    return;
+  }
   // create bill in QuickBooks logic here
   const quickBooksBill = await createQuickBooksBill({
     amount: taiBill.totalAmount,
