@@ -39,20 +39,16 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       return res.status(401).json({ error: 'Unauthorized', success: false });
     }
 
-    handleBillCreation(bill)
-      .then(() => {
-        logger.info(`<createBillWebhook> - Bill created successfully bill id:${bill.billId}`);
-      })
-      .catch((error) => {
-        logger.error(`<createBillWebhook> - error: ${JSON.stringify(error)}`, { bill });
-      });
+    await handleBillCreation(bill);
+    logger.info(`<createBillWebhook> - Bill created successfully bill id:${bill.billId}`);
 
     return res.status(200).json({
       success: true,
     });
   } catch (error: any) {
-    logger.error(`<createBillWebhook> - error: ${JSON.stringify(error)}`, {
-      body: req.body,
+    logger.error(`<createBillWebhook> - error: ${JSON.stringify(error?.message)}`, {
+      billId: req.body?.billId,
+      error: JSON.stringify(error),
     });
     return res.status(500).json({ error: 'An error occurred', success: false });
   }
