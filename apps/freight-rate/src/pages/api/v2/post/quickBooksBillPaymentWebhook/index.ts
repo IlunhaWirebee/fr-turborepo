@@ -45,18 +45,13 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       billPayment,
     });
 
-    handleBillPaymentWebhook(billPayment).catch((error) => {
-      logger.error(`<quickBooksBillPaymentWebhook> - handleBillPaymentWebhook error`, {
-        error: JSON.stringify(error),
-        body: req.body,
-      });
-    });
+    await handleBillPaymentWebhook(billPayment);
 
     return res.status(200).json({
       success: true,
     });
   } catch (error: any) {
-    logger.error(`<quickBooksBillPaymentWebhook> - error`, {
+    logger.error(`<quickBooksBillPaymentWebhook> - error: ${JSON.stringify(error?.message)}`, {
       error: JSON.stringify(error),
       body: req.body,
     });
