@@ -26,8 +26,9 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
 
   try {
     const bill: TAIWebhookBill = req.body;
+    logger.info('Received bill webhook', { bill });
 
-    logger.info(`<createBillWebhook> Received bill webhook billId:${bill.billId}`);
+    logger.info(`<createBillWebhook> Received bill webhook billId:${bill?.billId}`);
 
     const { authorization } = req.headers;
 
@@ -40,7 +41,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
     }
 
     await handleBillCreation(bill);
-    logger.info(`<createBillWebhook> - Bill created successfully bill id:${bill.billId}`);
+    logger.info(`<createBillWebhook> - Bill created successfully bill id:${bill?.billId}`);
 
     return res.status(200).json({
       success: true,
