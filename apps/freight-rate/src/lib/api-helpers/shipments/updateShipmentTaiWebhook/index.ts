@@ -9,7 +9,6 @@ import {
   getShipmentByShipmentId,
   getShipmentPaidAmountFromTransactions,
   initExtraChargeLogic,
-  makeStripeRefunds,
   sendAdditionalChargeEmailToCustomerWithoutLink,
   shipmentStatusesToChange,
   updateShipmentPaymentStatusByShipmentId,
@@ -432,10 +431,7 @@ export const initInternalShipmentUpdate = async (shipmentBody: TaiShipmentRespon
   ]);
 
   if (shipmentBody.status === shipmentStatuses.canceled) {
-    logger.info(
-      `<updateShipmentWebhook> - Making stripe refund for shipment ${shipmentBody.shipmentId}`,
-    );
-    await makeStripeRefunds(shipmentBody.shipmentId);
+    logger.info(`<updateShipmentWebhook> - Canceled shipment  ${shipmentBody.shipmentId}`);
     return;
   }
 
