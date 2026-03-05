@@ -34,7 +34,6 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
     if (!isValid) {
       logger.error(`<quickBooksBillPaymentWebhook> - Invalid request signature`, {
         headers: req.headers,
-        body: req.body,
       });
       return res.status(500).json({ error: 'An error occurred', success: false });
     }
@@ -42,7 +41,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
     const billPayment: QuickBooksWebhookResponse = req.body;
 
     logger.info(`<quickBooksBillPaymentWebhook> Received bill payment payment webhook`, {
-      billPayment,
+      billPayment: JSON.stringify(billPayment),
     });
 
     await handleBillPaymentWebhook(billPayment);
@@ -51,35 +50,36 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       success: true,
     });
   } catch (error: any) {
-    logger.error(`<quickBooksBillPaymentWebhook> - error: ${JSON.stringify(error?.message)}`, {
-      error: JSON.stringify(error),
-      body: req.body,
-    });
+    logger.error(`<quickBooksBillPaymentWebhook> - error: ${JSON.stringify(error?.message)}`);
     return res.status(500).json({ error: 'An error occurred', success: false });
   }
 };
 
 const handleBillPaymentWebhook = async (billPayment: QuickBooksWebhookResponse): Promise<void> => {
-  for (const event of billPayment.eventNotifications) {
-    if (event.realmId !== process.env.NEXT_PRIVATE_QUICK_BOOKS_ACCOUNT_ID) {
-      logger.info(`<quickBooksBillPaymentWebhook> Skipping event for realmId: ${event.realmId}`);
-      continue;
-    }
-    for (const entity of event.dataChangeEvent.entities) {
-      logger.info(`<quickBooksBillPaymentWebhook> Processing bill payment with ID: ${entity.id}`);
-
-      if (
-        entity.operation !== QUICK_BOOKS_CREATE_OPERATION ||
-        entity.name !== QUICK_BOOKS_BILL_PAYMENT_ENTITY
-      ) {
-        logger.info(
-          `<quickBooksBillPaymentWebhook> Skipping non-create bill payment event for entity ID: ${entity.id}`,
-        );
+  try {
+    for (const event of billPayment.eventNotifications) {
+      if (event.realmId !== process.env.NEXT_PRIVATE_QUICK_BOOKS_ACCOUNT_ID) {
+        logger.info(`<quickBooksBillPaymentWebhook> Skipping event for realmId: ${event.realmId}`);
         continue;
       }
-      await handleBillPaymentCreationEvent(entity.id);
-      // Here you can add logic to process the bill payment, e.g., update your database
+      for (const entity of event.dataChangeEvent.entities) {
+        logger.info(`<quickBooksBillPaymentWebhook> Processing bill payment with ID: ${entity.id}`);
+
+        if (
+          entity.operation !== QUICK_BOOKS_CREATE_OPERATION ||
+          entity.name !== QUICK_BOOKS_BILL_PAYMENT_ENTITY
+        ) {
+          logger.info(
+            `<quickBooksBillPaymentWebhook> Skipping non-create bill payment event for entity ID: ${entity.id}`,
+          );
+          continue;
+        }
+        await handleBillPaymentCreationEvent(entity.id);
+        // Here you can add logic to process the bill payment, e.g., update your database
+      }
     }
+  } catch (error: any) {
+    logger.error(`<handleBillPaymentWebhook> - error: ${JSON.stringify(error?.message)}`);
   }
 };
 
