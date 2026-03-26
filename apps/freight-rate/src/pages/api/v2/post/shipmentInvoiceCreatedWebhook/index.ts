@@ -24,7 +24,6 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       invoiceId: invoiceBody.invoiceId,
       isRevision: invoiceBody.isRevision,
       createdAt: new Date().toISOString(),
-      invoiceBody,
     });
 
     const { authorization } = req.headers;
