@@ -54,7 +54,7 @@
     "jwks-rsa": "^3.0.1",
     "libphonenumber-js": "^1.10.37",
     "lucide-react": "^0.184.0",
-    "next": "13.4.1",
+    "next": "14.2.35",
     "next-axiom": "^0.x",
     "next-sanity": "^5.5.10",
     "next-sanity-image": "^6.1.1",
