@@ -27,6 +27,8 @@ import {
 import { findAuthCookiesFromLogin } from './helpers';
 import { logger } from './services/logsApiProvider';
 
+export const taiPublicApiErrorLogKeyword = '<taiPublicApiError>';
+
 export const taiApiHelpers = () => {
   const updateCustomerStatus = async (
     status: boolean,
@@ -35,25 +37,37 @@ export const taiApiHelpers = () => {
     phone: string,
     mobile: string,
   ): Promise<UpdateTaiOrganizationResponse> => {
-    const body = {
-      organizationId: customerId,
-      name: companyName,
-      enabled: status,
-      phone: phone || null,
-      mobile,
-    };
-    const { data } = await axios.put(
-      `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Customer/v2/Customers`,
-      body,
-      {
-        headers: {
-          'X-Api-Key': process.env.NEXT_PRIVATE_AUTH_TAI_API_KEY,
+    try {
+      const body = {
+        organizationId: customerId,
+        name: companyName,
+        enabled: status,
+        phone: phone || null,
+        mobile,
+      };
+      const { data } = await axios.put(
+        `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Customer/v2/Customers`,
+        body,
+        {
+          headers: {
+            'X-Api-Key': process.env.NEXT_PRIVATE_AUTH_TAI_API_KEY,
+          },
+          timeout: 60000,
         },
-        timeout: 60000,
-      },
-    );
+      );
 
-    return data;
+      return data;
+    } catch (error) {
+      logger.error(
+        `${taiPublicApiErrorLogKeyword} - <updateCustomerStatus> Error updating TAI customer status`,
+        {
+          error,
+          customerId,
+          status,
+        },
+      );
+      return;
+    }
   };
   const createCustomerAndStuffInTaiWithLambda = async (
     body: CreateCustomerAndStuffBody,
@@ -187,34 +201,41 @@ export const taiApiHelpers = () => {
     params: CreateTaiStaffAccountParams,
     authKey?: string,
   ): Promise<CreateTaiStaffAccountResponse> => {
-    const body = {
-      staffId: params.staffId,
-      login: params.email,
-      password: params.password,
-      organizationId: params.organizationId,
-      email: params.email,
-      defaultShipmentType: ['LTL'],
-      staffSettings: ['HideLTL'],
-      tariffSettings: ['NoRate'],
-      permissions: ['ReportsBasic'],
-      address: {
-        country: 'USA',
-      },
-      contactName: params.contactName,
-      enabled: true,
-      phone: params.phone,
-      mobile: params.mobile,
-    };
-    const response = await axios.post(
-      `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Staff/v2/Customer`,
-      body,
-      {
-        headers: {
-          'x-api-key': authKey ? authKey : process.env.NEXT_PRIVATE_AUTH_TAI_API_KEY,
+    try {
+      const body = {
+        staffId: params.staffId,
+        login: params.email,
+        password: params.password,
+        organizationId: params.organizationId,
+        email: params.email,
+        defaultShipmentType: ['LTL'],
+        staffSettings: ['HideLTL'],
+        tariffSettings: ['NoRate'],
+        permissions: ['ReportsBasic'],
+        address: {
+          country: 'USA',
         },
-      },
-    );
-    return response.data;
+        contactName: params.contactName,
+        enabled: true,
+        phone: params.phone,
+        mobile: params.mobile,
+      };
+      const response = await axios.post(
+        `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Staff/v2/Customer`,
+        body,
+        {
+          headers: {
+            'x-api-key': authKey ? authKey : process.env.NEXT_PRIVATE_AUTH_TAI_API_KEY,
+          },
+        },
+      );
+      return response.data;
+    } catch (error) {
+      logger.error(
+        `${taiPublicApiErrorLogKeyword} - <createTaiStaffAccount> Error creating TAI staff account`,
+        { error, params },
+      );
+    }
   };
   const createTaiCustomer = async (params: {
     name: string;
@@ -313,18 +334,26 @@ export const taiApiHelpers = () => {
     }
   };
   const createTaiShipment = async (body: any): Promise<any> => {
-    const response = await axios.post(
-      `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Shipping/v2/Shipments`,
-      body,
-      {
-        headers: {
-          'x-api-key': process.env.NEXT_PRIVATE_AUTH_TAI_API_KEY,
+    try {
+      const response = await axios.post(
+        `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Shipping/v2/Shipments`,
+        body,
+        {
+          headers: {
+            'x-api-key': process.env.NEXT_PRIVATE_AUTH_TAI_API_KEY,
+          },
+          timeout: 120_000,
         },
-        timeout: 120_000,
-      },
-    );
+      );
 
-    return response.data;
+      return response.data;
+    } catch (error) {
+      logger.error(
+        `${taiPublicApiErrorLogKeyword} - <createTaiShipment> Error creating TAI shipment`,
+        { error: JSON.stringify(error), body: JSON.stringify(body) },
+      );
+      throw error;
+    }
   };
   const updateShipmentReferenceNumbers = async ({
     shipmentId,
@@ -351,7 +380,7 @@ export const taiApiHelpers = () => {
       return response.data;
     } catch (error) {
       logger.error(
-        `<updateShipmentReferenceNumbers> ${shipmentId}; body - ${JSON.stringify(
+        `${taiPublicApiErrorLogKeyword} - <updateShipmentReferenceNumbers> ${shipmentId}; body - ${JSON.stringify(
           shipmentReferenceNumbers,
         )}; error`,
         error,
@@ -361,28 +390,42 @@ export const taiApiHelpers = () => {
   };
 
   const updateTaiStaffAccount = async (body): Promise<CreateTaiStaffAccountResponse> => {
-    const response = await axios.put(
-      `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Staff/v2/Customer`,
-      body,
-      {
-        headers: {
-          'x-api-key': process.env.NEXT_PRIVATE_AUTH_TAI_API_KEY,
+    try {
+      const response = await axios.put(
+        `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Staff/v2/Customer`,
+        body,
+        {
+          headers: {
+            'x-api-key': process.env.NEXT_PRIVATE_AUTH_TAI_API_KEY,
+          },
         },
-      },
-    );
-    return response.data;
+      );
+      return response.data;
+    } catch (error) {
+      logger.error(
+        `${taiPublicApiErrorLogKeyword} - <updateTaiStaffAccount> Error updating TAI staff account`,
+        { error, body },
+      );
+    }
   };
 
   const updateShipmentStatusToReady = async (shipmentId: string): Promise<boolean> => {
-    const response = await axios.put(
-      `${
-        process.env.NEXT_AUTH_TAI_API_URL
-      }/publicapi/marketplace/setShipmentStatus/Booked?${buildQueryParams({
-        authenticationKey: process.env.NEXT_PRIVATE_AUTH_TAI_API_KEY,
+    try {
+      const response = await axios.put(
+        `${
+          process.env.NEXT_AUTH_TAI_API_URL
+        }/publicapi/marketplace/setShipmentStatus/Booked?${buildQueryParams({
+          authenticationKey: process.env.NEXT_PRIVATE_AUTH_TAI_API_KEY,
+          shipmentId,
+        })}`,
+      );
+      return response.data;
+    } catch (error) {
+      logger.error(`${taiPublicApiErrorLogKeyword} - <updateShipmentStatusToReady> Error`, {
+        error,
         shipmentId,
-      })}`,
-    );
-    return response.data;
+      });
+    }
   };
 
   const getTaiShipment = async (
@@ -399,7 +442,9 @@ export const taiApiHelpers = () => {
       );
       return response.data;
     } catch (error) {
-      logger.error(`<getTaiShipment> - Error fetching shipment with ID ${shipmentId}: ${error}`);
+      logger.error(
+        `${taiPublicApiErrorLogKeyword} - <getTaiShipment> - Error fetching shipment with ID ${shipmentId}: ${error}`,
+      );
       return;
     }
   };
@@ -414,10 +459,21 @@ export const taiApiHelpers = () => {
         },
       );
       return response.data;
-    } catch (error) {
+    } catch (error: any) {
+      if (
+        error.response &&
+        error.response?.data?.[0].includes('Invoice not found for ShipmentId:')
+      ) {
+        logger.warn(
+          `<getTaiShipmentInvoices> - Invoices not found for ShipmentId: ${shipmentId}: ${error.response?.data.toString()}`,
+        );
+        return [];
+      }
       logger.error(
-        `<getTaiShipmentInvoices> - Error fetching invoices for shipment ID ${shipmentId}: ${error}`,
-        error,
+        `${taiPublicApiErrorLogKeyword} - <getTaiShipmentInvoices> Error fetching invoices for shipment ID ${shipmentId}: ${error}`,
+        {
+          error,
+        },
       );
       return [];
     }
@@ -435,10 +491,21 @@ export const taiApiHelpers = () => {
         },
       );
       return response.data;
-    } catch (error) {
+    } catch (error: any) {
+      if (
+        error.response &&
+        error.response?.data?.[0].includes('Invoice payments not found for ShipmentId:')
+      ) {
+        logger.warn(
+          `<getTaiInvoicePayments> - Cannot fetching invoice payments for shipment ID ${shipmentId}: ${error.response?.data.toString()}`,
+        );
+        return [];
+      }
       logger.error(
-        `<getTaiInvoicePayments> - Error fetching invoice payments for shipment ID ${shipmentId}: ${error}`,
-        error,
+        `${taiPublicApiErrorLogKeyword} - <getTaiInvoicePayments> Error fetching invoice payments for shipment ID ${shipmentId}: ${error}`,
+        {
+          error,
+        },
       );
       return [];
     }
@@ -459,48 +526,68 @@ export const taiApiHelpers = () => {
       return response.data;
     } catch (error) {
       logger.error(
-        `<getTaiShipmentPricingDetails> - Error fetching pricing details for shipment ID ${shipmentId}: ${error}`,
+        `${taiPublicApiErrorLogKeyword} - <getTaiShipmentPricingDetails> - Error fetching pricing details for shipment ID ${shipmentId}: ${error}`,
         error,
       );
       return;
     }
   };
   const getTaiInvoiceByInvoiceId = async (invoiceId: number): Promise<TaiInvoice> => {
-    const response = await axios.get(
-      `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Accounting/v2/Invoices/${invoiceId}`,
-      {
-        headers: {
-          'x-api-key': process.env.NEXT_PRIVATE_AUTH_TAI_SOTERIA_API_KEY,
+    try {
+      const response = await axios.get(
+        `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Accounting/v2/Invoices/${invoiceId}`,
+        {
+          headers: {
+            'x-api-key': process.env.NEXT_PRIVATE_AUTH_TAI_SOTERIA_API_KEY,
+          },
         },
-      },
-    );
-    return response.data;
+      );
+      return response.data;
+    } catch (error) {
+      logger.error(
+        `${taiPublicApiErrorLogKeyword} - <getTaiInvoiceByInvoiceId> - Error fetching invoice with ID ${invoiceId}: ${error}`,
+      );
+      return;
+    }
   };
   const getTaiShipmentActivityLogs = async (
     shipmentId: string,
     startDate: string,
   ): Promise<any> => {
-    const response = await axios.get(
-      `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Shipping/v2/ShipmentActivityLogs/${shipmentId}/${startDate}`,
-      {
-        // TODO: Add private key from fqf
-        headers: {
-          'x-api-key': process.env.NEXT_PRIVATE_AUTH_TAI_SOTERIA_API_KEY,
+    try {
+      const response = await axios.get(
+        `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Shipping/v2/ShipmentActivityLogs/${shipmentId}/${startDate}`,
+        {
+          headers: {
+            'x-api-key': process.env.NEXT_PRIVATE_AUTH_TAI_SOTERIA_API_KEY,
+          },
         },
-      },
-    );
-    return response.data;
+      );
+      return response.data;
+    } catch (error) {
+      logger.error(
+        `${taiPublicApiErrorLogKeyword} - <getTaiShipmentActivityLogs> - Error fetching activity logs for shipment ID ${shipmentId}: ${error}`,
+      );
+      return;
+    }
   };
   const getTaiShipmentLocationHistory = async (shipmentId: string): Promise<any> => {
-    const response = await axios.get(
-      `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Location/v2/ShipmentLocationHistory/${shipmentId}`,
-      {
-        headers: {
-          'x-api-key': process.env.NEXT_PRIVATE_AUTH_TAI_API_KEY,
+    try {
+      const response = await axios.get(
+        `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Location/v2/ShipmentLocationHistory/${shipmentId}`,
+        {
+          headers: {
+            'x-api-key': process.env.NEXT_PRIVATE_AUTH_TAI_API_KEY,
+          },
         },
-      },
-    );
-    return response.data;
+      );
+      return response.data;
+    } catch (error) {
+      logger.error(
+        `${taiPublicApiErrorLogKeyword} - <getTaiShipmentLocationHistory> - Error fetching location history for shipment ID ${shipmentId}: ${error}`,
+      );
+      return;
+    }
   };
   const insertTaiInvoicePayment = async (
     companyId: number,
@@ -510,29 +597,36 @@ export const taiApiHelpers = () => {
     transactionId: string,
     paymentType: string,
   ): Promise<any> => {
-    const body = {
-      payerOrganizationId: companyId,
-      checkDate: new Date(checkDate).toISOString(),
-      checkRef: transactionId,
-      paymentType,
-      lineItems: [
-        {
-          invoiceId,
-          amountApplied,
-        },
-      ],
-    };
+    try {
+      const body = {
+        payerOrganizationId: companyId,
+        checkDate: new Date(checkDate).toISOString(),
+        checkRef: transactionId,
+        paymentType,
+        lineItems: [
+          {
+            invoiceId,
+            amountApplied,
+          },
+        ],
+      };
 
-    const response = await axios.post(
-      `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Accounting/v2/InvoicePayments`,
-      body,
-      {
-        headers: {
-          'x-api-key': process.env.NEXT_PRIVATE_AUTH_TAI_SOTERIA_API_KEY,
+      const response = await axios.post(
+        `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Accounting/v2/InvoicePayments`,
+        body,
+        {
+          headers: {
+            'x-api-key': process.env.NEXT_PRIVATE_AUTH_TAI_SOTERIA_API_KEY,
+          },
         },
-      },
-    );
-    return response.data;
+      );
+      return response.data;
+    } catch (error) {
+      logger.error(
+        `${taiPublicApiErrorLogKeyword} - <insertTaiInvoicePayment> - Error inserting invoice payment for invoice ID ${invoiceId}: ${error}`,
+      );
+      return;
+    }
   };
 
   const getTaiAccountingProfiles = async (organizationId: string): Promise<any> => {
@@ -572,16 +666,23 @@ export const taiApiHelpers = () => {
    * @returns {Promise<any>} The response data from the TAI API.
    */
   const createTaiBillPayment = async (body: CreateTaiBillPayment): Promise<any> => {
-    const response = await axios.post(
-      `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Accounting/v2/BillPayments`,
-      body,
-      {
-        headers: {
-          'x-api-key': process.env.NEXT_PRIVATE_AUTH_TAI_SOTERIA_API_KEY,
+    try {
+      const response = await axios.post(
+        `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Accounting/v2/BillPayments`,
+        body,
+        {
+          headers: {
+            'x-api-key': process.env.NEXT_PRIVATE_AUTH_TAI_SOTERIA_API_KEY,
+          },
         },
-      },
-    );
-    return response.data;
+      );
+      return response.data;
+    } catch (error) {
+      logger.error(
+        `${taiPublicApiErrorLogKeyword} - <createTaiBillPayment> - Error creating bill payment: ${error}`,
+      );
+      return;
+    }
   };
 
   /**
@@ -590,15 +691,22 @@ export const taiApiHelpers = () => {
    * @returns {Promise<any>} The bill data from the TAI API.
    */
   const getTaiBillById = async (billId: number): Promise<TaiBill> => {
-    const response = await axios.get(
-      `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Accounting/v2/Bills/${billId}`,
-      {
-        headers: {
-          'x-api-key': process.env.NEXT_PRIVATE_AUTH_TAI_SOTERIA_API_KEY,
+    try {
+      const response = await axios.get(
+        `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Accounting/v2/Bills/${billId}`,
+        {
+          headers: {
+            'x-api-key': process.env.NEXT_PRIVATE_AUTH_TAI_SOTERIA_API_KEY,
+          },
         },
-      },
-    );
-    return response.data;
+      );
+      return response.data;
+    } catch (error) {
+      logger.error(
+        `${taiPublicApiErrorLogKeyword} - <getTaiBillById> - Error fetching bill with ID ${billId}: ${error}`,
+      );
+      return;
+    }
   };
   /**
    * Fetches a bill payments from TAI by its associated bill ID.
@@ -606,15 +714,22 @@ export const taiApiHelpers = () => {
    * @returns {Promise<TaiBillPayment[]>} The bill payments from the TAI API.
    */
   const getTaiBillPaymentsByShipmentId = async (shipmentId: number): Promise<TaiBillPayment[]> => {
-    const response = await axios.get(
-      `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Accounting/v2/BillPayments/Shipment/${shipmentId}`,
-      {
-        headers: {
-          'x-api-key': process.env.NEXT_PRIVATE_AUTH_TAI_SOTERIA_API_KEY,
+    try {
+      const response = await axios.get(
+        `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Accounting/v2/BillPayments/Shipment/${shipmentId}`,
+        {
+          headers: {
+            'x-api-key': process.env.NEXT_PRIVATE_AUTH_TAI_SOTERIA_API_KEY,
+          },
         },
-      },
-    );
-    return response.data;
+      );
+      return response.data;
+    } catch (error) {
+      logger.error(
+        `${taiPublicApiErrorLogKeyword} - <getTaiBillPaymentsByShipmentId> - Error fetching bill payments for shipment ID ${shipmentId}: ${error}`,
+      );
+      return;
+    }
   };
   /**
    * Fetches a LCP carrier from TAI by its associated carrier master ID.
@@ -622,15 +737,22 @@ export const taiApiHelpers = () => {
    * @returns {Promise<any>} The carrier data from the TAI API.
    */
   const getTaiLCPCarrierByCarrierMasterId = async (id: number): Promise<TaiLCPCarrier> => {
-    const response = await axios.get(
-      `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Carriers/v2/Carriers/Master/${id}`,
-      {
-        headers: {
-          'x-api-key': process.env.NEXT_PRIVATE_AUTH_TAI_SOTERIA_API_KEY,
+    try {
+      const response = await axios.get(
+        `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Carriers/v2/Carriers/Master/${id}`,
+        {
+          headers: {
+            'x-api-key': process.env.NEXT_PRIVATE_AUTH_TAI_SOTERIA_API_KEY,
+          },
         },
-      },
-    );
-    return response.data;
+      );
+      return response.data;
+    } catch (error) {
+      logger.error(
+        `${taiPublicApiErrorLogKeyword} - <getTaiLCPCarrierByCarrierMasterId> - Error fetching LCP carrier with Master ID ${id}: ${error}`,
+      );
+      return;
+    }
   };
 
   /**
@@ -670,32 +792,46 @@ export const taiApiHelpers = () => {
   };
 
   const syncTaiBill = async (body: { billId: number; transactionId: string }): Promise<any> => {
-    const response = await axios.put(
-      `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Accounting/v2/Bills/Sync`,
-      { ...body, status: 'Complete' },
-      {
-        headers: {
-          'x-api-key': process.env.NEXT_PRIVATE_AUTH_TAI_SOTERIA_API_KEY,
+    try {
+      const response = await axios.put(
+        `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Accounting/v2/Bills/Sync`,
+        { ...body, status: 'Complete' },
+        {
+          headers: {
+            'x-api-key': process.env.NEXT_PRIVATE_AUTH_TAI_SOTERIA_API_KEY,
+          },
         },
-      },
-    );
-    return response.data;
+      );
+      return response.data;
+    } catch (error) {
+      logger.error(
+        `${taiPublicApiErrorLogKeyword} - <syncTaiBill> Error syncing bill with ID ${body.billId}: ${error}`,
+      );
+      return;
+    }
   };
 
   const syncTaiBillPayment = async (body: {
     billPaymentId: number;
     transactionId: string;
   }): Promise<any> => {
-    const response = await axios.put(
-      `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Accounting/v2/BillPayments/Sync`,
-      { ...body, status: 'Complete' },
-      {
-        headers: {
-          'x-api-key': process.env.NEXT_PRIVATE_AUTH_TAI_SOTERIA_API_KEY,
+    try {
+      const response = await axios.put(
+        `${process.env.NEXT_AUTH_TAI_API_URL}/PublicApi/Accounting/v2/BillPayments/Sync`,
+        { ...body, status: 'Complete' },
+        {
+          headers: {
+            'x-api-key': process.env.NEXT_PRIVATE_AUTH_TAI_SOTERIA_API_KEY,
+          },
         },
-      },
-    );
-    return response.data;
+      );
+      return response.data;
+    } catch (error) {
+      logger.error(
+        `${taiPublicApiErrorLogKeyword} - <syncTaiBillPayment> Error syncing bill payment with ID ${body.billPaymentId}: ${error}`,
+      );
+      return;
+    }
   };
 
   return {
