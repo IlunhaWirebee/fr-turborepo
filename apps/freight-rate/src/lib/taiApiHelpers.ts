@@ -350,9 +350,9 @@ export const taiApiHelpers = () => {
     } catch (error) {
       logger.error(
         `${taiPublicApiErrorLogKeyWord} - <createTaiShipment> Error creating TAI shipment`,
-        { error, body },
+        { error: JSON.stringify(error), body: JSON.stringify(body) },
       );
-      return;
+      throw error;
     }
   };
   const updateShipmentReferenceNumbers = async ({
