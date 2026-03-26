@@ -3,6 +3,7 @@ import { runInvoicesAndPaymentsSync } from '@/lib/api-helpers/shipments';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
 import { initInternalShipmentUpdate } from '@/lib/api-helpers/shipments/updateShipmentTaiWebhook';
+import { randomUUID } from 'crypto';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   if (req.method !== 'POST') {
@@ -10,6 +11,8 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   }
 
   try {
+    const startedAt = Date.now();
+    const syncRunId = randomUUID();
     const shipmentBody: TaiShipmentResponse = req.body;
     logger.info(`<updateShipmentWebhook> ${shipmentBody.shipmentId} body:`, { shipmentBody });
 
@@ -27,7 +30,16 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
     // sync invoices if payment status is awaiting payment
     // in case of shipment already has payment in tai - create
     // payment in FR system and sync invoices
-    runInvoicesAndPaymentsSync(shipmentBody.shipmentId, true);
+    await runInvoicesAndPaymentsSync(shipmentBody.shipmentId, true, {
+      syncRunId,
+      source: 'update_customer_shipment_webhook',
+    });
+
+    logger.info('<updateShipmentWebhook> - sync completed', {
+      syncRunId,
+      shipmentId: shipmentBody.shipmentId,
+      durationMs: Date.now() - startedAt,
+    });
 
     return res.status(200).json({
       success: true,

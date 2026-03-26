@@ -57,7 +57,11 @@ import { cleanAndLimitTransactionId, roundToTwoDigitsAfterComma } from '@/lib/he
 import { logger } from '@/lib/services/logsApiProvider';
 import { sendEmailHelpers } from '@/lib/sendEmail/sendEmailHelpers';
 import { taiApiHelpers } from '@/lib/taiApiHelpers';
-import { syncTransactionsWithTaiInvoices, updateInvoiceData } from '@/lib/apiPaymentHelpers';
+import {
+  syncTransactionsWithTaiInvoices,
+  updateInvoiceData,
+  type TaiSyncLogContext,
+} from '@/lib/apiPaymentHelpers';
 import { getInternalUserByStaffId } from '@/lib/api-helpers/users';
 import {
   getLastShipmentPriceLineItemsHistoryDiff,
@@ -332,9 +336,18 @@ export const sendAdditionalChargeEmailToCustomerWithoutLink = async ({
 export const runInvoicesAndPaymentsSync = async (
   shipmentId: number,
   ignoreShipmentUpdate = false,
+  syncContext: TaiSyncLogContext = {},
 ) => {
+  const startedAt = Date.now();
   const { getTaiShipmentInvoices, getTaiInvoicePayments } = taiApiHelpers();
   const shipment = await getDetailedShipmentForInvoiceSync(Number(shipmentId));
+
+  logger.info(`<runInvoicesAndPaymentsSync> ${shipmentId} - started`, {
+    shipmentId,
+    ignoreShipmentUpdate,
+    syncRunId: syncContext.syncRunId || 'not_provided',
+    source: syncContext.source || 'unknown',
+  });
 
   if (!shipment || !shipment?.companyId) {
     return;
@@ -355,6 +368,14 @@ export const runInvoicesAndPaymentsSync = async (
       invoicePayments: [],
       shipmentId: shipment.shipmentId,
     });
+
+    logger.info(`<runInvoicesAndPaymentsSync> ${shipmentId} - finished without invoices`, {
+      shipmentId,
+      ignoreShipmentUpdate,
+      syncRunId: syncContext.syncRunId || 'not_provided',
+      source: syncContext.source || 'unknown',
+      durationMs: Date.now() - startedAt,
+    });
     return;
   }
 
@@ -368,6 +389,7 @@ export const runInvoicesAndPaymentsSync = async (
     frInvoicesIds,
     shipmentId: shipment.shipmentId,
     companyId,
+    syncContext,
   });
 
   const invoicesTotalAmount = taiInvoices.reduce((acc: number, invoice: TaiInvoice) => {
@@ -383,6 +405,14 @@ export const runInvoicesAndPaymentsSync = async (
       },
     );
     await updateInternalShipment(shipmentId);
+
+    logger.info(`<runInvoicesAndPaymentsSync> ${shipmentId} - finished by updateInternalShipment`, {
+      shipmentId,
+      ignoreShipmentUpdate,
+      syncRunId: syncContext.syncRunId || 'not_provided',
+      source: syncContext.source || 'unknown',
+      durationMs: Date.now() - startedAt,
+    });
     return;
   }
 
@@ -400,12 +430,20 @@ export const runInvoicesAndPaymentsSync = async (
   });
 
   await Promise.all([
-    syncTransactionsWithTaiInvoices(shipmentId),
+    syncTransactionsWithTaiInvoices(shipmentId, syncContext),
     syncShipmentPaymentLineItems({
       shipmentId: shipment.shipmentId,
       companyId: parseInt(companyId),
     }),
   ]);
+
+  logger.info(`<runInvoicesAndPaymentsSync> ${shipmentId} - finished`, {
+    shipmentId,
+    ignoreShipmentUpdate,
+    syncRunId: syncContext.syncRunId || 'not_provided',
+    source: syncContext.source || 'unknown',
+    durationMs: Date.now() - startedAt,
+  });
 };
 
 const syncInvoices = async ({
@@ -413,16 +451,18 @@ const syncInvoices = async ({
   frInvoicesIds,
   shipmentId,
   companyId,
+  syncContext,
 }: {
   taiInvoices: TaiInvoice[];
   frInvoicesIds: { invoiceId: number }[];
   shipmentId: number;
   companyId: string;
+  syncContext: TaiSyncLogContext;
 }): Promise<void> => {
   try {
-    await Promise.all([
+    await Promise.all(
       taiInvoices.map((invoice: TaiInvoice) => updateInvoiceData(invoice.invoiceId)),
-    ]);
+    );
   } catch (error: any) {
     logger.error(`<runInvoicesAndPaymentsSync> ${shipmentId} error`, error);
   }
@@ -472,8 +512,18 @@ const syncInvoices = async ({
     },
   );
 
-  await Promise.all([invoicesToAdd.map((invoice) => initInvoiceCreationLogic(invoice))]);
-  await syncTransactionsWithTaiInvoices(shipmentId);
+  await Promise.all(
+    invoicesToAdd.map((invoice) =>
+      initInvoiceCreationLogic(invoice, {
+        syncRunId: syncContext.syncRunId,
+        source: `${syncContext.source || 'unknown'}:syncInvoices:addInvoice`,
+      }),
+    ),
+  );
+  await syncTransactionsWithTaiInvoices(shipmentId, {
+    syncRunId: syncContext.syncRunId,
+    source: `${syncContext.source || 'unknown'}:syncInvoices`,
+  });
 };
 
 /**
@@ -832,8 +882,8 @@ export const getShipmentsListWithCorrectPaymentStatuses = (
         shipment.status === shipmentStatuses.pendingCancellation
           ? shipmentStatuses.pendingCancellation
           : shipment.taiStatus
-          ? shipment.taiStatus
-          : shipment.status,
+            ? shipment.taiStatus
+            : shipment.status,
 
       paymentStatus: shipment.paymentStatus
         ? shipment.paymentStatus

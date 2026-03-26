@@ -10,6 +10,7 @@ import {
 } from '@/lib/api-helpers/shipmentTransactions';
 import { getExtraChargesByShipmentId } from '@/lib/api-helpers/extraCharges';
 import { updateShipmentPaymentStatusByShipmentId } from '@/lib/api-helpers/shipments';
+import { randomUUID } from 'crypto';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   if (req.method !== 'POST') {
@@ -28,15 +29,17 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
 
   logger.info('Stripe succeeded payment webhook payload', payload);
 
-  handleSucceededPaymentWebhook(payload);
+  const syncRunId = randomUUID();
+  await handleSucceededPaymentWebhook(payload, syncRunId);
 
   return res.status(200).json({
     success: true,
   });
 };
 
-const handleSucceededPaymentWebhook = async (payload: any) => {
+const handleSucceededPaymentWebhook = async (payload: any, syncRunId: string) => {
   try {
+    const startedAt = Date.now();
     const stripe = new stripeInstance(process.env.NEXT_PRIVATE_STRIPE_SECRET_KEY || '', {});
     const endpointSecret = process.env.NEXT_PRIVATE_STRIPE_WEBHOOK_SECRET_KEY || '';
 
@@ -71,6 +74,13 @@ const handleSucceededPaymentWebhook = async (payload: any) => {
     });
 
     const shipmentId = shipmentTransaction.shipmentId as number;
+
+    logger.info('<handleSucceededPaymentWebhook> - start sync with tai', {
+      syncRunId,
+      shipmentId,
+      chargeId,
+    });
+
     const shipmentExtraCharges = await getExtraChargesByShipmentId(shipmentId);
 
     if (!shipmentExtraCharges || !shipmentExtraCharges.length) {
@@ -100,8 +110,21 @@ const handleSucceededPaymentWebhook = async (payload: any) => {
     }
     // @TODO change extra charges status to paid
 
-    await syncTransactionsWithTaiInvoices(shipmentId);
+    await syncTransactionsWithTaiInvoices(shipmentId, {
+      syncRunId,
+      source: 'stripe_payment_processed_webhook',
+    });
+
+    logger.info('<handleSucceededPaymentWebhook> - completed', {
+      syncRunId,
+      shipmentId,
+      chargeId,
+      durationMs: Date.now() - startedAt,
+    });
   } catch (error: any) {
-    logger.error('<handleSucceededPaymentWebhook> stripe succeeded payment webhook error', error);
+    logger.error('<handleSucceededPaymentWebhook> stripe succeeded payment webhook error', {
+      syncRunId,
+      error,
+    });
   }
 };

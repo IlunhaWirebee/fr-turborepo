@@ -8,24 +8,28 @@ import { logger } from '@/lib/services/logsApiProvider';
 import { PAYMENT_CANCELLED_STATUS, PAYMENT_FAILED_STATUS } from '@/constants/dwolla';
 import { authHelpers } from '@/lib/authHelpers';
 import { roundToTwoDigitsAfterComma } from '@/lib/helpers';
+import { randomUUID } from 'crypto';
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   if (req.method !== 'GET') {
     return res.status(405).json({ error: 'Method not allowed', success: false });
   }
   try {
+    const syncRunId = randomUUID();
     const { authMiddleware } = authHelpers();
 
     await authMiddleware(req, res);
 
     const { shipmentId } = req.query;
+    const parsedShipmentId = parseInt(shipmentId as string);
 
-    await runInvoicesAndPaymentsSync(parseInt(shipmentId as string));
+    await runInvoicesAndPaymentsSync(parsedShipmentId, false, {
+      syncRunId,
+      source: 'get_shipment_payments_details',
+    });
 
     const updatedShipment =
-      await getShipmentWithExtraChargesAndTransactionsAndLineItemsByShipmentId(
-        parseInt(shipmentId as string),
-      );
+      await getShipmentWithExtraChargesAndTransactionsAndLineItemsByShipmentId(parsedShipmentId);
 
     const priceLineItems = updatedShipment?.priceLineItems;
 
