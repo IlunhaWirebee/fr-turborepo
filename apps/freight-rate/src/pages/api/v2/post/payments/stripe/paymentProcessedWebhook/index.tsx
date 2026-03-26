@@ -27,7 +27,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
     });
   }
 
-  logger.info('Stripe succeeded payment webhook payload', payload);
+  logger.info('Stripe succeeded payment webhook payload', { payload: JSON.stringify(payload) });
 
   const syncRunId = randomUUID();
   await handleSucceededPaymentWebhook(payload, syncRunId);

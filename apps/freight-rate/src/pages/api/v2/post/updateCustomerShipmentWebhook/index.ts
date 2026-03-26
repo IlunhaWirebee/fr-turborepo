@@ -14,7 +14,9 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
     const startedAt = Date.now();
     const syncRunId = randomUUID();
     const shipmentBody: TaiShipmentResponse = req.body;
-    logger.info(`<updateShipmentWebhook> ${shipmentBody.shipmentId} body:`, { shipmentBody });
+    logger.info(`<updateShipmentWebhook> ${shipmentBody.shipmentId} body:`, {
+      shipmentBody: JSON.stringify(shipmentBody),
+    });
 
     const { authorization } = req.headers;
 

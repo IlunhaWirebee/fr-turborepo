@@ -26,7 +26,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
 
   try {
     const bill: TAIWebhookBill = req.body;
-    logger.info('Received bill webhook', { bill });
+    logger.info('Received bill webhook', { bill: JSON.stringify(bill) });
 
     logger.info(`<createBillWebhook> Received bill webhook billId:${bill?.billId}`);
 

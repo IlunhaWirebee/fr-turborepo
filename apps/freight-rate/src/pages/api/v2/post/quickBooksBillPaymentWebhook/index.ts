@@ -33,7 +33,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
     );
     if (!isValid) {
       logger.error(`<quickBooksBillPaymentWebhook> - Invalid request signature`, {
-        headers: req.headers,
+        headers: JSON.stringify(req.headers),
       });
       return res.status(500).json({ error: 'An error occurred', success: false });
     }
