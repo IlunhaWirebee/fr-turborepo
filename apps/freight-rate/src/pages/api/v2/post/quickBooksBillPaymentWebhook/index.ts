@@ -5,6 +5,7 @@ import { QuickBooksWebhookResponse } from '@/@types/QuickBooks';
 import { getQuickBooksBillPaymentById } from '@/lib/api-helpers/quickBooks';
 import {
   createInternalQBBillPayment,
+  getQBPaymentByQBId,
   updateInternalQBBillPayment,
 } from '@/lib/api-helpers/billPayments';
 import { getInternalBillByQBBillId, updateInternalBill } from '@/lib/api-helpers/bills';
@@ -113,6 +114,15 @@ const handleBillPaymentCreationEvent = async (billPaymentId: string): Promise<vo
     if (!internalBill) {
       logger.warn(
         `<handleBillPaymentCreationEvent> - No internal bill found for QB Bill ID: ${line.LinkedTxn[0]?.TxnId}`,
+      );
+      continue;
+    }
+
+    const qbPayment = await getQBPaymentByQBId(qbBillPayment?.Id);
+
+    if (qbPayment) {
+      logger.info(
+        `<handleBillPaymentCreationEvent> - QB Payment with ID ${qbPayment.qbPaymentId} already exists in the database, skipping creation`,
       );
       continue;
     }

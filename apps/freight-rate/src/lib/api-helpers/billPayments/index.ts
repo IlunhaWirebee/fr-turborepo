@@ -48,6 +48,23 @@ export const getQBPaymentByTaiBillPaymentId = async (
       where: eq(quickBooksPayments.taiBillPaymentId, taiBillPaymentId),
     });
   } catch (error) {
-    logger.error(`<getQBPaymentByTaiBillPaymentId> - error`, { error });
+    logger.error(`<getQBPaymentByTaiBillPaymentId> - error`, { error: JSON.stringify(error) });
+  }
+};
+
+/**
+ * Fetches an internal QuickBooks bill payment from the database using the QuickBooks payment ID.
+ * @param qbPaymentId The QuickBooks payment ID to search for.
+ * @returns The QuickBooks bill payment object if found, otherwise undefined.
+ */
+export const getQBPaymentByQBId = async (
+  qbPaymentId: string,
+): Promise<QuickBooksPayment | undefined> => {
+  try {
+    return await db.query.quickBooksPayments.findFirst({
+      where: eq(quickBooksPayments.qbPaymentId, qbPaymentId),
+    });
+  } catch (error) {
+    logger.error(`<getQBPaymentByQBId> - error`, { error: JSON.stringify(error) });
   }
 };
