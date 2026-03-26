@@ -27,7 +27,7 @@ import {
 import { findAuthCookiesFromLogin } from './helpers';
 import { logger } from './services/logsApiProvider';
 
-export const taiPublicApiErrorLogKeyWord = '<taiPublicApiError>';
+export const taiPublicApiErrorLogKeyword = '<taiPublicApiError>';
 
 export const taiApiHelpers = () => {
   const updateCustomerStatus = async (
@@ -59,7 +59,7 @@ export const taiApiHelpers = () => {
       return data;
     } catch (error) {
       logger.error(
-        `${taiPublicApiErrorLogKeyWord} - <updateCustomerStatus> Error updating TAI customer status`,
+        `${taiPublicApiErrorLogKeyword} - <updateCustomerStatus> Error updating TAI customer status`,
         {
           error,
           customerId,
@@ -232,7 +232,7 @@ export const taiApiHelpers = () => {
       return response.data;
     } catch (error) {
       logger.error(
-        `${taiPublicApiErrorLogKeyWord} - <createTaiStaffAccount> Error creating TAI staff account`,
+        `${taiPublicApiErrorLogKeyword} - <createTaiStaffAccount> Error creating TAI staff account`,
         { error, params },
       );
     }
@@ -349,7 +349,7 @@ export const taiApiHelpers = () => {
       return response.data;
     } catch (error) {
       logger.error(
-        `${taiPublicApiErrorLogKeyWord} - <createTaiShipment> Error creating TAI shipment`,
+        `${taiPublicApiErrorLogKeyword} - <createTaiShipment> Error creating TAI shipment`,
         { error: JSON.stringify(error), body: JSON.stringify(body) },
       );
       throw error;
@@ -380,7 +380,7 @@ export const taiApiHelpers = () => {
       return response.data;
     } catch (error) {
       logger.error(
-        `${taiPublicApiErrorLogKeyWord} - <updateShipmentReferenceNumbers> ${shipmentId}; body - ${JSON.stringify(
+        `${taiPublicApiErrorLogKeyword} - <updateShipmentReferenceNumbers> ${shipmentId}; body - ${JSON.stringify(
           shipmentReferenceNumbers,
         )}; error`,
         error,
@@ -403,7 +403,7 @@ export const taiApiHelpers = () => {
       return response.data;
     } catch (error) {
       logger.error(
-        `${taiPublicApiErrorLogKeyWord} - <updateTaiStaffAccount> Error updating TAI staff account`,
+        `${taiPublicApiErrorLogKeyword} - <updateTaiStaffAccount> Error updating TAI staff account`,
         { error, body },
       );
     }
@@ -421,7 +421,7 @@ export const taiApiHelpers = () => {
       );
       return response.data;
     } catch (error) {
-      logger.error(`${taiPublicApiErrorLogKeyWord} - <updateShipmentStatusToReady> Error`, {
+      logger.error(`${taiPublicApiErrorLogKeyword} - <updateShipmentStatusToReady> Error`, {
         error,
         shipmentId,
       });
@@ -443,7 +443,7 @@ export const taiApiHelpers = () => {
       return response.data;
     } catch (error) {
       logger.error(
-        `${taiPublicApiErrorLogKeyWord} - <getTaiShipment> - Error fetching shipment with ID ${shipmentId}: ${error}`,
+        `${taiPublicApiErrorLogKeyword} - <getTaiShipment> - Error fetching shipment with ID ${shipmentId}: ${error}`,
       );
       return;
     }
@@ -470,7 +470,7 @@ export const taiApiHelpers = () => {
         return [];
       }
       logger.error(
-        `${taiPublicApiErrorLogKeyWord} - <getTaiShipmentInvoices> Error fetching invoices for shipment ID ${shipmentId}: ${error}`,
+        `${taiPublicApiErrorLogKeyword} - <getTaiShipmentInvoices> Error fetching invoices for shipment ID ${shipmentId}: ${error}`,
         {
           error,
         },
@@ -502,7 +502,7 @@ export const taiApiHelpers = () => {
         return [];
       }
       logger.error(
-        `${taiPublicApiErrorLogKeyWord} - <getTaiInvoicePayments> Error fetching invoice payments for shipment ID ${shipmentId}: ${error}`,
+        `${taiPublicApiErrorLogKeyword} - <getTaiInvoicePayments> Error fetching invoice payments for shipment ID ${shipmentId}: ${error}`,
         {
           error,
         },
@@ -526,7 +526,7 @@ export const taiApiHelpers = () => {
       return response.data;
     } catch (error) {
       logger.error(
-        `${taiPublicApiErrorLogKeyWord} - <getTaiShipmentPricingDetails> - Error fetching pricing details for shipment ID ${shipmentId}: ${error}`,
+        `${taiPublicApiErrorLogKeyword} - <getTaiShipmentPricingDetails> - Error fetching pricing details for shipment ID ${shipmentId}: ${error}`,
         error,
       );
       return;
@@ -545,7 +545,7 @@ export const taiApiHelpers = () => {
       return response.data;
     } catch (error) {
       logger.error(
-        `${taiPublicApiErrorLogKeyWord} - <getTaiInvoiceByInvoiceId> - Error fetching invoice with ID ${invoiceId}: ${error}`,
+        `${taiPublicApiErrorLogKeyword} - <getTaiInvoiceByInvoiceId> - Error fetching invoice with ID ${invoiceId}: ${error}`,
       );
       return;
     }
@@ -566,7 +566,7 @@ export const taiApiHelpers = () => {
       return response.data;
     } catch (error) {
       logger.error(
-        `${taiPublicApiErrorLogKeyWord} - <getTaiShipmentActivityLogs> - Error fetching activity logs for shipment ID ${shipmentId}: ${error}`,
+        `${taiPublicApiErrorLogKeyword} - <getTaiShipmentActivityLogs> - Error fetching activity logs for shipment ID ${shipmentId}: ${error}`,
       );
       return;
     }
@@ -584,7 +584,7 @@ export const taiApiHelpers = () => {
       return response.data;
     } catch (error) {
       logger.error(
-        `${taiPublicApiErrorLogKeyWord} - <getTaiShipmentLocationHistory> - Error fetching location history for shipment ID ${shipmentId}: ${error}`,
+        `${taiPublicApiErrorLogKeyword} - <getTaiShipmentLocationHistory> - Error fetching location history for shipment ID ${shipmentId}: ${error}`,
       );
       return;
     }
@@ -623,7 +623,7 @@ export const taiApiHelpers = () => {
       return response.data;
     } catch (error) {
       logger.error(
-        `${taiPublicApiErrorLogKeyWord} - <insertTaiInvoicePayment> - Error inserting invoice payment for invoice ID ${invoiceId}: ${error}`,
+        `${taiPublicApiErrorLogKeyword} - <insertTaiInvoicePayment> - Error inserting invoice payment for invoice ID ${invoiceId}: ${error}`,
       );
       return;
     }
@@ -679,7 +679,7 @@ export const taiApiHelpers = () => {
       return response.data;
     } catch (error) {
       logger.error(
-        `${taiPublicApiErrorLogKeyWord} - <createTaiBillPayment> - Error creating bill payment: ${error}`,
+        `${taiPublicApiErrorLogKeyword} - <createTaiBillPayment> - Error creating bill payment: ${error}`,
       );
       return;
     }
@@ -703,7 +703,7 @@ export const taiApiHelpers = () => {
       return response.data;
     } catch (error) {
       logger.error(
-        `${taiPublicApiErrorLogKeyWord} - <getTaiBillById> - Error fetching bill with ID ${billId}: ${error}`,
+        `${taiPublicApiErrorLogKeyword} - <getTaiBillById> - Error fetching bill with ID ${billId}: ${error}`,
       );
       return;
     }
@@ -726,7 +726,7 @@ export const taiApiHelpers = () => {
       return response.data;
     } catch (error) {
       logger.error(
-        `${taiPublicApiErrorLogKeyWord} - <getTaiBillPaymentsByShipmentId> - Error fetching bill payments for shipment ID ${shipmentId}: ${error}`,
+        `${taiPublicApiErrorLogKeyword} - <getTaiBillPaymentsByShipmentId> - Error fetching bill payments for shipment ID ${shipmentId}: ${error}`,
       );
       return;
     }
@@ -749,7 +749,7 @@ export const taiApiHelpers = () => {
       return response.data;
     } catch (error) {
       logger.error(
-        `${taiPublicApiErrorLogKeyWord} - <getTaiLCPCarrierByCarrierMasterId> - Error fetching LCP carrier with Master ID ${id}: ${error}`,
+        `${taiPublicApiErrorLogKeyword} - <getTaiLCPCarrierByCarrierMasterId> - Error fetching LCP carrier with Master ID ${id}: ${error}`,
       );
       return;
     }
@@ -805,7 +805,7 @@ export const taiApiHelpers = () => {
       return response.data;
     } catch (error) {
       logger.error(
-        `${taiPublicApiErrorLogKeyWord} - <syncTaiBill> Error syncing bill with ID ${body.billId}: ${error}`,
+        `${taiPublicApiErrorLogKeyword} - <syncTaiBill> Error syncing bill with ID ${body.billId}: ${error}`,
       );
       return;
     }
@@ -828,7 +828,7 @@ export const taiApiHelpers = () => {
       return response.data;
     } catch (error) {
       logger.error(
-        `${taiPublicApiErrorLogKeyWord} - <syncTaiBillPayment> Error syncing bill payment with ID ${body.billPaymentId}: ${error}`,
+        `${taiPublicApiErrorLogKeyword} - <syncTaiBillPayment> Error syncing bill payment with ID ${body.billPaymentId}: ${error}`,
       );
       return;
     }

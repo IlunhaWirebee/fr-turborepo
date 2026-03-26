@@ -1,6 +1,6 @@
 import { getFilteredRateQuotes } from '@/lib/api-helpers/getRateQuote';
 import { logger } from '@/lib/services/logsApiProvider';
-import { taiPublicApiErrorLogKeyWord } from '@/lib/taiApiHelpers';
+import { taiPublicApiErrorLogKeyword } from '@/lib/taiApiHelpers';
 import { NextApiRequest, NextApiResponse } from 'next';
 
 export default async (request: NextApiRequest, response: NextApiResponse<any>) => {
@@ -26,7 +26,7 @@ export default async (request: NextApiRequest, response: NextApiResponse<any>) =
 
       const quotes = await getFilteredRateQuotes(body);
 
-      logger.info(`${taiPublicApiErrorLogKeyWord} <getQuoteRate> finished successfully`);
+      logger.info(`${taiPublicApiErrorLogKeyword} <getQuoteRate> finished successfully`);
 
       return response.status(200).json({ status: true, quotes });
     } catch (secondError: any) {
