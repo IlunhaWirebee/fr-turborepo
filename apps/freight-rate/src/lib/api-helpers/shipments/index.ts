@@ -358,7 +358,7 @@ export const runInvoicesAndPaymentsSync = async (
   const transactions = shipment.transactions;
 
   logger.info(`<runInvoicesAndPaymentsSync> ${shipmentId} - detailed shipment:`, {
-    shipment,
+    shipment: JSON.stringify(shipment),
   });
 
   if (!shipment.invoices?.length) {
@@ -663,11 +663,11 @@ export const syncTaiPaymentWhichNotExistInFR = async (
   const activeExtraCharges = await getActiveExtraChargesByShipmentId(shipmentId);
 
   logger.info('Sync Tai payment which not exist in FR', {
-    invoicePayments,
-    transactions,
+    invoicePayments: JSON.stringify(invoicePayments),
+    transactions: JSON.stringify(transactions),
     shipmentId,
     companyId,
-    activeExtraCharges,
+    activeExtraCharges: JSON.stringify(activeExtraCharges),
   });
 
   const paymentsToCreate = invoicePayments.filter((payment) => {
@@ -882,8 +882,8 @@ export const getShipmentsListWithCorrectPaymentStatuses = (
         shipment.status === shipmentStatuses.pendingCancellation
           ? shipmentStatuses.pendingCancellation
           : shipment.taiStatus
-            ? shipment.taiStatus
-            : shipment.status,
+          ? shipment.taiStatus
+          : shipment.status,
 
       paymentStatus: shipment.paymentStatus
         ? shipment.paymentStatus
