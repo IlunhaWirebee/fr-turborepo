@@ -448,8 +448,8 @@ export const syncTransactionsWithTaiInvoices = async (
     const shipmentPaymentStatus = !!activeExtraCharges.length
       ? shipmentPaymentStatuses.awaiting_payment
       : shipmentHavePendingTransaction
-        ? shipmentPaymentStatuses.pending
-        : shipmentPaymentStatuses.paid;
+      ? shipmentPaymentStatuses.pending
+      : shipmentPaymentStatuses.paid;
 
     logger.info(
       `<syncTransactionsWithTaiInvoices> - update shipmentPaymentStatus to - ${shipmentPaymentStatus}`,
@@ -468,7 +468,7 @@ export const syncTransactionsWithTaiInvoices = async (
       ...logMeta,
       shipmentId,
       shipmentInvoicesCount: shipmentInvoices.length,
-      shipmentInvoices,
+      shipmentInvoices: JSON.stringify(shipmentInvoices),
     });
 
     await shipmentInvoices.reduce(async (accPromise, invoice) => {
