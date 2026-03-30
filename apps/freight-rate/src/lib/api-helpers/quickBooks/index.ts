@@ -8,6 +8,7 @@ import {
   QuickBooksBill,
   QuickBooksBillPayment,
   QuickBooksTerm,
+  QuickBooksVendorCredit,
   QuickBooksVendor,
 } from '@/@types/QuickBooks';
 import { TAIWebhookBill } from '@/@types/TAI';
@@ -312,6 +313,89 @@ export async function createQuickBooksBill(billBody: {
     return updatedBill;
   } catch (error: any) {
     logger.error(`<createQuickBooksBill> Error: ${JSON.stringify(error)}`);
+  }
+}
+
+/**
+ * Creates a new vendor credit in QuickBooks.
+ * @param {object} vendorCreditBody - The vendor credit data to create.
+ * @param {number} vendorCreditBody.amount - The total amount of the vendor credit.
+ * @param {string} vendorCreditBody.vendorId - The QuickBooks vendor ID associated with the vendor credit.
+ * @returns {Promise<QuickBooksVendorCredit | undefined>} The created QuickBooks vendor credit object or undefined if an error occurred.
+ */
+export async function createQuickBooksVendorCredit(vendorCreditBody: {
+  amount: number;
+  vendorId: string;
+  taiBill: TAIWebhookBill;
+  shipmentType: string;
+}): Promise<QuickBooksVendorCredit | undefined> {
+  const accessToken = await getQuickBooksAccessToken();
+
+  if (!accessToken) {
+    logger.error(`<createQuickBooksVendorCredit> Error: No access token found`);
+    return;
+  }
+  const urlencoded = new URLSearchParams();
+  urlencoded.append('minorversion', '75');
+
+  const ltlAccountRefId = process.env.NEXT_PRIVATE_QUICK_BOOKS_LTL_ACCOUNT_ID;
+  const truckloadAccountRefId = process.env.NEXT_PRIVATE_QUICK_BOOKS_TRUCKLOAD_ACCOUNT_ID;
+  const TRUCKLOAD_SHIPMENT_TYPE = 'Truckload';
+
+  const accountRefId =
+    vendorCreditBody?.shipmentType === TRUCKLOAD_SHIPMENT_TYPE
+      ? truckloadAccountRefId
+      : ltlAccountRefId;
+
+  if (!accountRefId) {
+    logger.error(
+      `<createQuickBooksVendorCredit> Error: Missing QuickBooks AccountRefId. ` +
+        `shipmentType=${vendorCreditBody?.shipmentType}, ` +
+        `ltlAccountRefId=${ltlAccountRefId}, truckloadAccountRefId=${truckloadAccountRefId}`,
+    );
+    return;
+  }
+
+  const body = {
+    TotalAmt: Math.abs(vendorCreditBody.amount),
+    TxnDate: vendorCreditBody.taiBill.billDate,
+    Line: vendorCreditBody.taiBill.lineItems.map((item, index) => ({
+      DetailType: 'AccountBasedExpenseLineDetail',
+      Amount: Math.abs(item.amount),
+      Description: item.description,
+      AccountBasedExpenseLineDetail: {
+        AccountRef: {
+          value: accountRefId,
+        },
+      },
+    })),
+
+    VendorRef: {
+      name: vendorCreditBody.taiBill.vendor.name,
+      value: vendorCreditBody.vendorId,
+    },
+    DocNumber: String(vendorCreditBody.taiBill.billNumber),
+  };
+
+  try {
+    const response = await axios.post(
+      `${qbUrl}/v3/company/${qbAccountId}/vendorcredit?${urlencoded.toString()}`,
+      body,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+      },
+    );
+
+    return response.data?.VendorCredit;
+  } catch (error: any) {
+    logger.error(`<createQuickBooksVendorCredit> Error: ${JSON.stringify(error)}`, {
+      errorBody: JSON.stringify(error?.response?.data),
+    });
   }
 }
 /**
