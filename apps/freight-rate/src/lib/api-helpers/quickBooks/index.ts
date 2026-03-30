@@ -359,7 +359,7 @@ export async function createQuickBooksVendorCredit(vendorCreditBody: {
   const body = {
     TotalAmt: Math.abs(vendorCreditBody.amount),
     TxnDate: vendorCreditBody.taiBill.billDate,
-    Line: vendorCreditBody.taiBill.lineItems.map((item, index) => ({
+    Line: vendorCreditBody.taiBill.lineItems.map((item) => ({
       DetailType: 'AccountBasedExpenseLineDetail',
       Amount: Math.abs(item.amount),
       Description: item.description,
