@@ -5,10 +5,10 @@ import { QuickBooksWebhookResponse } from '@/@types/QuickBooks';
 import { getQuickBooksBillPaymentById } from '@/lib/api-helpers/quickBooks';
 import {
   createInternalQBBillPayment,
-  getQBPaymentByQBId,
+  getQBPaymentByQBIdAndInternalBillId,
   updateInternalQBBillPayment,
 } from '@/lib/api-helpers/billPayments';
-import { getInternalBillByQBBillId, updateInternalBill } from '@/lib/api-helpers/bills';
+import { getInternalBillByQBTxnId, updateInternalBill } from '@/lib/api-helpers/bills';
 import {
   CreateTaiBillPayment,
   TaiBillPaymentCheckTypes,
@@ -109,16 +109,18 @@ const handleBillPaymentCreationEvent = async (billPaymentId: string): Promise<vo
   }
 
   for (const line of qbBillPayment?.Line || []) {
-    const internalBill = await getInternalBillByQBBillId(line.LinkedTxn[0]?.TxnId);
+    const internalBill = await getInternalBillByQBTxnId({
+      qbTxnId: line.LinkedTxn?.[0]?.TxnId || '',
+    });
 
     if (!internalBill) {
       logger.warn(
-        `<handleBillPaymentCreationEvent> - No internal bill found for QB Bill ID: ${line.LinkedTxn[0]?.TxnId}`,
+        `<handleBillPaymentCreationEvent> - No internal bill found for QB transaction ID: ${line.LinkedTxn?.[0]?.TxnId}`,
       );
       continue;
     }
 
-    const qbPayment = await getQBPaymentByQBId(qbBillPayment?.Id);
+    const qbPayment = await getQBPaymentByQBIdAndInternalBillId(qbBillPayment?.Id, internalBill.id);
 
     if (qbPayment) {
       logger.info(
@@ -126,11 +128,13 @@ const handleBillPaymentCreationEvent = async (billPaymentId: string): Promise<vo
       );
       continue;
     }
+    const isVendorCredit = line.LinkedTxn?.[0]?.TxnType === 'VendorCredit';
+    const lineAmount = isVendorCredit ? -line.Amount : line.Amount;
 
-    updateInternalBill({
+    await updateInternalBill({
       updateBody: {
         totalAmountApplied: roundToTwoDigitsAfterComma(
-          line.Amount + internalBill.totalAmountApplied,
+          lineAmount + internalBill.totalAmountApplied,
         ),
       },
       id: internalBill.id,
@@ -140,21 +144,21 @@ const handleBillPaymentCreationEvent = async (billPaymentId: string): Promise<vo
 
     const id = await createInternalQBBillPayment({
       qbPaymentId: qbBillPayment?.Id,
-      qbBillId: line.LinkedTxn[0]?.TxnId,
+      qbBillId: line.LinkedTxn?.[0]?.TxnId,
       billId: internalBill?.id,
-      amount: line.Amount,
+      amount: lineAmount,
       paymentDate: qbBillPayment?.TxnDate,
       type: qbBillPayment?.PayType,
       rawQBPayment: qbBillPayment,
     });
     taiBillPaymentLineItems.push({
       billId: internalBill.taiBillId,
-      amountApplied: line.Amount || 0,
+      amountApplied: lineAmount || 0,
     });
     internalLineItems.push({
       id,
       taiBillId: internalBill.taiBillId,
-      amountApplied: line.Amount || 0,
+      amountApplied: lineAmount || 0,
       shipmentId: internalBill.rawTaiBill.shipmentId,
     });
   }

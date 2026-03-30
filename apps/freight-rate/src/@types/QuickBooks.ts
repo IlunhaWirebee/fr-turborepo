@@ -83,6 +83,43 @@ export interface QuickBooksBill {
     LastUpdatedTime: string;
   };
 }
+
+export interface QuickBooksVendorCredit {
+  SyncToken: string;
+  domain: string;
+  VendorRef: {
+    name: string;
+    value: string;
+  };
+  TxnDate: string;
+  TotalAmt: number;
+  APAccountRef: {
+    name: string;
+    value: string;
+  };
+  Id: string;
+  sparse: boolean;
+  Line: Array<{
+    DetailType: string;
+    Amount: number;
+    Id: string;
+    AccountBasedExpenseLineDetail: {
+      TaxCodeRef: {
+        value: string;
+      };
+      AccountRef: {
+        name: string;
+        value: string;
+      };
+      BillableStatus: string;
+    };
+  }>;
+  Balance: number;
+  MetaData: {
+    CreateTime: string;
+    LastUpdatedTime: string;
+  };
+}
 export interface QuickBooksWebhookResponse {
   eventNotifications: Array<{
     realmId: string;
