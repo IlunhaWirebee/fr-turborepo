@@ -309,7 +309,7 @@ export const isExpiredQuote = (quote) => {
 
 export const getTaiUrl = () => {
   if (process.env.NEXT_PUBLIC_API_ENDPOINT_URL === 'https://freightrate.com') {
-    return 'https://soterialogistics.taicloud.net';
+    return 'https://soterialgllc.taicloud.net';
   }
   return 'https://www.taibeta.net';
 };
