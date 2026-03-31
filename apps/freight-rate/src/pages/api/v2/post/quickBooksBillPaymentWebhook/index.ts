@@ -44,7 +44,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       billPayment: JSON.stringify(billPayment),
     });
 
-    await handleBillPaymentWebhook(billPayment);
+    handleBillPaymentWebhook(billPayment);
 
     return res.status(200).json({
       success: true,
