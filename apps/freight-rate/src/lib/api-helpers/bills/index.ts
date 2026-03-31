@@ -18,18 +18,17 @@ export const createInternalBill = async (bill: BillInsert): Promise<number | und
   }
 };
 
-/**
- * Fetches an internal bill from the database using the QuickBooks bill ID.
- * @param qbBillId The QuickBooks bill ID to search for.
- * @returns The bill object if found, otherwise undefined.
- */
-export const getInternalBillByQBBillId = async (qbBillId: string): Promise<Bill | undefined> => {
+export const getInternalBillByQBTxnId = async ({
+  qbTxnId,
+}: {
+  qbTxnId: string;
+}): Promise<Bill | undefined> => {
   try {
     return await db.query.bills.findFirst({
-      where: eq(bills.qbBillId, qbBillId),
+      where: (bill, { and, eq }) => and(eq(bill.qbTxnId, qbTxnId)),
     });
   } catch (error) {
-    logger.error(`<getInternalBillByQBBillId> - error`, { error });
+    logger.error(`<getInternalBillByQBTxn> - error`, { error });
   }
 };
 
