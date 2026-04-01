@@ -21,6 +21,7 @@ export interface LocationModalState {
     pickUp: {
       accessorialsType: string;
       accessorialBusinesDockAndForkliftSelected: boolean;
+      liftgateManuallyDisabled: boolean;
       newAccessorials: string[];
       mismatchingText: string;
     };
@@ -28,6 +29,7 @@ export interface LocationModalState {
     dropOff: {
       accessorialsType: string;
       accessorialBusinesDockAndForkliftSelected: boolean;
+      liftgateManuallyDisabled: boolean;
       newAccessorials: string[];
       mismatchingText: string;
     };
@@ -58,10 +60,14 @@ export const useThirdFromStep = ({
       locationValidationModalState.data.pickUp.accessorialsType;
     const newPickUpLocationAccessorialBusinesDockAndForkliftSelected =
       locationValidationModalState.data.pickUp.accessorialBusinesDockAndForkliftSelected;
+    const newPickUpLiftgateManuallyDisabled =
+      locationValidationModalState.data.pickUp.liftgateManuallyDisabled;
     const newDropOffLocationAccessorialsType =
       locationValidationModalState.data.dropOff.accessorialsType;
     const newDropOffLocationAccessorialBusinesDockAndForkliftSelected =
       locationValidationModalState.data.dropOff.accessorialBusinesDockAndForkliftSelected;
+    const newDropOffLiftgateManuallyDisabled =
+      locationValidationModalState.data.dropOff.liftgateManuallyDisabled;
 
     setParentFormikValue('originAccessorialsType', newPickUpLocationAccessorialsType);
     setParentFormikValue('originAccessorials', newPickUpLocationAccessorials);
@@ -69,12 +75,14 @@ export const useThirdFromStep = ({
       'originAccessorialBusinesDockAndForkliftSelected',
       newPickUpLocationAccessorialBusinesDockAndForkliftSelected,
     );
+    setParentFormikValue('originLiftgateManuallyDisabled', newPickUpLiftgateManuallyDisabled);
     setParentFormikValue('destinationAccessorialsType', newDropOffLocationAccessorialsType);
     setParentFormikValue('destinationAccessorials', newDropOffLocationAccessorials);
     setParentFormikValue(
       'destinationAccessorialBusinesDockAndForkliftSelected',
       newDropOffLocationAccessorialBusinesDockAndForkliftSelected,
     );
+    setParentFormikValue('destinationLiftgateManuallyDisabled', newDropOffLiftgateManuallyDisabled);
     setParentFormikValue(
       'originLocationMismatchingText',
       locationValidationModalState.data.pickUp.mismatchingText,
@@ -92,10 +100,12 @@ export const useThirdFromStep = ({
       originAccessorials: newPickUpLocationAccessorials,
       originAccessorialBusinesDockAndForkliftSelected:
         newPickUpLocationAccessorialBusinesDockAndForkliftSelected,
+      originLiftgateManuallyDisabled: newPickUpLiftgateManuallyDisabled,
       destinationAccessorialsType: newDropOffLocationAccessorialsType,
       destinationAccessorials: newDropOffLocationAccessorials,
       destinationAccessorialBusinesDockAndForkliftSelected:
         newDropOffLocationAccessorialBusinesDockAndForkliftSelected,
+      destinationLiftgateManuallyDisabled: newDropOffLiftgateManuallyDisabled,
     };
 
     getCarriersItems(
@@ -320,9 +330,26 @@ export const useThirdFromStep = ({
           parentFormikValues.originAccessorialBusinesDockAndForkliftSelected;
         let isDestinationAccessorialBusinesDockAndForkliftSelected =
           parentFormikValues.destinationAccessorialBusinesDockAndForkliftSelected;
+        let isOriginLiftgateManuallyDisabled = !!parentFormikValues.originLiftgateManuallyDisabled;
+        let isDestinationLiftgateManuallyDisabled =
+          !!parentFormikValues.destinationLiftgateManuallyDisabled;
 
         let pickUpAccessorials = [...originAccessorials];
         let dropOffAccessorials = [...destinationAccessorials];
+
+        function addPickUpLiftgateIfAllowed() {
+          if (!isOriginLiftgateManuallyDisabled && !pickUpAccessorials.includes('LFTP')) {
+            pickUpLocationNewAccessorials.push('LFTP');
+            pickUpAccessorials.push('LFTP');
+          }
+        }
+
+        function addDropOffLiftgateIfAllowed() {
+          if (!isDestinationLiftgateManuallyDisabled && !dropOffAccessorials.includes('LFTD')) {
+            dropOffLocationNewAccessorials.push('LFTD');
+            dropOffAccessorials.push('LFTD');
+          }
+        }
 
         function generateMismatchingText(
           type: string,
@@ -363,10 +390,7 @@ export const useThirdFromStep = ({
         // origin
         if (isResidentialPickUp && !originAccessorials.includes('REP')) {
           pickUpLocationNewAccessorials.push('REP');
-          if (!pickUpAccessorials.includes('LFTP')) {
-            pickUpLocationNewAccessorials.push('LFTP');
-            pickUpAccessorials.push('LFTP');
-          }
+          addPickUpLiftgateIfAllowed();
 
           pickUpLocationTypeName = RESIDENTIAL;
           isOriginAccessorialBusinesDockAndForkliftSelected = false;
@@ -377,8 +401,7 @@ export const useThirdFromStep = ({
           originAccessorials.includes('REP') &&
           !pickUpAccessorials.includes('LFTP')
         ) {
-          pickUpLocationNewAccessorials.push('LFTP');
-          pickUpAccessorials.push('LFTP');
+          addPickUpLiftgateIfAllowed();
         }
 
         if (isLimitedAccessPickUp && !originAccessorials.includes('ACHP')) {
@@ -392,10 +415,7 @@ export const useThirdFromStep = ({
         }
 
         if (isCommercialPickUp && originMainAccessorial == 'REP') {
-          if (!pickUpAccessorials.includes('LFTP')) {
-            pickUpLocationNewAccessorials.push('LFTP');
-            pickUpAccessorials.push('LFTP');
-          }
+          addPickUpLiftgateIfAllowed();
 
           originMismatchingText = generateMismatchingText('origin', RESIDENTIAL, COMMERCIAL);
         }
@@ -410,10 +430,7 @@ export const useThirdFromStep = ({
         ) {
           originAccessorialsType = '0';
           pickUpLocationTypeName = BUSINESS_WITHOUT_DOCK_AND_FORKLIFT;
-          if (!pickUpAccessorials.includes('LFTP')) {
-            pickUpLocationNewAccessorials.push('LFTP');
-            pickUpAccessorials.push('LFTP');
-          }
+          addPickUpLiftgateIfAllowed();
         }
 
         if (
@@ -422,10 +439,7 @@ export const useThirdFromStep = ({
           ((isDockAccessPickUp !== 'empty' && isDockAccessPickUp) ||
             (isForkliftPickUp !== 'empty' && isForkliftPickUp))
         ) {
-          if (!pickUpAccessorials.includes('LFTP')) {
-            pickUpLocationNewAccessorials.push('LFTP');
-            pickUpAccessorials.push('LFTP');
-          }
+          addPickUpLiftgateIfAllowed();
 
           originMismatchingText = generateMismatchingText(
             'origin',
@@ -453,17 +467,13 @@ export const useThirdFromStep = ({
           originTypeName === BUSINESS_WITH_DOCK_OR_FORKLIFT &&
           !pickUpAccessorials.includes('LFTP')
         ) {
-          pickUpLocationNewAccessorials.push('LFTP');
-          pickUpAccessorials.push('LFTP');
+          addPickUpLiftgateIfAllowed();
         }
 
         // destination
         if (isResidentialDelivery && !destinationAccessorials.includes('RESD')) {
           dropOffLocationNewAccessorials.push('RESD');
-          if (!dropOffAccessorials.includes('LFTD')) {
-            dropOffLocationNewAccessorials.push('LFTD');
-            dropOffAccessorials.push('LFTD');
-          }
+          addDropOffLiftgateIfAllowed();
 
           dropOffLocationTypeName = RESIDENTIAL;
           isDestinationAccessorialBusinesDockAndForkliftSelected = false;
@@ -474,8 +484,7 @@ export const useThirdFromStep = ({
           destinationAccessorials.includes('RESD') &&
           !dropOffAccessorials.includes('LFTD')
         ) {
-          dropOffLocationNewAccessorials.push('LFTD');
-          dropOffAccessorials.push('LFTD');
+          addDropOffLiftgateIfAllowed();
         }
 
         if (isAppointmentDelivery && !destinationAccessorials.includes('APTD')) {
@@ -489,10 +498,7 @@ export const useThirdFromStep = ({
         }
 
         if (isCommercialDelivery && destinationMainAccessorial == 'RESD') {
-          if (!dropOffAccessorials.includes('LFTD')) {
-            dropOffLocationNewAccessorials.push('LFTD');
-            dropOffAccessorials.push('LFTD');
-          }
+          addDropOffLiftgateIfAllowed();
 
           destinationMismatchingText = generateMismatchingText(
             'destination',
@@ -511,10 +517,7 @@ export const useThirdFromStep = ({
         ) {
           destinationAccessorialsType = '0';
           dropOffLocationTypeName = BUSINESS_WITHOUT_DOCK_AND_FORKLIFT;
-          if (!dropOffAccessorials.includes('LFTD')) {
-            dropOffLocationNewAccessorials.push('LFTD');
-            dropOffAccessorials.push('LFTD');
-          }
+          addDropOffLiftgateIfAllowed();
         }
 
         if (
@@ -523,10 +526,7 @@ export const useThirdFromStep = ({
           ((isDockAccessDelivery !== 'empty' && isDockAccessDelivery) ||
             (isForkliftDelivery !== 'empty' && isForkliftDelivery))
         ) {
-          if (!dropOffAccessorials.includes('LFTD')) {
-            dropOffLocationNewAccessorials.push('LFTD');
-            dropOffAccessorials.push('LFTD');
-          }
+          addDropOffLiftgateIfAllowed();
 
           destinationMismatchingText = generateMismatchingText(
             'destination',
@@ -553,8 +553,7 @@ export const useThirdFromStep = ({
           destinationTypeName === BUSINESS_WITH_DOCK_OR_FORKLIFT &&
           !dropOffAccessorials.includes('LFTD')
         ) {
-          dropOffLocationNewAccessorials.push('LFTD');
-          dropOffAccessorials.push('LFTD');
+          addDropOffLiftgateIfAllowed();
         }
 
         if (pickUpLocationNewAccessorials.length || dropOffLocationNewAccessorials.length) {
@@ -577,6 +576,7 @@ export const useThirdFromStep = ({
                 accessorialsType: originAccessorialsType,
                 accessorialBusinesDockAndForkliftSelected:
                   isOriginAccessorialBusinesDockAndForkliftSelected,
+                liftgateManuallyDisabled: isOriginLiftgateManuallyDisabled,
                 newAccessorials: pickUpAccessorials,
                 mismatchingText: originMismatchingText,
               },
@@ -585,6 +585,7 @@ export const useThirdFromStep = ({
                 accessorialsType: destinationAccessorialsType,
                 accessorialBusinesDockAndForkliftSelected:
                   isDestinationAccessorialBusinesDockAndForkliftSelected,
+                liftgateManuallyDisabled: isDestinationLiftgateManuallyDisabled,
                 newAccessorials: dropOffAccessorials,
                 mismatchingText: destinationMismatchingText,
               },
