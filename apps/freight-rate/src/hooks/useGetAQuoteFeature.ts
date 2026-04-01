@@ -303,6 +303,8 @@ export const useGetSavedQuotes = async (
           hawbNumber: quote?.hawbNumber || '',
           loadReleaseNumber: quote?.loadReleaseNumber || '',
           lastFreeDay: quote?.lastFreeDay || '',
+          originLiftgateManuallyDisabled: quote?.originLiftgateManuallyDisabled ?? false,
+          destinationLiftgateManuallyDisabled: quote?.destinationLiftgateManuallyDisabled ?? false,
         });
 
         await new Promise((resolve) => setTimeout(resolve, 500));
