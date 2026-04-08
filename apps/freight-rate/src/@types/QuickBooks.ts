@@ -120,7 +120,7 @@ export interface QuickBooksVendorCredit {
     LastUpdatedTime: string;
   };
 }
-export interface QuickBooksWebhookResponse {
+export interface QuickBooksLegacyWebhookResponse {
   eventNotifications: Array<{
     realmId: string;
     dataChangeEvent: {
@@ -133,6 +133,24 @@ export interface QuickBooksWebhookResponse {
     };
   }>;
 }
+
+export interface QuickBooksCloudEvent {
+  specversion: string;
+  id: string;
+  source: string;
+  type: string;
+  datacontenttype: string;
+  time: string;
+  intuitentityid: string;
+  intuitaccountid: string;
+  data: Record<string, unknown>;
+}
+
+export type QuickBooksCloudEventWebhookResponse = QuickBooksCloudEvent[];
+
+export type QuickBooksWebhookResponse =
+  | QuickBooksLegacyWebhookResponse
+  | QuickBooksCloudEventWebhookResponse;
 export interface QuickBooksBillPayment {
   SyncToken: string;
   domain: string;

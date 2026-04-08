@@ -1,7 +1,7 @@
 import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/services/logsApiProvider';
 import { isRequestValid, roundToTwoDigitsAfterComma } from '@/lib/helpers';
-import { QuickBooksWebhookResponse } from '@/@types/QuickBooks';
+import { QuickBooksLegacyWebhookResponse, QuickBooksWebhookResponse } from '@/@types/QuickBooks';
 import { getQuickBooksBillPaymentById } from '@/lib/api-helpers/quickBooks';
 import {
   createInternalQBBillPayment,
@@ -19,7 +19,14 @@ import { getVendorByQBVendorId } from '@/lib/api-helpers/vendors';
 
 const QUICK_BOOKS_CREATE_OPERATION = 'Create';
 const QUICK_BOOKS_BILL_PAYMENT_ENTITY = 'BillPayment';
+const QUICK_BOOKS_BILL_PAYMENT_CLOUD_EVENT = 'qbo.billpayment.created.v1';
 const TAI_GENERAL_LEDGER_ACCOUNT_ID = 1264;
+
+export const config = {
+  api: {
+    bodyParser: false,
+  },
+};
 
 export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   if (req.method !== 'POST') {
@@ -27,9 +34,11 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   }
 
   try {
+    const rawBody = await getRawRequestBody(req);
+
     const isValid = isRequestValid(
       req.headers,
-      JSON.stringify(req.body),
+      rawBody,
       process.env.NEXT_PRIVATE_QUICK_BOOKS_WEBHOOKS_VERIFY_TOKEN!,
     );
     if (!isValid) {
@@ -39,7 +48,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       return res.status(500).json({ error: 'An error occurred', success: false });
     }
 
-    const billPayment: QuickBooksWebhookResponse = req.body;
+    const billPayment: QuickBooksWebhookResponse = JSON.parse(rawBody);
 
     logger.info(`<quickBooksBillPaymentWebhook> Received bill payment payment webhook`, {
       billPayment: JSON.stringify(billPayment),
@@ -56,16 +65,43 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   }
 };
 
+const getRawRequestBody = async (req: NextApiRequest): Promise<string> => {
+  const chunks: Buffer[] = [];
+
+  for await (const chunk of req) {
+    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+  }
+  // @ts-ignore - Buffer.concat is available in Node.js and should be recognized by TypeScript, but if there are issues with the type definitions, we can ignore the error here.
+  return Buffer.concat(chunks).toString('utf8');
+};
+
 const handleBillPaymentWebhook = async (billPayment: QuickBooksWebhookResponse): Promise<void> => {
   try {
+    const billPaymentIds = getBillPaymentCreationEventIds(billPayment);
+
+    for (const billPaymentId of billPaymentIds) {
+      logger.info(
+        `<quickBooksBillPaymentWebhook> Processing bill payment with ID: ${billPaymentId}`,
+      );
+      await handleBillPaymentCreationEvent(billPaymentId);
+    }
+  } catch (error: any) {
+    logger.error(`<handleBillPaymentWebhook> - error: ${JSON.stringify(error?.message)}`);
+  }
+};
+
+const getBillPaymentCreationEventIds = (billPayment: QuickBooksWebhookResponse): string[] => {
+  const billPaymentIds = new Set<string>();
+  const quickBooksAccountId = process.env.NEXT_PRIVATE_QUICK_BOOKS_ACCOUNT_ID;
+
+  if (isLegacyWebhookPayload(billPayment)) {
     for (const event of billPayment.eventNotifications) {
-      if (event.realmId !== process.env.NEXT_PRIVATE_QUICK_BOOKS_ACCOUNT_ID) {
+      if (event.realmId !== quickBooksAccountId) {
         logger.info(`<quickBooksBillPaymentWebhook> Skipping event for realmId: ${event.realmId}`);
         continue;
       }
-      for (const entity of event.dataChangeEvent.entities) {
-        logger.info(`<quickBooksBillPaymentWebhook> Processing bill payment with ID: ${entity.id}`);
 
+      for (const entity of event.dataChangeEvent.entities) {
         if (
           entity.operation !== QUICK_BOOKS_CREATE_OPERATION ||
           entity.name !== QUICK_BOOKS_BILL_PAYMENT_ENTITY
@@ -75,13 +111,39 @@ const handleBillPaymentWebhook = async (billPayment: QuickBooksWebhookResponse):
           );
           continue;
         }
-        await handleBillPaymentCreationEvent(entity.id);
-        // Here you can add logic to process the bill payment, e.g., update your database
+
+        billPaymentIds.add(entity.id);
       }
     }
-  } catch (error: any) {
-    logger.error(`<handleBillPaymentWebhook> - error: ${JSON.stringify(error?.message)}`);
+
+    return Array.from(billPaymentIds);
   }
+
+  for (const event of billPayment) {
+    if (event.intuitaccountid !== quickBooksAccountId) {
+      logger.info(
+        `<quickBooksBillPaymentWebhook> Skipping CloudEvent for intuitaccountid: ${event.intuitaccountid}`,
+      );
+      continue;
+    }
+
+    if (event.type !== QUICK_BOOKS_BILL_PAYMENT_CLOUD_EVENT) {
+      logger.info(
+        `<quickBooksBillPaymentWebhook> Skipping unsupported CloudEvent type: ${event.type}`,
+      );
+      continue;
+    }
+
+    billPaymentIds.add(event.intuitentityid);
+  }
+
+  return Array.from(billPaymentIds);
+};
+
+const isLegacyWebhookPayload = (
+  billPayment: QuickBooksWebhookResponse,
+): billPayment is QuickBooksLegacyWebhookResponse => {
+  return 'eventNotifications' in billPayment;
 };
 
 const handleBillPaymentCreationEvent = async (billPaymentId: string): Promise<void> => {
