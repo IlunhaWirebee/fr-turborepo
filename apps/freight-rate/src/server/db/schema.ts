@@ -849,6 +849,11 @@ export const vendors = mysqlTable(
   }),
 );
 
+export enum BillTransactionType {
+  BILL = 'BILL',
+  VENDOR_CREDIT = 'VENDOR_CREDIT',
+}
+
 export const bills = mysqlTable(
   'bills',
   {
@@ -856,6 +861,13 @@ export const bills = mysqlTable(
     taiBillId: int('taiBillId').notNull(),
     taiBillNumber: varchar('taiBillNumber', { length: 256 }).notNull(),
     qbBillId: varchar('qbBillId', { length: 256 }),
+    qbTxnId: varchar('qbTxnId', { length: 256 }),
+    transactionType: mysqlEnum('transactionType', [
+      BillTransactionType.BILL,
+      BillTransactionType.VENDOR_CREDIT,
+    ])
+      .default(BillTransactionType.BILL)
+      .notNull(),
     vendorId: int('vendorId').notNull(),
     taiVendorId: int('taiVendorId').notNull(),
     totalAmount: double('totalAmount').notNull(),
@@ -868,7 +880,9 @@ export const bills = mysqlTable(
   },
   (bills) => ({
     qbBillIdIndex: index('qbBillId_idx').on(bills.qbBillId),
+    qbTxnIdIndex: index('qbTxnId_idx').on(bills.qbTxnId),
     vendorIdIndex: index('vendorId_idx').on(bills.vendorId),
+    qbTxnTypeAndIdIndex: index('qbTxnTypeAndId_idx').on(bills.transactionType, bills.qbTxnId),
     taiBillIdUniqueIndex: uniqueIndex('taiBillId_unique_idx').on(bills.taiBillId),
   }),
 );

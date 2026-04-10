@@ -349,9 +349,7 @@ export const confirmEmailHelpers = () => {
       createTaiAccountsBody;
     try {
       const credentials = getCredentialsForTaiApi(createTaiAccountsBody.affiliate);
-      logger.info(
-        `Get affiliate credentials: ${JSON.stringify(credentials)} for user with email ${email}`,
-      );
+      logger.info(`Get affiliate credentials: for user with email ${email}`);
       const companyResponse = await createTaiCustomerWithInternalApi({
         name: companyName,
         phone: officeNumber,

@@ -11,9 +11,10 @@ import {
   getVendorById,
   getVendorByTaiVendorId,
 } from '@/lib/api-helpers/vendors';
-import { BillInsert } from '@/server/db/schema';
+import { BillInsert, BillTransactionType } from '@/server/db/schema';
 import {
   createQuickBooksBill,
+  createQuickBooksVendorCredit,
   createQuickBooksVendor,
   queryVendorByCompanyName,
 } from '@/lib/api-helpers/quickBooks';
@@ -26,9 +27,11 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
 
   try {
     const bill: TAIWebhookBill = req.body;
-    logger.info('Received bill webhook', { bill });
+    logger.info('Received bill webhook', { bill: JSON.stringify(bill) });
 
-    logger.info(`<createBillWebhook> Received bill webhook billId:${bill?.billId}`);
+    logger.info(
+      `<createBillWebhook> Received bill webhook billId:${bill?.billId}, billNumber:${bill?.billNumber}`,
+    );
 
     const { authorization } = req.headers;
 
@@ -62,7 +65,7 @@ const handleBillCreation = async (bill: TAIWebhookBill): Promise<void> => {
     logger.info(`<createBillWebhook> - Bill already exists, skipping`, {
       taiBillId: bill.billId,
       billId: existingBill.id,
-      qbBillId: existingBill.qbBillId,
+      qbTxnId: existingBill.qbTxnId,
     });
     return;
   }
@@ -80,6 +83,8 @@ const handleBillCreation = async (bill: TAIWebhookBill): Promise<void> => {
   const internalBillBody = {
     taiBillId: bill.billId,
     qbBillId: null,
+    qbTxnId: null,
+    transactionType: getBillTransactionType(bill),
     taiVendorId: bill.vendor.vendorId,
     vendorId: vendor?.id,
     totalAmount: bill.totalAmount,
@@ -110,7 +115,7 @@ const createBill = async ({
     logger.info(`<createBillWebhook> - Bill already exists before creation, skipping`, {
       taiBillId: taiBill.billId,
       billId: existingBill.id,
-      qbBillId: existingBill.qbBillId,
+      qbTxnId: existingBill.qbTxnId,
     });
     return;
   }
@@ -130,22 +135,50 @@ const createBill = async ({
     return;
   }
   // create bill in QuickBooks logic here
-  const quickBooksBill = await createQuickBooksBill({
-    amount: taiBill.totalAmount,
-    vendorId: qbVendorId,
-    taiBill,
-    shipmentType: shipment?.shipmentType,
-  });
+  const isVendorCredit = internalBillBody.transactionType === BillTransactionType.VENDOR_CREDIT;
+  const quickBooksTransaction = isVendorCredit
+    ? await createQuickBooksVendorCredit({
+        amount: taiBill.totalAmount,
+        vendorId: qbVendorId,
+        taiBill,
+        shipmentType: shipment?.shipmentType,
+      })
+    : await createQuickBooksBill({
+        amount: taiBill.totalAmount,
+        vendorId: qbVendorId,
+        taiBill,
+        shipmentType: shipment?.shipmentType,
+      });
+
+  if (!quickBooksTransaction?.Id) {
+    logger.error(`<createBillWebhook> - Failed to create QuickBooks transaction`, {
+      taiBillId: taiBill.billId,
+      transactionType: internalBillBody.transactionType,
+    });
+    return;
+  }
 
   await updateInternalBill({
-    updateBody: { qbBillId: quickBooksBill.Id },
+    updateBody: {
+      qbTxnId: quickBooksTransaction.Id,
+    },
     id: internalBillId,
   });
 
   await syncTaiBill({
     billId: taiBill.billId,
-    transactionId: `FR-${quickBooksBill.Id}`,
+    transactionId: `FR-${quickBooksTransaction.Id}`,
   });
+};
+
+const getBillTransactionType = (bill: TAIWebhookBill): BillTransactionType => {
+  const TAI_REVISION_SYMBOL = 'R';
+
+  if (bill.totalAmount < 0 && bill.billNumber.includes(TAI_REVISION_SYMBOL)) {
+    return BillTransactionType.VENDOR_CREDIT;
+  }
+
+  return BillTransactionType.BILL;
 };
 
 const createVendor = async ({ taiBill }: { taiBill: TAIWebhookBill }) => {

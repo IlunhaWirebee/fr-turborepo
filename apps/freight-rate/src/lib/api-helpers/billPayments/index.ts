@@ -1,7 +1,7 @@
 import { logger } from '@/lib/services/logsApiProvider';
 import { db } from '@/server/db';
 import { QuickBooksPayment, QuickBooksPaymentInsert, quickBooksPayments } from '@/server/db/schema';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 
 /**
  * Creates a new internal QuickBooks bill payment in the database.
@@ -48,6 +48,28 @@ export const getQBPaymentByTaiBillPaymentId = async (
       where: eq(quickBooksPayments.taiBillPaymentId, taiBillPaymentId),
     });
   } catch (error) {
-    logger.error(`<getQBPaymentByTaiBillPaymentId> - error`, { error });
+    logger.error(`<getQBPaymentByTaiBillPaymentId> - error`, { error: JSON.stringify(error) });
+  }
+};
+
+/**
+ * Fetches an internal QuickBooks bill payment from the database using the QuickBooks payment ID and internal bill ID.
+ * @param qbPaymentId The QuickBooks payment ID to search for.
+ * @param billId The internal bill ID to search for.
+ * @returns The QuickBooks bill payment object if found, otherwise undefined.
+ */
+export const getQBPaymentByQBIdAndInternalBillId = async (
+  qbPaymentId: string,
+  billId: number,
+): Promise<QuickBooksPayment | undefined> => {
+  try {
+    return await db.query.quickBooksPayments.findFirst({
+      where: and(
+        eq(quickBooksPayments.qbPaymentId, qbPaymentId),
+        eq(quickBooksPayments.billId, billId),
+      ),
+    });
+  } catch (error) {
+    logger.error(`<getQBPaymentByQBIdAndInternalBillId> - error`, { error: JSON.stringify(error) });
   }
 };

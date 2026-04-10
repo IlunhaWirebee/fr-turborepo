@@ -164,20 +164,23 @@ export async function updateShipmentPriceLineItems({
           : [];
 
       if (normalize(lastVersionItems) === normalize(newItems)) {
-        logger.info(`<updateShipmentPriceLineItems> ${shipmentId} - no changes in line items`, {
-          lastVersionItems,
-          newItems,
-        });
+        logger.info(
+          `<updateShipmentPriceLineItems> ${shipmentId} - no changes in line items`,
+          JSON.stringify({
+            lastVersionItems,
+            newItems,
+          }),
+        );
         return;
       }
 
       const nextVersion = lastVersion + 1;
       logger.info(
         `<updateShipmentPriceLineItems> ${shipmentId} - updating line items, version: ${nextVersion}`,
-        {
+        JSON.stringify({
           lastVersionItems,
           newItems,
-        },
+        }),
       );
 
       await tx
@@ -326,11 +329,14 @@ export const getLastShipmentPriceLineItemsHistoryDiff = async ({
       }
       return diffRes;
     });
-    logger.info(`<getLastShipmentPriceLineItemsHistoryDiff> ${shipmentId} - line items diff`, {
-      lastVersionItems,
-      beforeLastVersionItems,
-      diff,
-    });
+    logger.info(
+      `<getLastShipmentPriceLineItemsHistoryDiff> ${shipmentId} - line items diff`,
+      JSON.stringify({
+        lastVersionItems,
+        beforeLastVersionItems,
+        diff,
+      }),
+    );
     return lineItemsPriceDiff;
   } catch (error) {
     logger.error(
