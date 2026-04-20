@@ -42,7 +42,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   }
   try {
     const shipmentBody: TaiShipmentResponse = req.body;
-    logger.info('Create shipment body', shipmentBody);
+    logger.info('Create shipment body', { shipmentBody: JSON.stringify(shipmentBody) });
 
     const { authorization } = req.headers;
 

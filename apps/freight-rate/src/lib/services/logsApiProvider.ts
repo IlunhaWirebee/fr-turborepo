@@ -60,16 +60,16 @@ export const logger = {
       log.error(
         {
           msg: errorBody.message,
-          headers: errorBody.config?.headers,
+          headers: JSON.stringify(errorBody.config?.headers),
           code: errorBody.code,
           url: errorBody.config?.url,
-          response: errorBody?.response?.data,
+          response: JSON.stringify(errorBody?.response?.data),
         },
         `Axios error - ${name}`,
       );
       return;
     }
-    log.error(body, name);
+    log.error(JSON.stringify(body), name);
   },
   flush: function () {
     log.flush();
