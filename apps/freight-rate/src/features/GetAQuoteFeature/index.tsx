@@ -148,6 +148,8 @@ export default function GetAQuoteFeature({ query }) {
                       originAccessorialsType: undefined,
                       originAccessorialBusinesDockAndForkliftSelected: true,
                       destinationAccessorialBusinesDockAndForkliftSelected: true,
+                      originLiftgateManuallyDisabled: false,
+                      destinationLiftgateManuallyDisabled: false,
                       destinationAccessorialsType: undefined,
                       lineItems: [
                         {
