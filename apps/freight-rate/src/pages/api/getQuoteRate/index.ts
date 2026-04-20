@@ -10,7 +10,7 @@ export default async (request: NextApiRequest, response: NextApiResponse<any>) =
   const { body } = request;
 
   try {
-    logger.info('<getQuoteRate>', body);
+    logger.info('<getQuoteRate>', { body: JSON.stringify(body) });
 
     const quotes = await getFilteredRateQuotes(body);
 
@@ -21,8 +21,11 @@ export default async (request: NextApiRequest, response: NextApiResponse<any>) =
     try {
       await new Promise((resolve) => setTimeout(resolve, 3_000));
 
-      logger.warn('<getQuoteRate> - retrying', { error, body });
-      logger.info('<getQuoteRate> - second attempt', body);
+      logger.warn('<getQuoteRate> - retrying', {
+        error: JSON.stringify(error),
+        body: JSON.stringify(body),
+      });
+      logger.info('<getQuoteRate> - second attempt', { body: JSON.stringify(body) });
 
       const quotes = await getFilteredRateQuotes(body);
 
@@ -30,7 +33,10 @@ export default async (request: NextApiRequest, response: NextApiResponse<any>) =
 
       return response.status(200).json({ status: true, quotes });
     } catch (secondError: any) {
-      logger.error('<getQuoteRate> - error', { error: secondError, body });
+      logger.error('<getQuoteRate> - error', {
+        error: JSON.stringify(secondError),
+        body: JSON.stringify(body),
+      });
       return response.status(500).json({ error: 'An error occurred', success: false });
     }
   }

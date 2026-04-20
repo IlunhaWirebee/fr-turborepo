@@ -638,7 +638,7 @@ const syncTaiDeletedPaymentsWithFR = async ({
       logger.info(
         `<runInvoicesAndPaymentsSync> unassign transaction: ${transaction.transactionId}`,
         {
-          transaction,
+          transaction: JSON.stringify(transaction),
         },
       );
       await unassignTransactionFromInvoiceById(transaction.id);
