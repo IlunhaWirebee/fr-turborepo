@@ -31,7 +31,7 @@ export type HowItWorksItemProps = {
 export type InfoCardProps = {
   title: string;
   heading: string;
-  description: string;
+  description: string | ReactNode;
 };
 export interface User {
   picture: string;

@@ -57,8 +57,23 @@ export function AboutUsFeature() {
           {
             title: 'POWERHOUSE TEAM',
             heading: 'Expert Team, Tailored Services',
-            description:
-              'Our strength lies in our team – a group of seasoned professionals with deep expertise in various aspects of logistics and transportation. From meticulous planning to seamless delivery, our team is equipped to handle the complexities of your shipping needs. We offer a comprehensive suite of services, ensuring every stage of your logistics journey is managed with precision and care.',
+            description: (
+              <>
+                Our strength lies in{' '}
+                <Link
+                  className="hover:underline text-blue-600"
+                  target="_blank"
+                  href={'/about-us/editorial-team'}
+                >
+                  our team
+                </Link>{' '}
+                – a group of seasoned professionals with deep expertise in various aspects of
+                logistics and transportation. From meticulous planning to seamless delivery, our
+                team is equipped to handle the complexities of your shipping needs. We offer a
+                comprehensive suite of services, ensuring every stage of your logistics journey is
+                managed with precision and care.
+              </>
+            ),
           },
         ]}
       />

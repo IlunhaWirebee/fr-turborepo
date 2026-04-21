@@ -15,7 +15,7 @@ export const PageMetaHead = ({
   pagePath,
   nofollow,
   ogImage,
-  useCanonicalTag,
+  useCanonicalTag = true,
   children,
 }: PageMetaHeadProps) => {
   return (
@@ -29,7 +29,9 @@ export const PageMetaHead = ({
       <meta key="twitter:title" name="twitter:title" content={title}></meta>
       <meta key="twitter:description" name="twitter:description" content={description}></meta>
       {nofollow && <meta key="robots" name="robots" content="noindex" />}
-      {useCanonicalTag && <link key="canonical" rel="canonical" href={`https://freightrate.com/${pagePath}/`} />}
+      {useCanonicalTag && (
+        <link key="canonical" rel="canonical" href={`https://freightrate.com/${pagePath}/`} />
+      )}
       {ogImage ? (
         <>
           <meta key="og:image" property="og:image" content={ogImage} />
@@ -38,7 +40,11 @@ export const PageMetaHead = ({
       ) : (
         <>
           <meta key="og:image" property="og:image" content="/assets/images/ogimage.webp" />
-          <meta key="twitter:image" name="twitter:image" content="/assets/images/ogimage.webp"></meta>
+          <meta
+            key="twitter:image"
+            name="twitter:image"
+            content="/assets/images/ogimage.webp"
+          ></meta>
         </>
       )}
       {children}

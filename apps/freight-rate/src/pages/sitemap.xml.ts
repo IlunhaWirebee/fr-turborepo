@@ -37,6 +37,12 @@ function generateSiteMap(posts, carriers) {
     <priority>0.80</priority>
   </url>
   <url>
+    <loc>https://freightrate.com/about-us/editorial-team/</loc>
+    <lastmod>2026-04-21T00:00:00+00:00</lastmod>
+    <priority>0.60</priority>
+    <changefreq>yearly</changefreq>
+  </url>
+  <url>
     <loc>https://freightrate.com/blog</loc>
     <lastmod>2024-03-25T09:55:22+00:00</lastmod>
     <priority>0.80</priority>

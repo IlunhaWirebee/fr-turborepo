@@ -225,7 +225,7 @@ export const Footer = ({ isHome, hideLinks }: { isHome?: boolean; hideLinks?: bo
         </div>
         <div className="mt-16 pt-8 border-t border-slate-600 justify-start items-center gap-8 flex  md:flex-row flex-col">
           <div className="grow shrink basis-0 text-gray-300 text-base font-normal leading-normal text-center md:text-left">
-            © 2025 Soteria Logistics, LLC. All Rights Reserved
+            © 2026 Soteria Logistics, LLC. All Rights Reserved
           </div>
           <div className="self-stretch items-start gap-4 flex md:justify-start justify-center">
             <Link
