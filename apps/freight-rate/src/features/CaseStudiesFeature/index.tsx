@@ -8,6 +8,7 @@ import CaseStudyHeroImage from '../../../public/assets/images/case-study-page/cs
 import { HeroSection } from '@/components/HeroSection';
 import { caseStudiesContent } from './Constants';
 import { PageMetaHead } from '@/components/Shared/PageMetaHead';
+import { BreadcrumbJsonLd } from '@/components/Shared/BreadcrumbJsonLd';
 
 export function CaseStudiesFeature() {
   return (
@@ -16,7 +17,14 @@ export function CaseStudiesFeature() {
         title="Case Studies | Freight Rate"
         description="Discover how businesses revolutionize logistics with Freight Rate: Real case studies of transformation."
         pagePath="case-studies"
-      />
+      >
+        <BreadcrumbJsonLd
+          items={[
+            { name: 'Home', item: 'https://freightrate.com/' },
+            { name: 'Case Studies', item: 'https://freightrate.com/case-studies/' },
+          ]}
+        />
+      </PageMetaHead>
       <Header isFixed />
       <HeroSection
         heroBgImage={CaseStudyHeroImage}

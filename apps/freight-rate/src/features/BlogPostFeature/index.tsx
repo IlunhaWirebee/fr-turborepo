@@ -15,6 +15,7 @@ import { TableOfContent } from './TableOfContent';
 import { BlogPost } from '@/@types/Blog';
 import dynamic from 'next/dynamic';
 import { PageMetaHead } from '@/components/Shared/PageMetaHead';
+import { BreadcrumbJsonLd } from '@/components/Shared/BreadcrumbJsonLd';
 import { urlFor } from '../../../sanity/sanity-utils';
 import Image from 'next/image';
 import AuthorAvatar from '../../../public/assets/images/editorial-team-og.webp';
@@ -71,6 +72,13 @@ export const BlogPostFeature = ({ blogPost }: { blogPost: BlogPost }) => {
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
+        <BreadcrumbJsonLd
+          items={[
+            { name: 'Home', item: 'https://freightrate.com/' },
+            { name: 'Blog', item: 'https://freightrate.com/blog/' },
+            { name: blogPost.title, item: `https://freightrate.com/blog/${blogPost.slug.current}/` },
+          ]}
         />
       </PageMetaHead>
       <Header whiteBg />

@@ -13,6 +13,7 @@ import { ServicesBenefitItem } from '@/components/Services/ServicesBenefitItem';
 import { servicesItemsContent } from './Constants';
 import { FAQSection } from '@/components/FAQSection';
 import { PageMetaHead } from '@/components/Shared/PageMetaHead';
+import { BreadcrumbJsonLd } from '@/components/Shared/BreadcrumbJsonLd';
 import LtlHeroImg from '../../../public/assets/images/ltl-page/ltl-hero-bg.webp';
 import Ltl_section_1 from '../../../public/assets/images/ltl-page/ltl_section_1.webp';
 import Ltl_section_2 from '../../../public/assets/images/ltl-page/ltl_section_2.webp';
@@ -26,7 +27,14 @@ export function LTLFreightFeature() {
         title="LTL Freight Quote - Get LTL Shipping Quote | Freight Rate"
         description="Get the best LTL freight quotes with our optimized solutions, ensuring superior service and shipping efficiency."
         pagePath="ltl-freight"
-      />
+      >
+        <BreadcrumbJsonLd
+          items={[
+            { name: 'Home', item: 'https://freightrate.com/' },
+            { name: 'LTL Freight', item: 'https://freightrate.com/ltl-freight/' },
+          ]}
+        />
+      </PageMetaHead>
       <Header isFixed />
       <HeroSection
         heroBgImage={LtlHeroImg}

@@ -6,6 +6,7 @@ import { HeadingH1 } from '@/components/Typography/HeadingH1';
 import { UlList } from '@/components/Typography/List/UlList';
 import { Paragraph } from '@/components/Typography/Paragraph';
 import Head from 'next/head';
+import { BreadcrumbJsonLd } from '@/components/Shared/BreadcrumbJsonLd';
 
 export function CookiesFeature() {
   return (
@@ -15,6 +16,12 @@ export function CookiesFeature() {
         <meta
           name="description"
           content="Platform cookie policies and procedures on the collection, use and disclosure of Your information when You use the Service and tells You about Your privacy rights."
+        />
+        <BreadcrumbJsonLd
+          items={[
+            { name: 'Home', item: 'https://freightrate.com/' },
+            { name: 'Cookie Policy', item: 'https://freightrate.com/cookies/' },
+          ]}
         />
       </Head>
       <Header whiteBg />

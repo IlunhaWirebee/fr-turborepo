@@ -19,6 +19,7 @@ import { PackageCheck } from 'lucide-react';
 import { HorizontalLineWithContainer } from '@/components/Shared/HorizontalLine';
 import { ContactUsBanner } from '@/components/ContactUsBanner';
 import { PageMetaHead } from '@/components/Shared/PageMetaHead';
+import { BreadcrumbJsonLd } from '@/components/Shared/BreadcrumbJsonLd';
 import { VerticalCartItem } from '@/components/Shared/VerticalCartItem';
 import { FaceSmile, Globe, Server, TiaLogoIcon } from '@/components/Shared/Icons';
 import { PromoVideoSection } from '@/components/PromoVideoSection';
@@ -33,7 +34,14 @@ export function AboutUsFeature() {
         title="About Platform | Freight Rate"
         description="Empower your logistics with Freight Rate, the leading platform for quick and precise freight quote solutions."
         pagePath="about-us"
-      />
+      >
+        <BreadcrumbJsonLd
+          items={[
+            { name: 'Home', item: 'https://freightrate.com/' },
+            { name: 'About Us', item: 'https://freightrate.com/about-us/' },
+          ]}
+        />
+      </PageMetaHead>
       <Header isFixed />
       <HeroSection
         heroBgImage={AboutHeroBg}

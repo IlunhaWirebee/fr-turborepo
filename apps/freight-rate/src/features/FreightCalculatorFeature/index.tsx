@@ -4,6 +4,7 @@ import HeroImage from '../../../public/assets/images/calculator-page/calculator-
 import CalcCost from '../../../public/assets/images/calculator-page/calc-cost.webp';
 import { HeroSection } from '@/components/HeroSection';
 import { PageMetaHead } from '@/components/Shared/PageMetaHead';
+import { BreadcrumbJsonLd } from '@/components/Shared/BreadcrumbJsonLd';
 import { BenefitsSection } from './BenefitsSection';
 import { FAQSection } from '@/components/FAQSection';
 import { ContactUsBannerProps } from '@/@types/Contact';
@@ -24,9 +25,16 @@ export function FreightCalculatorFeature() {
     <>
       <PageMetaHead
         title="Freight Rate Calculator - Freight Shipping Estimate | Freight Rate"
-        description="Use freightrate.com’s freight rate calculator to get accurate shipping quotes. Calculate your freight costs quickly and streamline your logistics."
+        description="Use freightrate.com's freight rate calculator to get accurate shipping quotes. Calculate your freight costs quickly and streamline your logistics."
         pagePath="freight-calculator"
-      />
+      >
+        <BreadcrumbJsonLd
+          items={[
+            { name: 'Home', item: 'https://freightrate.com/' },
+            { name: 'Freight Calculator', item: 'https://freightrate.com/freight-calculator/' },
+          ]}
+        />
+      </PageMetaHead>
       <Header isFixed />
       <HeroSection
         heroBgImage={HeroImage}

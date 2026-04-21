@@ -3,6 +3,7 @@ import { Header } from '@/components/Header';
 import FeaturesHeroImage from '../../../public/assets/images/features-page/features-hero-bg.webp';
 import { HeroSection } from '@/components/HeroSection';
 import { PageMetaHead } from '@/components/Shared/PageMetaHead';
+import { BreadcrumbJsonLd } from '@/components/Shared/BreadcrumbJsonLd';
 import { SanityCarrier } from '@/@types/Sanity';
 import { TopCarriers } from './TopCarriers';
 import { AllCarriers } from './AllCarriers';
@@ -22,7 +23,14 @@ export function CarriersFeature({ carriersData }: { carriersData: SanityCarrier[
         description="View the list of trusted freight carriers we work with at FreightRate.com. Connect with top-rated logistics partners for fast, reliable shipping."
         pagePath="carriers"
         useCanonicalTag
-      />
+      >
+        <BreadcrumbJsonLd
+          items={[
+            { name: 'Home', item: 'https://freightrate.com/' },
+            { name: 'Carriers', item: 'https://freightrate.com/carriers/' },
+          ]}
+        />
+      </PageMetaHead>
       <Header isFixed />
       <HeroSection
         heroBgImage={FeaturesHeroImage}

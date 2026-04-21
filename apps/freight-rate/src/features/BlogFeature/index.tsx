@@ -9,6 +9,7 @@ import { ArrowUpRight, SearchIcon } from 'lucide-react';
 import { Paragraph } from '@/components/Typography/Paragraph';
 import { format } from 'date-fns';
 import { PageMetaHead } from '@/components/Shared/PageMetaHead';
+import { BreadcrumbJsonLd } from '@/components/Shared/BreadcrumbJsonLd';
 import { useState } from 'react';
 import ReactPaginate from 'react-paginate';
 import { useRouter } from 'next/router';
@@ -62,7 +63,14 @@ export function BlogFeature({
         description="Tired of overpaying for freight? Discover how our platform instantly compares quotes from top carriers, saving you time and money."
         pagePath="blog"
         nofollow={!!query?.category || !!query?.search}
-      />
+      >
+        <BreadcrumbJsonLd
+          items={[
+            { name: 'Home', item: 'https://freightrate.com/' },
+            { name: 'Blog', item: 'https://freightrate.com/blog/' },
+          ]}
+        />
+      </PageMetaHead>
       <Header isFixed />
       <HeroSection
         heroBgImage={BlogHeroImage}

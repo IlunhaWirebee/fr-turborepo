@@ -7,6 +7,7 @@ import { featuresPageContent } from './Constants';
 import { HeroSection } from '@/components/HeroSection';
 import { ImageWithContent } from '@/components/Shared/ImageWithContent';
 import { PageMetaHead } from '@/components/Shared/PageMetaHead';
+import { BreadcrumbJsonLd } from '@/components/Shared/BreadcrumbJsonLd';
 import { PromoVideoSection } from '@/components/PromoVideoSection';
 
 export function FeaturesPage() {
@@ -17,7 +18,14 @@ export function FeaturesPage() {
         title="Platform Features | Freight Rate"
         description="Discover the powerful features of freightrate.com. From instant freight quotes to tracking tools, streamline your logistics with our innovative solutions!"
         pagePath="features"
-      />
+      >
+        <BreadcrumbJsonLd
+          items={[
+            { name: 'Home', item: 'https://freightrate.com/' },
+            { name: 'Features', item: 'https://freightrate.com/features/' },
+          ]}
+        />
+      </PageMetaHead>
       <Header isFixed />
       <HeroSection
         heroBgImage={FeaturesHeroImage}

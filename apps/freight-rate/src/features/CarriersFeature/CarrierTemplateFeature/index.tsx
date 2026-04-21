@@ -2,6 +2,7 @@ import { SanityCarrierTemplatePage } from '@/@types/Sanity';
 import { Header } from '@/components/Header';
 import { HeroSectionForSanityData } from '@/components/HeroSection';
 import { PageMetaHead } from '@/components/Shared/PageMetaHead';
+import { BreadcrumbJsonLd } from '@/components/Shared/BreadcrumbJsonLd';
 import { SanityImage } from '@/components/Shared/SanityImage';
 import { urlFor } from '../../../../sanity/sanity-utils';
 import { CarrierContact } from '../CarrierContact';
@@ -37,7 +38,15 @@ export const CarrierTemplateFeature = ({ data }: { data: SanityCarrierTemplatePa
         }
         pagePath={`carriers/${data.slug.current}`}
         ogImage={ogImageUrl}
-      />
+      >
+        <BreadcrumbJsonLd
+          items={[
+            { name: 'Home', item: 'https://freightrate.com/' },
+            { name: 'Carriers', item: 'https://freightrate.com/carriers/' },
+            { name: data.title, item: `https://freightrate.com/carriers/${data.slug.current}/` },
+          ]}
+        />
+      </PageMetaHead>
       <Header isFixed />
       <HeroSectionForSanityData
         sanityHeroBgImage={

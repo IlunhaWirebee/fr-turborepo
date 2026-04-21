@@ -2,6 +2,7 @@ import { Footer } from '@/components/Footer';
 import { Header } from '@/components/Header';
 import Classification from '../../../public/assets/images/calculator-page/freight-classifications.webp';
 import { PageMetaHead } from '@/components/Shared/PageMetaHead';
+import { BreadcrumbJsonLd } from '@/components/Shared/BreadcrumbJsonLd';
 import { FAQSection } from '@/components/FAQSection';
 import { ContactUsBannerProps } from '@/@types/Contact';
 import { ContactUsBanner } from '@/components/ContactUsBanner';
@@ -24,7 +25,14 @@ export function FreightClassCalculatorFeature() {
         title="Freight Class Calculator - Freight Class Estimator | Freight Rate"
         description="Calculate freight class quickly and accurately with freightrate.com. Use our freight class calculator to simplify shipping and ensure cost-effective logistics."
         pagePath="freight-class-calculator"
-      />
+      >
+        <BreadcrumbJsonLd
+          items={[
+            { name: 'Home', item: 'https://freightrate.com/' },
+            { name: 'Freight Class Calculator', item: 'https://freightrate.com/freight-class-calculator/' },
+          ]}
+        />
+      </PageMetaHead>
       <Header isFixed />
       <FreightClassCalculatorHeroSection />
 

@@ -6,6 +6,7 @@ import { HeadingH1 } from '@/components/Typography/HeadingH1';
 import { HeadingH3 } from '@/components/Typography/HeadingH3';
 import { Paragraph } from '@/components/Typography/Paragraph';
 import Head from 'next/head';
+import { BreadcrumbJsonLd } from '@/components/Shared/BreadcrumbJsonLd';
 
 export default function TermsFeature() {
   return (
@@ -15,6 +16,12 @@ export default function TermsFeature() {
         <meta
           name="description"
           content="Here you can find the Terms of Use regarding our freight quote platform. Read now!"
+        />
+        <BreadcrumbJsonLd
+          items={[
+            { name: 'Home', item: 'https://freightrate.com/' },
+            { name: 'Terms', item: 'https://freightrate.com/terms/' },
+          ]}
         />
       </Head>
       <Header whiteBg />

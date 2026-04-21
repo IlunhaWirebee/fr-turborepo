@@ -4,6 +4,7 @@ import { HeroSection } from '@/components/HeroSection';
 import { Container } from '@/components/Shared/Container';
 import { Section } from '@/components/Shared/Section';
 import { PageMetaHead } from '@/components/Shared/PageMetaHead';
+import { BreadcrumbJsonLd } from '@/components/Shared/BreadcrumbJsonLd';
 import { HeadingH2 } from '@/components/Typography/HeadingH2';
 import { Paragraph } from '@/components/Typography/Paragraph';
 import EditorialTeamHeroBg from '../../../public/assets/images/editorial-team-og.webp';
@@ -37,30 +38,6 @@ const organizationJsonLd = {
   ],
 };
 
-const breadcrumbJsonLd = {
-  '@context': 'https://schema.org',
-  '@type': 'BreadcrumbList',
-  itemListElement: [
-    {
-      '@type': 'ListItem',
-      position: 1,
-      name: 'Home',
-      item: 'https://freightrate.com/',
-    },
-    {
-      '@type': 'ListItem',
-      position: 2,
-      name: 'About',
-      item: 'https://freightrate.com/about-us/',
-    },
-    {
-      '@type': 'ListItem',
-      position: 3,
-      name: 'Editorial Team',
-      item: 'https://freightrate.com/about-us/editorial-team/',
-    },
-  ],
-};
 
 export function EditorialTeamFeature() {
   return (
@@ -83,9 +60,12 @@ export function EditorialTeamFeature() {
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
         />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+        <BreadcrumbJsonLd
+          items={[
+            { name: 'Home', item: 'https://freightrate.com/' },
+            { name: 'About', item: 'https://freightrate.com/about-us/' },
+            { name: 'Editorial Team', item: 'https://freightrate.com/about-us/editorial-team/' },
+          ]}
         />
       </PageMetaHead>
 

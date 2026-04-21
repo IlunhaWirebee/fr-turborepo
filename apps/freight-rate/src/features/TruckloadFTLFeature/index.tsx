@@ -3,6 +3,7 @@ import { Header } from '@/components/Header';
 import { HeroSection } from '@/components/HeroSection';
 import { Container } from '@/components/Shared/Container';
 import { PageMetaHead } from '@/components/Shared/PageMetaHead';
+import { BreadcrumbJsonLd } from '@/components/Shared/BreadcrumbJsonLd';
 import { ImageWithContent } from '@/components/Shared/ImageWithContent';
 import { Section } from '@/components/Shared/Section';
 import { HeadingH2 } from '@/components/Typography/HeadingH2';
@@ -33,7 +34,14 @@ export function TruckloadFTLFeature() {
         title="Truckload Freight Quote - Get FTL Shipping Quote | Freight Rate"
         description="Enhance your shipping strategy with our Truckload Freight Quote, offering efficient, reliable, and flexible services."
         pagePath="truckload-ftl"
-      />
+      >
+        <BreadcrumbJsonLd
+          items={[
+            { name: 'Home', item: 'https://freightrate.com/' },
+            { name: 'Truckload FTL', item: 'https://freightrate.com/truckload-ftl/' },
+          ]}
+        />
+      </PageMetaHead>
 
       <Header isFixed />
       <HeroSection
