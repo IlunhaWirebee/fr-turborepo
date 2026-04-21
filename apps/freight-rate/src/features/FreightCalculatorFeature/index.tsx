@@ -19,6 +19,10 @@ import { KeyFeaturesSection } from '@/features/FreightCalculatorFeature/KeyFeatu
 import { WhyChoose } from '@/features/FreightCalculatorFeature/WhyChoose';
 import { TypesTabs } from '@/features/FreightCalculatorFeature/TypesTabs';
 import { PromoVideoSection } from '@/components/PromoVideoSection';
+import {
+  howToSchemaLd,
+  softwareApplicationLd,
+} from '@/features/FreightCalculatorFeature/constants';
 
 export function FreightCalculatorFeature() {
   return (
@@ -34,6 +38,14 @@ export function FreightCalculatorFeature() {
             { name: 'Freight Calculator', item: 'https://freightrate.com/freight-calculator/' },
           ]}
         />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(softwareApplicationLd) }}
+        ></script>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(howToSchemaLd) }}
+        ></script>
       </PageMetaHead>
       <Header isFixed />
       <HeroSection

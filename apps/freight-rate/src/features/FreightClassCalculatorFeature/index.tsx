@@ -17,6 +17,7 @@ import { FreightClassFeatures } from '@/features/FreightClassCalculatorFeature/F
 import { FreightClassCalculatorHeroSection } from '@/features/FreightClassCalculatorFeature/HeroSection';
 import { WhyChoose } from '@/features/FreightClassCalculatorFeature/BenefitsSection';
 import { PromoVideoSection } from '@/components/PromoVideoSection';
+import { howToSchemaLd } from '@/features/FreightCalculatorFeature/constants';
 
 export function FreightClassCalculatorFeature() {
   return (
@@ -29,9 +30,16 @@ export function FreightClassCalculatorFeature() {
         <BreadcrumbJsonLd
           items={[
             { name: 'Home', item: 'https://freightrate.com/' },
-            { name: 'Freight Class Calculator', item: 'https://freightrate.com/freight-class-calculator/' },
+            {
+              name: 'Freight Class Calculator',
+              item: 'https://freightrate.com/freight-class-calculator/',
+            },
           ]}
         />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(howToSchemaLd) }}
+        ></script>
       </PageMetaHead>
       <Header isFixed />
       <FreightClassCalculatorHeroSection />
