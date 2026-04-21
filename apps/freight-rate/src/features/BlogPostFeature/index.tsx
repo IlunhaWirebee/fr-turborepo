@@ -69,17 +69,27 @@ export const BlogPostFeature = ({ blogPost }: { blogPost: BlogPost }) => {
         pagePath={`blog/${blogPost.slug.current}`}
         ogImage={ogImageUrl}
       >
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-        />
         <BreadcrumbJsonLd
           items={[
             { name: 'Home', item: 'https://freightrate.com/' },
             { name: 'Blog', item: 'https://freightrate.com/blog/' },
-            { name: blogPost.title, item: `https://freightrate.com/blog/${blogPost.slug.current}/` },
+            {
+              name: blogPost.title,
+              item: `https://freightrate.com/blog/${blogPost.slug.current}/`,
+            },
           ]}
         />
+        {blogPost.customSchema ? (
+          <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{ __html: blogPost.customSchema }}
+          />
+        ) : (
+          <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          />
+        )}
       </PageMetaHead>
       <Header whiteBg />
       <article>

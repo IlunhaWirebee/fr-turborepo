@@ -52,7 +52,7 @@ export async function getServerSideProps({ params }) {
             "slug": @.reference->slug
           }
         }
-      }, body_5_h2, seoTitle, seoDesc, ogImage,
+      }, body_5_h2, seoTitle, seoDesc, ogImage, customSchema,
       mainImage, mainImageAlt, grayBoxContent, footerContent, "headingsBody": [body_1_h2,body_2_h2,body_3_h2, body_4_h2, body_5_h2], "headingGrayBox": grayBoxContent[length(style) == 2 && string::startsWith(style, "h2")]{'h2': children[0].text},
       "previousPost": *[_type == "post" && ^._createdAt < _createdAt]|order(_createdAt asc)[0] { 
         "slug": slug.current, linkShortName

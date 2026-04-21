@@ -32,4 +32,5 @@ export type BlogPost = {
   previousPost: { slug: string; linkShortName: string };
   nextPost: { slug: string; linkShortName: string };
   ogImage: { asset: string };
+  customSchema?: string;
 };

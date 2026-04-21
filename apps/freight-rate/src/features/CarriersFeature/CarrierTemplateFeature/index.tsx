@@ -46,6 +46,12 @@ export const CarrierTemplateFeature = ({ data }: { data: SanityCarrierTemplatePa
             { name: data.title, item: `https://freightrate.com/carriers/${data.slug.current}/` },
           ]}
         />
+        {data.customSchema && (
+          <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{ __html: data.customSchema }}
+          />
+        )}
       </PageMetaHead>
       <Header isFixed />
       <HeroSectionForSanityData

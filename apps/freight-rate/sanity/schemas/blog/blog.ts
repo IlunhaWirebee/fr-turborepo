@@ -162,5 +162,14 @@ export const blogSchema = {
       },
       group: 'seo',
     },
+    {
+      name: 'customSchema',
+      title: 'Custom JSON-LD Schema',
+      type: 'text',
+      group: 'seo',
+      description:
+        'Optional. Paste a valid JSON-LD object (e.g. FAQPage, HowTo, Product). Must be valid JSON. It will be injected as-is into a <script type="application/ld+json"> tag.',
+      rows: 10,
+    },
   ],
 };
