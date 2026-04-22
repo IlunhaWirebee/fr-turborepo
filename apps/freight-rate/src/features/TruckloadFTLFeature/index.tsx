@@ -55,7 +55,7 @@ export function TruckloadFTLFeature() {
         description={'Expert Truckload Freight Services'}
         headingTextClassName="xl:pr-[15rem] lg:pr-[12rem]"
       />
-      <PromoVideoSection />
+      <PromoVideoSection featureAltDescription="Truckload Freight Quote - Enhance your shipping strategy with our Truckload Freight Quote, offering efficient, reliable, and flexible services." />
       <HowServiceWorksSection
         heading="Revolutionize Your Logistics"
         bannerImage={RevolLogosticImg}

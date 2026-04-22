@@ -20,7 +20,7 @@ export const CustomerStorySection = ({ hideButton }: { hideButton?: boolean }) =
     {
       tabLink: {
         authorImage: LiraAva,
-        authorName: 'Lisa R.',
+        authorName: 'Lisa R., Supply Chain Manager - Freight Rate customer review',
         authorRole: 'Operations Manager',
       },
       tabContent: {

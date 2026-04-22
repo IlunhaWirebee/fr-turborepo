@@ -27,14 +27,14 @@ export const LogoLink = ({
         >
           <div className="relative z-10">
             <Image
-              alt="logo"
+              alt="Freight Rate - instant freight quote comparison platform"
               loading="eager"
               priority={true}
               src={FreightRate_logo_white}
               className={'opacity-100 transition-opacity duration-150'}
             />
             <Image
-              alt="logo"
+              alt="Freight Rate - instant freight quote comparison platform"
               loading="eager"
               priority={true}
               src={FreightRate_logo_black}
@@ -46,9 +46,15 @@ export const LogoLink = ({
       ) : (
         <Link href="/" className="p-0">
           {black ? (
-            <Image alt="logo" src={FreightRate_logo_black} />
+            <Image
+              alt="Freight Rate - instant freight quote comparison platform"
+              src={FreightRate_logo_black}
+            />
           ) : (
-            <Image alt="logo" src={FreightRate_logo_white} />
+            <Image
+              alt="Freight Rate - instant freight quote comparison platform"
+              src={FreightRate_logo_white}
+            />
           )}
         </Link>
       )}

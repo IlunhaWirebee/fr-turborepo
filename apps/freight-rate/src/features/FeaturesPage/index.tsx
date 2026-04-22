@@ -42,7 +42,10 @@ export function FeaturesPage() {
           </>
         }
       />
-      <PromoVideoSection videoUrl={videoUrl} />
+      <PromoVideoSection
+        videoUrl={videoUrl}
+        featureAltDescription="Platform Features - Discover the powerful features of freightrate.com. From instant freight quotes to tracking tools, streamline your logistics with our innovative solutions!"
+      />
       <Section>
         <Container>
           <div className="flex flex-col gap-24">

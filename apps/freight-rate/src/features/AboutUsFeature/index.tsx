@@ -52,7 +52,10 @@ export function AboutUsFeature() {
         }
         description={'Your Strategic Logistics Partner'}
       />
-      <PromoVideoSection videoUrl={videoUrl} />
+      <PromoVideoSection
+        videoUrl={videoUrl}
+        featureAltDescription="About Platform - Empower your logistics with Freight Rate, the leading platform for quick and precise freight quote solutions."
+      />
 
       <ContentSection
         infoCardsContent={[

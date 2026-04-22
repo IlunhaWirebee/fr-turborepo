@@ -47,7 +47,7 @@ export function LTLFreightFeature() {
         description={'Unrivaled LTL Freight Quote Platform'}
         headingTextClassName="xl:pr-[22rem] lg:pr-[19rem]"
       />
-      <PromoVideoSection />
+      <PromoVideoSection featureAltDescription="LTL Freight Quote - Get the best LTL freight quotes with our optimized solutions, ensuring superior service and shipping efficiency" />
       <Section>
         <Container>
           <TwoColumnGridWithImage

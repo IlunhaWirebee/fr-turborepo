@@ -96,7 +96,10 @@ export default function HomeFeature() {
       <div className="scroll-smooth">
         <Header isFixed isHome />
         <HomeHeroSection />
-        <PromoVideoSection />
+        <PromoVideoSection
+          featureAltDescription="Effortless Freight Quote Solutions for All Your
+          Shipping Needs - Instantly Compare and Secure the Best Freight Quotes from Top Carriers Nationwide"
+        />
         <OurBenefitsSection />
         <AdvancedPlatformSection />
         <OurCustomersSection />

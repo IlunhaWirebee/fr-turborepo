@@ -44,7 +44,7 @@ export function FreightClassCalculatorFeature() {
       <Header isFixed />
       <FreightClassCalculatorHeroSection />
 
-      <PromoVideoSection />
+      <PromoVideoSection featureAltDescription="Freight Class Calculator - Learn how to accurately classify your shipments with our easy-to-use tool." />
 
       <Section className="sm:py-16">
         <Container>

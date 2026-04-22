@@ -60,7 +60,7 @@ export function FreightCalculatorFeature() {
         imageClassName="w-full object-cover left-0 transform -translate-x-0 lg:-translate-x-[67%] lg:lg:-translate-x-1/2 lg:left-1/2"
         showFeatures={false}
       />
-      <PromoVideoSection />
+      <PromoVideoSection featureAltDescription="Freight Calculator - Get accurate freight shipping costs with our easy-to-use calculator." />
       <Section className="sm:py-16">
         <Container>
           <TwoColumnGridWithImage
