@@ -8,31 +8,36 @@ export default function StartQuotesLandingFeature() {
       <Head>
         <title>Effortless Freight Quote Solutions for All Your Shipping Needs</title>
         <meta
+          key="description"
           name="description"
           content="Effortless Freight Rate Platform: Compare and secure top carrier quotes nationwide instantly for all shipping needs."
         />
         <meta
+          key="og:title"
           property="og:title"
           content="Effortless Freight Quote Solutions for All Your Shipping Needs"
         />
         <meta
+          key="og:description"
           property="og:description"
           content="Effortless Freight Rate Platform: Compare and secure top carrier quotes nationwide instantly for all shipping needs."
         />
-        <meta property="og:type" content="website" />
-        <meta property="og:url" content="https://freightrate.com" />
+        <meta key="og:type" property="og:type" content="website" />
+        <meta key="og:url" property="og:url" content="https://freightrate.com" />
         <meta
+          key="twitter:title"
           name="twitter:title"
           content="Effortless Freight Quote Solutions for All Your Shipping Needs"
         ></meta>
         <meta
+          key="twitter:description"
           name="twitter:description"
           content="Effortless Freight Rate Platform: Compare and secure top carrier quotes nationwide instantly for all shipping needs."
         ></meta>
 
-        <link rel="canonical" href="https://freightrate.com" />
-        <meta name="author" content="Freight Rate"></meta>
-        <meta name="robots" content="noindex" />
+        <link key="canonical" rel="canonical" href="https://freightrate.com" />
+        <meta key="author" name="author" content="Freight Rate"></meta>
+        <meta key="robots" name="robots" content="noindex" />
       </Head>
 
       <div className="scroll-smooth">

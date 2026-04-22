@@ -56,32 +56,37 @@ export default function HomeFeature() {
       <Head>
         <title>Freight Quote - Instant Shipping Freight Quotes | Freight Rate</title>
         <meta
+          key="description"
           name="description"
           content="Effortless Freight Rate Platform: Compare and secure top carrier quotes nationwide instantly for all shipping needs."
         />
         <meta
+          key="og:title"
           property="og:title"
           content="Freight Quote - Instant Shipping Freight Quotes | Freight Rate"
         />
         <meta
+          key="og:description"
           property="og:description"
           content="Effortless Freight Rate Platform: Compare and secure top carrier quotes nationwide instantly for all shipping needs."
         />
-        <meta property="og:type" content="website" />
-        <meta property="og:url" content="https://freightrate.com" />
+        <meta key="og:type" property="og:type" content="website" />
+        <meta key="og:url" property="og:url" content="https://freightrate.com" />
         <meta
+          key="twitter:title"
           name="twitter:title"
           content="Freight Quote - Instant Shipping Freight Quotes | Freight Rate"
         ></meta>
         <meta
+          key="twitter:description"
           name="twitter:description"
           content="Effortless Freight Rate Platform: Compare and secure top carrier quotes nationwide instantly for all shipping needs."
         ></meta>
 
-        <link rel="canonical" href="https://freightrate.com" />
-        <meta name="author" content="Freight Rate"></meta>
-        <meta property="og:image" content="/assets/images/ogimage.webp" />
-        <meta name="twitter:image" content="/assets/images/ogimage.webp"></meta>
+        <link key="canonical" rel="canonical" href="https://freightrate.com" />
+        <meta key="author" name="author" content="Freight Rate"></meta>
+        <meta key="og:image" property="og:image" content="/assets/images/ogimage.webp" />
+        <meta key="twitter:image" name="twitter:image" content="/assets/images/ogimage.webp"></meta>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
@@ -91,7 +96,10 @@ export default function HomeFeature() {
       <div className="scroll-smooth">
         <Header isFixed isHome />
         <HomeHeroSection />
-        <PromoVideoSection />
+        <PromoVideoSection
+          featureAltDescription="Effortless Freight Quote Solutions for All Your
+          Shipping Needs - Instantly Compare and Secure the Best Freight Quotes from Top Carriers Nationwide"
+        />
         <OurBenefitsSection />
         <AdvancedPlatformSection />
         <OurCustomersSection />

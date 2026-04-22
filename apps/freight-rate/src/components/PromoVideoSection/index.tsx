@@ -14,7 +14,13 @@ const ReactPlayer = dynamic(() => import('react-player'), { ssr: false });
 
 const VIDEO_URL = `https://static.freightrate.com/media/drive-download-20241002T190010Z-001/Video%201%20(30sec)/Youtube_Ad_30sec_Animation_04(Final).mp4`;
 
-export const PromoVideoSection = ({ videoUrl = VIDEO_URL }: { videoUrl?: string }) => {
+export const PromoVideoSection = ({
+  videoUrl = VIDEO_URL,
+  featureAltDescription,
+}: {
+  videoUrl?: string;
+  featureAltDescription: string;
+}) => {
   const [muted, setMuted] = useState(true);
   const [playing, setPlaying] = useState(false);
   const [showVideoThumbnail, setShowVideoThumbnail] = useState(true);
@@ -83,7 +89,14 @@ export const PromoVideoSection = ({ videoUrl = VIDEO_URL }: { videoUrl?: string 
                   onClick={() => setPlaying(true)}
                   className="relative z-[2] active:scale-90 transition-transform duration-200"
                 />
-                <Image src={Thumbnail} alt="Thumbnail" className="absolute w-full h-full z-[1]" />
+                <Image
+                  src={Thumbnail}
+                  alt={
+                    featureAltDescription ||
+                    'Real-time freight tracking dashboard showing shipment status'
+                  }
+                  className="absolute w-full h-full z-[1]"
+                />
               </>
             )}
             {!playing && !showVideoThumbnail && (

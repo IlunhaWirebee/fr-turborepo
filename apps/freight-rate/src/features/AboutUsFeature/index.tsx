@@ -19,6 +19,7 @@ import { PackageCheck } from 'lucide-react';
 import { HorizontalLineWithContainer } from '@/components/Shared/HorizontalLine';
 import { ContactUsBanner } from '@/components/ContactUsBanner';
 import { PageMetaHead } from '@/components/Shared/PageMetaHead';
+import { BreadcrumbJsonLd } from '@/components/Shared/BreadcrumbJsonLd';
 import { VerticalCartItem } from '@/components/Shared/VerticalCartItem';
 import { FaceSmile, Globe, Server, TiaLogoIcon } from '@/components/Shared/Icons';
 import { PromoVideoSection } from '@/components/PromoVideoSection';
@@ -33,7 +34,14 @@ export function AboutUsFeature() {
         title="About Platform | Freight Rate"
         description="Empower your logistics with Freight Rate, the leading platform for quick and precise freight quote solutions."
         pagePath="about-us"
-      />
+      >
+        <BreadcrumbJsonLd
+          items={[
+            { name: 'Home', item: 'https://freightrate.com/' },
+            { name: 'About Us', item: 'https://freightrate.com/about-us/' },
+          ]}
+        />
+      </PageMetaHead>
       <Header isFixed />
       <HeroSection
         heroBgImage={AboutHeroBg}
@@ -44,7 +52,10 @@ export function AboutUsFeature() {
         }
         description={'Your Strategic Logistics Partner'}
       />
-      <PromoVideoSection videoUrl={videoUrl} />
+      <PromoVideoSection
+        videoUrl={videoUrl}
+        featureAltDescription="About Platform - Empower your logistics with Freight Rate, the leading platform for quick and precise freight quote solutions."
+      />
 
       <ContentSection
         infoCardsContent={[
@@ -57,8 +68,23 @@ export function AboutUsFeature() {
           {
             title: 'POWERHOUSE TEAM',
             heading: 'Expert Team, Tailored Services',
-            description:
-              'Our strength lies in our team – a group of seasoned professionals with deep expertise in various aspects of logistics and transportation. From meticulous planning to seamless delivery, our team is equipped to handle the complexities of your shipping needs. We offer a comprehensive suite of services, ensuring every stage of your logistics journey is managed with precision and care.',
+            description: (
+              <>
+                Our strength lies in{' '}
+                <Link
+                  className="hover:underline text-blue-600"
+                  target="_blank"
+                  href={'/about-us/editorial-team'}
+                >
+                  our team
+                </Link>{' '}
+                – a group of seasoned professionals with deep expertise in various aspects of
+                logistics and transportation. From meticulous planning to seamless delivery, our
+                team is equipped to handle the complexities of your shipping needs. We offer a
+                comprehensive suite of services, ensuring every stage of your logistics journey is
+                managed with precision and care.
+              </>
+            ),
           },
         ]}
       />

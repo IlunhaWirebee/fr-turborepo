@@ -56,6 +56,7 @@ export interface SanityCarrier {
   seoTitle: string;
   sitemapPriority: number;
   ogImage: SanityImage;
+  customSchema?: string;
   isInTopCarriers: boolean;
   isReadyToPublishPage: boolean;
   whyChooseImage: SanityImage;

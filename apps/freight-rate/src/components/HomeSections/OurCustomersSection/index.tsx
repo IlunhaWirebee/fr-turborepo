@@ -14,70 +14,69 @@ import { Section } from '@/components/Shared/Section';
 import { HeadingH2 } from '@/components/Typography/HeadingH2';
 
 export const OurCustomersSection = () => {
-  const LOGOS_2 = [
+  const LOGOS = [
     {
       width: 153,
       height: 49,
+      name: 'NewAge',
       src: CustomerLogo_1,
     },
     {
       width: 112,
       height: 49,
+      name: 'Auto Bazar',
       src: CustomerLogo_2,
     },
     {
       width: 142,
       height: 49,
+      name: 'Dogline',
       src: CustomerLogo_9,
     },
     {
       width: 84,
       height: 49,
+      name: 'Five Star',
       src: CustomerLogo_3,
     },
     {
       width: 151,
       height: 40,
+      name: 'Conchita',
       src: CustomerLogo_4,
     },
     {
       width: 154,
       height: 45,
+      name: 'Kalera',
       src: CustomerLogo_5,
     },
     {
       width: 153,
       height: 35,
+      name: 'K-APEX',
       src: CustomerLogo_7,
     },
     {
       width: 287,
       height: 38,
+      name: 'Neat Innovations',
       src: CustomerLogo_8,
     },
     {
       width: 208,
       height: 49,
+      name: 'RHS',
       src: CustomerLogo_10,
     },
     {
       width: 167,
       height: 45,
+      name: 'Cooltec',
       src: CustomerLogo_6,
     },
   ];
-  const LOGOS = [
-    <Image className="w-[153px] h-[49px]" src={CustomerLogo_1} alt="Freight rate customer logo" />,
-    <Image className="w-[200px] h-[45px]" src={CustomerLogo_2} alt="Freight rate customer logo" />,
-    <Image className="w-[200px] h-[45px]" src={CustomerLogo_3} alt="Freight rate customer logo" />,
-    <Image className="w-[200px] h-[45px]" src={CustomerLogo_4} alt="Freight rate customer logo" />,
-    <Image className="w-[200px] h-[45px]" src={CustomerLogo_5} alt="Freight rate customer logo" />,
-    <Image className="w-[200px] h-[45px]" src={CustomerLogo_6} alt="Freight rate customer logo" />,
-    <Image className="w-[200px] h-[45px]" src={CustomerLogo_7} alt="Freight rate customer logo" />,
-    <Image className="w-[200px] h-[45px]" src={CustomerLogo_8} alt="Freight rate customer logo" />,
-    <Image className="w-[200px] h-[45px]" src={CustomerLogo_9} alt="Freight rate customer logo" />,
-    <Image className="w-[200px] h-[45px]" src={CustomerLogo_10} alt="Freight rate customer logo" />,
-  ];
+
   return (
     <Section className="bg-white sm:pb-24 pb-10 overflow-hidden" id="customers">
       <Container>
@@ -85,7 +84,7 @@ export const OurCustomersSection = () => {
           <HeadingH2 className="mb-12 font-bold text-center">Our Customers</HeadingH2>
         </div>
       </Container>
-      <InfiniteSlider logos={LOGOS_2} />
+      <InfiniteSlider logos={LOGOS} />
     </Section>
   );
 };
@@ -102,7 +101,7 @@ export const InfiniteSlider = ({ logos }) => {
                 width={logo.width}
                 height={logo.height}
                 src={logo.src}
-                alt="Freight rate customer logo"
+                alt={`${logo.name} - Freight Rate customer`}
               />
             </div>
           );
@@ -115,7 +114,7 @@ export const InfiniteSlider = ({ logos }) => {
                 width={logo.width}
                 height={logo.height}
                 src={logo.src}
-                alt="Freight rate customer logo"
+                alt={`${logo.name} - Freight Rate customer`}
               />
             </div>
           );
