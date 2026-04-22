@@ -16,7 +16,7 @@ const organizationJsonLd = {
   '@id': 'https://freightrate.com/#editorial-team',
   name: 'FreightRate Editorial Team',
   alternateName: 'FreightRate.com Editorial',
-  url: 'https://freightrate.com/about/editorial-team/',
+  url: 'https://freightrate.com/about-us/editorial-team/',
   logo: 'https://freightrate.com/_next/static/media/FreightRate_logo_black.881ceea3.svg',
   description:
     'The FreightRate editorial team covers LTL, FTL, and freight quoting for U.S. shippers. Industry research, carrier data, and shipping guides.',
@@ -37,7 +37,6 @@ const organizationJsonLd = {
     'Freight quoting and rate analysis',
   ],
 };
-
 
 export function EditorialTeamFeature() {
   return (

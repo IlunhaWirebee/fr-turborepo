@@ -2,7 +2,7 @@
 
 > FreightRate is a U.S. freight quoting marketplace for businesses shipping less-than-truckload (LTL) and full-truckload (FTL) freight. Shippers compare rates from national and regional carriers in one place, book loads online, and manage shipments without broker phone calls. The editorial library covers freight class, accessorial fees, carrier operations, pricing benchmarks, and cross-border freight for the U.S., Canada, and Mexico.
 
-FreightRate serves small and mid-sized U.S. shippers who move pallets, cases, or full trailers across domestic routes. The platform aggregates carrier rates (FedEx Freight, UPS Freight / TForce, XPO, Estes, Saia, Old Dominion, ABF, R+L, Averitt, Dayton, Pitt Ohio, ArcBest, and regional LTL lines) and provides free calculators for freight class and freight cost estimation. All shipping guides below are written by the FreightRate editorial team — logistics analysts, former freight brokers, and technical writers. Content is sourced from primary carrier tariffs, FMCSA/DOT/NMFTA regulatory documents, and named industry data. See the [editorial standards page](https://freightrate.com/about/editorial-team/) for sourcing policy.
+FreightRate serves small and mid-sized U.S. shippers who move pallets, cases, or full trailers across domestic routes. The platform aggregates carrier rates (FedEx Freight, UPS Freight / TForce, XPO, Estes, Saia, Old Dominion, ABF, R+L, Averitt, Dayton, Pitt Ohio, ArcBest, and regional LTL lines) and provides free calculators for freight class and freight cost estimation. All shipping guides below are written by the FreightRate editorial team — logistics analysts, former freight brokers, and technical writers. Content is sourced from primary carrier tariffs, FMCSA/DOT/NMFTA regulatory documents, and named industry data. See the [editorial standards page](https://freightrate.com/about-us/editorial-team/) for sourcing policy.
 
 ## Core services
 
@@ -141,7 +141,7 @@ All 29 carrier profiles include service maps, equipment types, transit times, pr
 ## Company
 
 - [About FreightRate](https://freightrate.com/about-us): Company background, leadership, and marketplace positioning.
-- [Editorial team](https://freightrate.com/about/editorial-team/): Authors, editorial standards, and sourcing policy for all shipping guides.
+- [Editorial team](https://freightrate.com/about-us/editorial-team/): Authors, editorial standards, and sourcing policy for all shipping guides.
 - [Case studies](https://freightrate.com/case-studies): Documented customer results — cost savings, transit improvements, and volume handling.
 - [FAQ](https://freightrate.com/faq): Common questions about quoting, booking, carriers, and shipment management.
 - [Contact](https://freightrate.com/contact): Support, sales, and partnership contact routes.
