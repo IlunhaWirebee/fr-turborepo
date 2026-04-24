@@ -23,7 +23,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
     }
 
     const publicKey = fromBase64(process.env.NEXT_PRIVATE_ENCRYPTING_PUBLIC_KEY || '');
-    const lifetimeToken = await getLifetimeTokenByEmail(email as string);
+    const lifetimeToken = await getLifetimeTokenByEmail(email as string, true);
 
     const stringToEncrypt = `email=${email}&lifetimeToken=${lifetimeToken}`;
 
