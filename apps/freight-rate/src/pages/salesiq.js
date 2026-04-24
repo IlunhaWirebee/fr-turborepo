@@ -10,19 +10,14 @@ export default class Salesiq extends React.Component {
   render() {
     return this.hasCode ? (
       <>
-        <script
-          type="text/javascript"
-          dangerouslySetInnerHTML={{
-            __html: `
-                    var $zoho=$zoho || {};$zoho.salesiq = $zoho.salesiq || {widgetcode:"${this.props.widgetCode}", values:{},ready:function(){}};var d=document;s=d.createElement("script");s.type="text/javascript";s.id="zsiqscript";s.defer=true;s.src="${this.props.domain}";t=d.getElementsByTagName("script")[0];t.parentNode.insertBefore(s,t);
-                        `,
-          }}
-        ></script>
         <Script
-          id="zsiqscript"
-          src={`${this.props.domain}?wc=${this.props.widgetCode}`}
-          defer
-        ></Script>
+          id="zoho-salesiq-init"
+          dangerouslySetInnerHTML={{
+            __html:
+              'window.$zoho=window.$zoho || {};$zoho.salesiq=$zoho.salesiq||{ready:function(){}}',
+          }}
+        />
+        <Script id="zsiqscript" src={`${this.props.domain}?wc=${this.props.widgetCode}`} defer />
       </>
     ) : (
       <div style={{ color: 'red' }}>Need to pass widget code</div>
