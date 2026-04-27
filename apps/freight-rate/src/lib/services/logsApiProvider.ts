@@ -69,7 +69,7 @@ export const logger = {
       );
       return;
     }
-    log.error(body, name);
+    log.error(JSON.stringify(body), name as never);
   },
   flush: function () {
     log.flush();
