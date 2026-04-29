@@ -101,15 +101,15 @@ export const updateZohoContact = async ({
     );
 
     logger.info(`<updateZohoContact> updated Zoho contact with contactId - ${contactId}`, {
-      response: data,
-      payload: values,
+      response: JSON.stringify(data),
+      payload: JSON.stringify(values),
     });
 
     return data.data[0];
   } catch (error) {
     logger.error(
       `<updateZohoContact> error updating Zoho contact with contactId - ${contactId}`,
-      error,
+      JSON.stringify(error),
     );
     return;
   }
@@ -145,15 +145,15 @@ export const updateZohoAccount = async ({
     );
 
     logger.info(`<updateZohoAccount> updated Zoho account with accountId - ${accountId}`, {
-      response: data,
-      payload: values,
+      response: JSON.stringify(data),
+      payload: JSON.stringify(values),
     });
 
     return data?.data?.[0];
   } catch (error) {
     logger.error(
       `<updateZohoAccount> error updating Zoho account with accountId - ${accountId}`,
-      error,
+      JSON.stringify(error),
     );
     return;
   }
@@ -170,7 +170,7 @@ export const createAccountAndContactInZoho = async (
   userData: CreateZohoContactAndAccount,
 ): Promise<{ zohoAccountId: string | undefined; zohoContactId: string | undefined }> => {
   logger.info(`<createAccountAndContactInZoho> for ${userData.companyName}. userData`, {
-    userData,
+    userData: JSON.stringify(userData),
   });
 
   const Record_Origin = userData.recordOrigin === ZohoEnrichedFrom.Login ? 'Sign in' : 'Sign up';
@@ -189,7 +189,7 @@ export const createAccountAndContactInZoho = async (
     return { zohoAccountId: undefined, zohoContactId: undefined };
   }
   logger.info(`<createAccountAndContactInZoho> for ${userData.companyName}. zohoAccount `, {
-    zohoAccount,
+    zohoAccount: JSON.stringify(zohoAccount),
   });
 
   const existingZohoLead = await getZohoLeadByEmail(userData.email);
@@ -205,7 +205,7 @@ export const createAccountAndContactInZoho = async (
       Record_Origin,
     });
     logger.info(`<createAccountAndContactInZoho> for ${userData.companyName}. zohoContact `, {
-      zohoContact,
+      zohoContact: JSON.stringify(zohoContact),
     });
     return { zohoAccountId: zohoAccount?.details.id, zohoContactId: zohoContact?.details.id };
   }
@@ -221,7 +221,7 @@ export const createAccountAndContactInZoho = async (
     accountId: zohoAccount.details.id,
   });
   logger.info(`<createAccountAndContactInZoho> for ${userData.companyName}. zohoContact `, {
-    zohoContact,
+    zohoContact: JSON.stringify(zohoContact),
   });
   if (zohoContact?.details.Contacts.id) {
     await updateZohoContact({

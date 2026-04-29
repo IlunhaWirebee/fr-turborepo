@@ -19,6 +19,8 @@ export const Accessorials = ({ fieldName }) => {
     accessorials,
     activeAssessorialId,
   } = useAccessorialsChange(fieldName);
+  const liftgateCode = fieldName === 'origin' ? 'LFTP' : 'LFTD';
+  const liftgateManualDisabledFieldName = `${fieldName}LiftgateManuallyDisabled`;
 
   return (
     <div className="relative">
@@ -31,6 +33,7 @@ export const Accessorials = ({ fieldName }) => {
         onChange={(name, value) => {
           setFieldValue(accessorialCategoryName, []);
           setFieldValue(`${fieldName}AccessorialsType`, value);
+          setFieldValue(liftgateManualDisabledFieldName, false);
           setTimeout(() => {
             validateField(`${fieldName}AccessorialsType`);
           }, 10);
@@ -61,6 +64,9 @@ export const Accessorials = ({ fieldName }) => {
                         ...accessorials,
                         accessorial.accessorialCode,
                       ]);
+                      if (accessorial.accessorialCode === liftgateCode) {
+                        setFieldValue(liftgateManualDisabledFieldName, false);
+                      }
                       if (
                         activeAssessorialId &&
                         activeAssessorialId === accessorial.accessorialId
@@ -122,6 +128,9 @@ export const Accessorials = ({ fieldName }) => {
                 );
                 setFieldValue(accessorialCategoryName, filteredValues);
                 setFieldValue(`${fieldName}AccessorialBusinesDockAndForkliftSelected`, false);
+                if (modalState.activeAccessoriaCode === liftgateCode) {
+                  setFieldValue(liftgateManualDisabledFieldName, true);
+                }
                 setModalState({ openState: false, activeAccessoriaCode: '' });
               }}
             >

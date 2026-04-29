@@ -19,7 +19,24 @@ type PortableRichTextProps = {
   value: any;
   paragraphClassName?: string;
 };
+
+function normalizeNbsp(value: any): any {
+  if (Array.isArray(value)) return value.map(normalizeNbsp);
+  if (value && typeof value === 'object') {
+    if (value._type === 'span' && typeof value.text === 'string') {
+      return { ...value, text: value.text.replace(/\u00a0/g, ' ') };
+    }
+    const result: any = {};
+    for (const key of Object.keys(value)) {
+      result[key] = normalizeNbsp(value[key]);
+    }
+    return result;
+  }
+  return value;
+}
+
 export const PortableRichText = ({ value, paragraphClassName }: PortableRichTextProps) => {
+  const normalizedValue = normalizeNbsp(value);
   const portableTextComponents: PortableTextComponents = {
     types: {
       image: ({ value }) => {
@@ -61,7 +78,7 @@ export const PortableRichText = ({ value, paragraphClassName }: PortableRichText
         const { slug = {} } = value;
         const href = `/blog/${slug.current}`;
         return (
-          <a className="underline inline-block hover:opacity-70" href={href}>
+          <a className="underline hover:opacity-70" href={href}>
             {children}
           </a>
         );
@@ -70,23 +87,18 @@ export const PortableRichText = ({ value, paragraphClassName }: PortableRichText
       link: ({ value, children }) => {
         const { blank, href } = value;
         return blank ? (
-          <a
-            href={href}
-            className="underline inline-block hover:opacity-70"
-            target="_blank"
-            rel="nofollow"
-          >
+          <a href={href} className="underline hover:opacity-70" target="_blank" rel="nofollow">
             {children}
           </a>
         ) : (
-          <a href={href} className="underline inline-block hover:opacity-70">
+          <a href={href} className="underline hover:opacity-70">
             {children}
           </a>
         );
       },
     },
   };
-  return <PortableText value={value} components={portableTextComponents} />;
+  return <PortableText value={normalizedValue} components={portableTextComponents} />;
 };
 const TableComponent = ({ data }) => {
   if (data.rows.length === 0) {

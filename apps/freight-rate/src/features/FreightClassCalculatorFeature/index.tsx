@@ -2,6 +2,7 @@ import { Footer } from '@/components/Footer';
 import { Header } from '@/components/Header';
 import Classification from '../../../public/assets/images/calculator-page/freight-classifications.webp';
 import { PageMetaHead } from '@/components/Shared/PageMetaHead';
+import { BreadcrumbJsonLd } from '@/components/Shared/BreadcrumbJsonLd';
 import { FAQSection } from '@/components/FAQSection';
 import { ContactUsBannerProps } from '@/@types/Contact';
 import { ContactUsBanner } from '@/components/ContactUsBanner';
@@ -16,6 +17,7 @@ import { FreightClassFeatures } from '@/features/FreightClassCalculatorFeature/F
 import { FreightClassCalculatorHeroSection } from '@/features/FreightClassCalculatorFeature/HeroSection';
 import { WhyChoose } from '@/features/FreightClassCalculatorFeature/BenefitsSection';
 import { PromoVideoSection } from '@/components/PromoVideoSection';
+import { howToSchemaLd } from '@/features/FreightCalculatorFeature/constants';
 
 export function FreightClassCalculatorFeature() {
   return (
@@ -24,11 +26,25 @@ export function FreightClassCalculatorFeature() {
         title="Freight Class Calculator - Freight Class Estimator | Freight Rate"
         description="Calculate freight class quickly and accurately with freightrate.com. Use our freight class calculator to simplify shipping and ensure cost-effective logistics."
         pagePath="freight-class-calculator"
-      />
+      >
+        <BreadcrumbJsonLd
+          items={[
+            { name: 'Home', item: 'https://freightrate.com/' },
+            {
+              name: 'Freight Class Calculator',
+              item: 'https://freightrate.com/freight-class-calculator/',
+            },
+          ]}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(howToSchemaLd) }}
+        ></script>
+      </PageMetaHead>
       <Header isFixed />
       <FreightClassCalculatorHeroSection />
 
-      <PromoVideoSection />
+      <PromoVideoSection featureAltDescription="Freight Class Calculator - Learn how to accurately classify your shipments with our easy-to-use tool." />
 
       <Section className="sm:py-16">
         <Container>

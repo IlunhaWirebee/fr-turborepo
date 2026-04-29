@@ -21,6 +21,7 @@ import { HeartHand, Mail_01, Marker, MarkerPin } from '@/components/Shared/Icons
 import { Button } from '@/components/Shared/Button';
 import dynamic from 'next/dynamic';
 import { PageMetaHead } from '@/components/Shared/PageMetaHead';
+import { BreadcrumbJsonLd } from '@/components/Shared/BreadcrumbJsonLd';
 
 const ContactMapSection = dynamic(
   () => import('./ContactMapSection').then((comp) => comp.ContactMapSection),
@@ -42,7 +43,14 @@ export function ContactFeature() {
         title="Contact | Freight Rate"
         description="Contact Freight Rate today for personalized assistance and expert solutions in freight shipping."
         pagePath="contact"
-      />
+      >
+        <BreadcrumbJsonLd
+          items={[
+            { name: 'Home', item: 'https://freightrate.com/' },
+            { name: 'Contact', item: 'https://freightrate.com/contact/' },
+          ]}
+        />
+      </PageMetaHead>
       <Header isFixed />
       <HeroSection
         heroBgImage={ContactHeroImage}

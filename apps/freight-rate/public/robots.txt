@@ -1,6 +1,5 @@
 User-agent:*
 Disallow: */tag/
-Disallow: /author/
 Disallow: *?utm_source=
 User-agent: serpstatbot
 Disallow: /

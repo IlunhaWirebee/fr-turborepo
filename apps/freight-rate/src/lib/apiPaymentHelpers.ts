@@ -384,7 +384,7 @@ export async function updateInvoiceData(invoiceId, isFullyPaid = false) {
   await db.update(invoices).set(invoiceData).where(eq(invoices.invoiceId, invoiceId));
 }
 
-const getTaiPaymentType = (paymentMethod: string | null) => {
+export const getTaiPaymentType = (paymentMethod: string | null) => {
   if (paymentMethod === 'ACH' || paymentMethod === StripePaymentTypes.US_BANK_ACCOUNT) {
     return 'ACH';
   }

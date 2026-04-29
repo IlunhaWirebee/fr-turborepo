@@ -39,7 +39,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
 
     const data = JSON.parse(rawBody.toString('utf8'));
 
-    logger.info('Hubspot webhook body', data);
+    logger.info('Hubspot webhook body', { data: JSON.stringify(data) });
 
     const passedSignature = headers['x-hubspot-signature'];
 

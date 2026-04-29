@@ -37,7 +37,7 @@ export async function createShiplifyLocation({
   location: CreateShiplifyLocation;
 }): Promise<PreparedShiplifyLocationResponse | undefined> {
   logger.info('<createShiplifyLocation> params', {
-    location,
+    location: JSON.stringify(location),
   });
 
   try {
@@ -68,7 +68,7 @@ export async function createShiplifyLocation({
       },
     );
     logger.info('<createShiplifyLocation> created Shiplify location', {
-      data,
+      data: JSON.stringify(data),
     });
 
     createInternalShiplifyLocation({
@@ -94,7 +94,9 @@ export async function createShiplifyLocation({
 
     return parsedResponse;
   } catch (error) {
-    logger.error('<createShiplifyLocation> error creating Shiplify location', error);
+    logger.error('<createShiplifyLocation> error creating Shiplify location', {
+      error: JSON.stringify(error),
+    });
     return;
   }
 }
