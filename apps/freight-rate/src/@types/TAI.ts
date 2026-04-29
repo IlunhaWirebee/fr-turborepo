@@ -616,3 +616,252 @@ export interface CreateShipmentBody {
   paymentTerms?: string;
   isNetPayment?: boolean;
 }
+
+interface TaiAddress {
+  streetAddress: string | null;
+  streetAddressTwo: string | null;
+  city: string | null;
+  state: string | null;
+  zipCode: string | null;
+  country: string;
+}
+
+interface TaiPayerOrganization {
+  organizationId: number;
+  name: string;
+  address: TaiAddress;
+  billToAddress: TaiAddress;
+  phone: string;
+  mobile: string;
+  fax: string;
+  webAddress: string;
+  parentIds: string;
+  referenceNumber: string | null;
+  notes: string | null;
+  modifiedById: number;
+  modifiedByName: string;
+  organizationType: string;
+  modifiedDate: string;
+  createdDate: string;
+}
+
+interface TaiVendor {
+  vendorId: number;
+  name: string;
+  vendorType: string;
+  remitToAddress: TaiAddress;
+  phone: string;
+  referenceNumber: string | null;
+  modifiedById: number | null;
+  modifiedByName: string | null;
+  notes: string | null;
+  modifiedDate: string;
+  isFactoringCompany: boolean | null;
+}
+export interface TAIWebhookBill {
+  billId: number;
+  payerOrganization: TaiPayerOrganization;
+  vendor: TaiVendor;
+  carrierMasterName: string;
+  carrierMasterId: number;
+  billDate: string;
+  billNumber: string;
+  billDueDate: string;
+  totalAmount: number;
+  totalAmountApplied: number;
+  paymentStatus: string;
+  billType: string;
+  pendingUnapprovedBills: boolean;
+  externalSync: {
+    amount: number | null;
+    date: string | null;
+    status: string;
+    referenceNumber: string | null;
+  };
+  lineItems: Array<{
+    billLineItemId: number;
+    account: {
+      generalLedgerAccountId: number;
+      accountName: string | null;
+      accountCode: string;
+      accountType: string;
+      creditAccount: boolean;
+    };
+    quantity: number;
+    description: string;
+    accessorialCode: string | null;
+    amount: number;
+    externalSync: {
+      amount: number | null;
+      date: string | null;
+      status: string;
+      referenceNumber: string | null;
+    };
+  }>;
+  paymentLineItems: any[];
+  shipmentId: number;
+}
+
+export interface TaiBill {
+  billId: number;
+  payerOrganization: TaiPayerOrganization;
+  vendor: TaiVendor;
+  carrierMasterName: string;
+  carrierMasterId: number;
+  billDate: string;
+  billNumber: string;
+  billDueDate: string;
+  totalAmount: number;
+  totalAmountApplied: number;
+  paymentStatus: string;
+  billType: string;
+  pendingUnapprovedBills: boolean;
+  externalSync: {
+    amount: number;
+    date: string;
+    status: string;
+    referenceNumber?: string;
+  };
+  lineItems: Array<{
+    billLineItemId: number;
+    account: {
+      generalLedgerAccountId: number;
+      accountCode: string;
+      accountType: string;
+      creditAccount: boolean;
+    };
+    quantity: number;
+    description: string;
+    accessorialCode?: string;
+    amount: number;
+    externalSync: {
+      amount: number;
+      date: string;
+      status: string;
+      referenceNumber?: string;
+    };
+  }>;
+  paymentLineItems: Array<{
+    billPaymentLineItemId: number;
+    billId: number;
+    billNumber: string;
+    shipmentId: number;
+    amountApplied: number;
+  }>;
+  shipmentId: number;
+}
+
+export enum TaiBillPaymentVendorTypes {
+  Carrier = 'Carrier',
+  Organization = 'Organization',
+  Staff = 'Staff',
+}
+
+export enum TaiBillPaymentCheckTypes {
+  Cash = 'Cash',
+  Check = 'Check',
+  CreditCard = 'CreditCard',
+  ACH = 'ACH',
+  Other = 'Other',
+  EFS = 'EFS',
+  HaulPay = 'HaulPay',
+}
+
+export interface CreateTaiBillPayment {
+  vendorType: TaiBillPaymentVendorTypes;
+  lineItems: Array<{
+    billId: number;
+    amountApplied: number;
+  }>;
+  vendorId: number;
+  generalLedgerAccountId?: number;
+  checkDate: string;
+  checkRef?: string;
+  checkMemo?: string;
+  checkType: TaiBillPaymentCheckTypes;
+}
+
+export interface TaiLCPCarrier {
+  acceptCreditCard: boolean;
+  masterCarrierId: number;
+  lspCarrierId: number;
+  carrierMasterInfo: {
+    address: {
+      streetAddress: string;
+      city: string;
+      state: string;
+      zipCode: string;
+      country: string;
+    };
+    brokerAuthority: string;
+    carrierName: string;
+    commonAuthority: string;
+    contractAuthority: string;
+    dotNumber: string;
+    dotStatus: string;
+    drivers: number;
+    fax: string;
+    intrastate: boolean;
+    mailingAddress: {
+      streetAddress: string;
+      city: string;
+      state: string;
+      zipCode: string;
+      country: string;
+    };
+    mailingPhone: string;
+    mailingFax: string;
+    motorCarrierNumber: string;
+    outOfService: boolean;
+    phone: string;
+    powerUnits: number;
+    rating: string;
+    scac: string;
+    trackingUrl: string;
+    tsaCompliance: string;
+    webUrl: string;
+  };
+  netTerms: number;
+  paymentFrequency: string;
+  remitPaymentAddress: {
+    companyName: string;
+    address: {
+      streetAddress: string;
+      streetAddressTwo: string;
+      city: string;
+      zipCode: string;
+      country: string;
+    };
+    phone: string;
+    fax: string;
+    email: string;
+  };
+  requires1099: boolean;
+  supportedShipmentTypes: string[];
+  lspCarrierContacts: any[];
+  lspCarrierInsurances: any[];
+  lspCarrierSupportedTrailerTypes: any[];
+  lspCarrierParameters: any[];
+  brokerCarrierLabels: any[];
+  status: string;
+}
+
+export interface TaiBillPayment {
+  billPaymentId: number;
+  payerOrganization: TaiPayerOrganization;
+  vendor: TaiVendor;
+  checkDate: string;
+  checkMemo?: string;
+  checkType: TaiBillPaymentCheckTypes;
+  externalSync?: {
+    status: string;
+  };
+  lineItems: Array<{
+    billPaymentLineItemId: number;
+    billId: number;
+    billNumber: string;
+    shipmentId: number;
+    amountApplied: number;
+  }>;
+  billType: string;
+}

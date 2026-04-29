@@ -4,6 +4,7 @@ import HeroImage from '../../../public/assets/images/calculator-page/calculator-
 import CalcCost from '../../../public/assets/images/calculator-page/calc-cost.webp';
 import { HeroSection } from '@/components/HeroSection';
 import { PageMetaHead } from '@/components/Shared/PageMetaHead';
+import { BreadcrumbJsonLd } from '@/components/Shared/BreadcrumbJsonLd';
 import { BenefitsSection } from './BenefitsSection';
 import { FAQSection } from '@/components/FAQSection';
 import { ContactUsBannerProps } from '@/@types/Contact';
@@ -18,15 +19,34 @@ import { KeyFeaturesSection } from '@/features/FreightCalculatorFeature/KeyFeatu
 import { WhyChoose } from '@/features/FreightCalculatorFeature/WhyChoose';
 import { TypesTabs } from '@/features/FreightCalculatorFeature/TypesTabs';
 import { PromoVideoSection } from '@/components/PromoVideoSection';
+import {
+  howToSchemaLd,
+  softwareApplicationLd,
+} from '@/features/FreightCalculatorFeature/constants';
 
 export function FreightCalculatorFeature() {
   return (
     <>
       <PageMetaHead
         title="Freight Rate Calculator - Freight Shipping Estimate | Freight Rate"
-        description="Use freightrate.com’s freight rate calculator to get accurate shipping quotes. Calculate your freight costs quickly and streamline your logistics."
+        description="Use freightrate.com's freight rate calculator to get accurate shipping quotes. Calculate your freight costs quickly and streamline your logistics."
         pagePath="freight-calculator"
-      />
+      >
+        <BreadcrumbJsonLd
+          items={[
+            { name: 'Home', item: 'https://freightrate.com/' },
+            { name: 'Freight Calculator', item: 'https://freightrate.com/freight-calculator/' },
+          ]}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(softwareApplicationLd) }}
+        ></script>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(howToSchemaLd) }}
+        ></script>
+      </PageMetaHead>
       <Header isFixed />
       <HeroSection
         heroBgImage={HeroImage}
@@ -40,7 +60,7 @@ export function FreightCalculatorFeature() {
         imageClassName="w-full object-cover left-0 transform -translate-x-0 lg:-translate-x-[67%] lg:lg:-translate-x-1/2 lg:left-1/2"
         showFeatures={false}
       />
-      <PromoVideoSection />
+      <PromoVideoSection featureAltDescription="Freight Calculator - Get accurate freight shipping costs with our easy-to-use calculator." />
       <Section className="sm:py-16">
         <Container>
           <TwoColumnGridWithImage

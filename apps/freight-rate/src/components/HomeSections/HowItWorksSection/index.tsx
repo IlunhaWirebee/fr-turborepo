@@ -25,7 +25,7 @@ export const HowItWorksSection = () => {
 
           <ImageWithContent
             imageUrl={OrderingImage}
-            imageAlt="Ordering and Consultation"
+            imageAlt="Step 1: Enter freight shipment details for instant quote"
             content={{
               numberValue: '01',
               heading: 'Ordering and Consultation',

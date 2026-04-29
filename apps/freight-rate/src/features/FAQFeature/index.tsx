@@ -7,7 +7,7 @@ import { Section } from '@/components/Shared/Section';
 import { HeadingH2 } from '@/components/Typography/HeadingH2';
 import { Paragraph } from '@/components/Typography/Paragraph';
 import { Link, Element } from 'react-scroll';
-import { faqSections } from './Constant';
+import { faqPageSchemaLd, faqSections } from './Constant';
 import CTABannerImage from '../../../public/assets/images/faq-img.webp';
 import FAQHeroImage from '../../../public/assets/images/faq-hero-bg.webp';
 import Image from 'next/image';
@@ -22,7 +22,12 @@ export function FAQFeature() {
         title="FAQ | Freight Rate"
         description="Navigate freight shipping with ease: Get all your questions answered in the Freight Rate FAQ section."
         pagePath="faq"
-      />
+      >
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqPageSchemaLd) }}
+        />
+      </PageMetaHead>
       <Header isFixed />
       <HeroSection
         heroBgImage={FAQHeroImage}

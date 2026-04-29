@@ -44,10 +44,16 @@ export const apiDrizzleHelpers = () => {
       console.error(`<saveLifetimeToken> Error saving token for email: ${email}`, error);
     }
   }
-  async function getLifetimeTokenByEmail(email: string): Promise<string | null> {
+  async function getLifetimeTokenByEmail(
+    email: string,
+    ignoreResent: boolean = false,
+  ): Promise<string | null> {
     try {
+      const whereClause = ignoreResent
+        ? and(eq(signUpEmailToken.email, email))
+        : and(eq(signUpEmailToken.email, email), eq(signUpEmailToken.isResent, false));
       const emailResetData = await db.query.signUpEmailToken.findFirst({
-        where: and(eq(signUpEmailToken.email, email), eq(signUpEmailToken.isResent, false)),
+        where: whereClause,
       });
 
       return emailResetData?.token;

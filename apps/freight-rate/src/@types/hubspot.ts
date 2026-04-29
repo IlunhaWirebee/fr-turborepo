@@ -5,6 +5,7 @@ export interface InitContactAndCompanyInHubspotPayload {
   firstName: string;
   lastName: string;
   officeNumber?: string;
+  business?: string;
 }
 
 export type HubspotContactData = {
@@ -12,12 +13,14 @@ export type HubspotContactData = {
   lastName: string;
   phone: string;
   email: string;
+  business: string;
 };
 
 export type HubspotCompanyData = {
   id?: string;
   name: string;
   phone?: string;
+  business: string;
 };
 
 export interface HubspotContactCompanyDataType {
@@ -34,6 +37,7 @@ export enum HubspotPropertiesEnum {
   LAST_NAME = 'lastname',
   EMAIL = 'email',
   PHONE = 'phone',
+  BUSINESS = 'business',
 }
 export enum HubspotLifecycleStageEnum {
   CUSTOMER = 'customer',
@@ -56,6 +60,7 @@ export interface InitHubspotCompanyBody {
   companyName: string;
   contactId: string;
   phone: string;
+  business: string;
 }
 export enum HubspotDealTypeEnum {
   NewBusiness = 'newbusiness',
@@ -72,6 +77,13 @@ export enum ThirdPartyStatusesEnum {
   Delivered = 'Delivered',
   Complete = 'Complete',
   Canceled = 'Canceled',
+}
+
+export enum HubspotShipmentTotalsPropertiesEnum {
+  totalShipmentsBooked = 'total_shipments_booked',
+  totalShipmentsDelivered = 'total_shipments_delivered',
+  totalShipmentsCanceled = 'total_shipments_canceled',
+  lastBookedShipmentDate = 'date_of_the_last_shipment',
 }
 
 export const HubspotDealStageMapperType = {

@@ -18,13 +18,7 @@ export const packagingListForInLb: SelectItem[] = [
     value: '120',
   },
   { label: 'Crate', value: '80' },
-  { label: 'Box', value: '40' },
-  { label: 'Bundle', value: '45' },
-  { label: 'Drum', value: '100' },
   { label: 'Roll', value: '260' },
-  { label: 'Bales', value: '303' },
-  { label: 'Bags', value: '290' },
-  { label: 'Barrel', value: '20' },
 ];
 export const packagingListForCmKg: SelectItem[] = [
   {
@@ -44,13 +38,7 @@ export const packagingListForCmKg: SelectItem[] = [
     value: '120',
   },
   { label: 'Crate', value: '80' },
-  { label: 'Box', value: '40' },
-  { label: 'Bundle', value: '45' },
-  { label: 'Drum', value: '100' },
   { label: 'Roll', value: '260' },
-  { label: 'Bales', value: '303' },
-  { label: 'Bags', value: '290' },
-  { label: 'Barrel', value: '20' },
 ];
 
 export const freightClassesList: SelectItem[] = [

@@ -31,6 +31,7 @@ export const InputPhone = ({
   isLoading,
   inputClassName,
   className,
+  children,
   ...props
 }: Input) => {
   const [fieldProps, { touched, error }, { setValue, setTouched }] = useField(name ?? '');
@@ -74,6 +75,7 @@ export const InputPhone = ({
             inputClassName,
           )}
         />
+        {children}
         {isLoading && (
           <div className="h-full rounded-[8px] absolute bottom-0 w-full bg-white overflow-hidden border-input z-10">
             <div className="bg-gray-200 absolute top-0 w-full animate-pulse h-full"></div>

@@ -8,9 +8,11 @@ import {
   HubspotDealTypeEnum,
   HubspotPropertiesEnum,
   HubspotPropertyValueEnum,
+  HubspotShipmentTotalsPropertiesEnum,
   HubspotUpdateDealDataType,
   HubspotWebhookDataType,
   IHSSubmissionsForm,
+  InitHubspotCompanyBody,
 } from '@/@types/hubspot';
 import { TaiShipmentResponse } from '@/@types/TAI';
 import { FIRST_PICKUP, LAST_DROP } from '@/constants/dashboard';
@@ -26,6 +28,8 @@ import { AssociationTypes } from '@hubspot/api-client';
 import { Client as HubspotClient } from '@hubspot/api-client/lib/src/client';
 import { createHash } from 'node:crypto';
 import { Readable } from 'node:stream';
+import { getCompanyShipmentTotalsByCompanyId } from '@/lib/api-helpers/companyShipmentsTotalsByStatus';
+import { format } from 'date-fns';
 
 export const getHubspotClient = (withBasePath?: boolean) => {
   const accessToken = process.env.NEXT_PRIVATE_HUBSPOT_ACCESS_TOKEN;
@@ -76,6 +80,7 @@ export async function createHubspotContact({
         [HubspotPropertiesEnum.LAST_NAME]: contact.lastName,
         [HubspotPropertiesEnum.EMAIL]: contact.email,
         [HubspotPropertiesEnum.PHONE]: contact.phone,
+        [HubspotPropertiesEnum.BUSINESS]: company.business || '',
       },
       hubspotClient,
     });
@@ -195,11 +200,11 @@ export async function createHubspotCompanyForContact({
   contactId,
   companyName,
   phone,
-}: {
-  contactId: string;
-  companyName: string;
-  phone: string;
-}): Promise<{ hubspotCompanyId: string; associatedCompanyName?: string | null }> {
+  business,
+}: InitHubspotCompanyBody): Promise<{
+  hubspotCompanyId: string;
+  associatedCompanyName?: string | null;
+}> {
   const hubspotClient = getHubspotClient();
 
   logger.info(`Retrieving hubspot company associated for contact id: ${contactId} ...`);
@@ -223,7 +228,13 @@ export async function createHubspotCompanyForContact({
 
     return { hubspotCompanyId: associatedCompanyId, associatedCompanyName };
   }
-  const companyId = await createHubspotCompanyAction(companyName, contactId, phone, hubspotClient);
+  const companyId = await createHubspotCompanyAction(
+    companyName,
+    contactId,
+    phone,
+    business,
+    hubspotClient,
+  );
 
   logger.info(
     `Created hubspot company for ${JSON.stringify({
@@ -238,6 +249,7 @@ async function createHubspotCompanyAction(
   name: string,
   contactId: string,
   phone: string,
+  business: string,
   hubspotClient: HubspotClient,
 ): Promise<string> {
   const associations: any[] = [];
@@ -259,7 +271,7 @@ async function createHubspotCompanyAction(
 
   try {
     const response = await hubspotClient.crm.companies.basicApi.create({
-      properties: { name, phone },
+      properties: { name, phone, business },
       associations,
     });
 
@@ -528,6 +540,7 @@ export async function getHubspotContactCompanyInfo(
     'email',
     'firstname',
     'lastname',
+    'business',
   ]);
 
   const companyId = resultContact.properties['associatedcompanyid'] || null;
@@ -542,6 +555,7 @@ export async function getHubspotContactCompanyInfo(
       lastName: resultContact.properties['lastname'] || '',
       phone: resultContact.properties['phone'] || '',
       email: resultContact.properties['email'] || '',
+      business: resultCompany?.properties['business'] || '',
     },
 
     company: {
@@ -552,6 +566,7 @@ export async function getHubspotContactCompanyInfo(
       phone:
         (resultCompany ? resultCompany.properties['phone'] : resultContact.properties['phone']) ||
         '',
+      business: resultCompany?.properties['business'] || '',
     },
   };
 }
@@ -590,4 +605,42 @@ export const isTaiProcess = (payload: HubspotWebhookDataType): boolean => {
   return (
     payload.propertyName === 'tai' && payload.propertyValue === HubspotPropertyValueEnum.Process
   );
+};
+
+export const updateShipmentStatusesTotalsInHubspot = async ({
+  companyId,
+  hubspotCompanyId,
+}: {
+  companyId: number;
+  hubspotCompanyId: string;
+}): Promise<void> => {
+  const hubspotClient = getHubspotClient();
+
+  const shipmentTotals = await getCompanyShipmentTotalsByCompanyId(companyId);
+
+  if (!shipmentTotals) {
+    logger.error(
+      `<updateShipmentStatusesTotalsInHubspot>: No shipment totals found for company ${companyId}`,
+    );
+    return;
+  }
+
+  const properties: Record<string, string> = {
+    [HubspotShipmentTotalsPropertiesEnum.totalShipmentsBooked]:
+      shipmentTotals.totalBooked.toString() || '0',
+    [HubspotShipmentTotalsPropertiesEnum.totalShipmentsDelivered]:
+      shipmentTotals.totalDelivered.toString() || '0',
+    [HubspotShipmentTotalsPropertiesEnum.totalShipmentsCanceled]:
+      shipmentTotals.totalCanceled.toString() || '0',
+  };
+  if (shipmentTotals.dateOfLastBookedShipment) {
+    properties[HubspotShipmentTotalsPropertiesEnum.lastBookedShipmentDate] =
+      format(new Date(shipmentTotals.dateOfLastBookedShipment), 'yyyy-MM-dd') || '';
+  }
+
+  await updateHubspotCompanyAction({
+    companyId: hubspotCompanyId,
+    properties,
+    hubspotClient,
+  });
 };

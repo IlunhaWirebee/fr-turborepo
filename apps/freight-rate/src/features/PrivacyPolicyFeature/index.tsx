@@ -7,6 +7,7 @@ import { HeadingH2 } from '@/components/Typography/HeadingH2';
 import { UlList } from '@/components/Typography/List/UlList';
 import { Paragraph } from '@/components/Typography/Paragraph';
 import Head from 'next/head';
+import { BreadcrumbJsonLd } from '@/components/Shared/BreadcrumbJsonLd';
 
 export function PrivacyPolicyFeature() {
   return (
@@ -16,6 +17,12 @@ export function PrivacyPolicyFeature() {
         <meta
           name="description"
           content="Platform policies and procedures on the collection, use and disclosure of Your information when You use the Service and tells You about Your privacy rights."
+        />
+        <BreadcrumbJsonLd
+          items={[
+            { name: 'Home', item: 'https://freightrate.com/' },
+            { name: 'Privacy Policy', item: 'https://freightrate.com/privacy-policy/' },
+          ]}
         />
       </Head>
       <Header whiteBg />

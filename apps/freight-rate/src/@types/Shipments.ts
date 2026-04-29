@@ -272,6 +272,14 @@ export interface TaiInvoice {
   invoiceRecipients: string[];
 }
 
+export interface TaiInvoicePaymentLineItem {
+  invoicePaymentLineItemId: number;
+  invoiceId: number;
+  invoiceNumber: string;
+  shipmentId: number;
+  amountApplied: number;
+}
+
 export interface TaiInvoicePaymentResponse {
   invoicePaymentId: number;
   billingOrganization: {
@@ -327,13 +335,7 @@ export interface TaiInvoicePaymentResponse {
     date: string;
     status: string;
   };
-  lineItems: {
-    invoicePaymentLineItemId: number;
-    invoiceId: number;
-    invoiceNumber: string;
-    shipmentId: number;
-    amountApplied: number;
-  }[];
+  lineItems: TaiInvoicePaymentLineItem[];
 }
 export interface ShipmentDetailedResponse extends Shipment {
   itemCatalog: ItemCatalog[];

@@ -15,30 +15,36 @@ export const PageMetaHead = ({
   pagePath,
   nofollow,
   ogImage,
-  useCanonicalTag,
+  useCanonicalTag = true,
   children,
 }: PageMetaHeadProps) => {
   return (
     <Head>
       <title>{title}</title>
-      <meta name="description" content={description} />
-      <meta property="og:title" content={title} />
-      <meta property="og:description" content={description} />
-      <meta property="og:type" content="website" />
-      <meta property="og:url" content={`https://freightrate.com/${pagePath}`} />
-      <meta name="twitter:title" content={title}></meta>
-      <meta name="twitter:description" content={description}></meta>
-      {nofollow && <meta name="robots" content="noindex" />}
-      {useCanonicalTag && <link rel="canonical" href={`https://freightrate.com/${pagePath}/`} />}
+      <meta key="description" name="description" content={description} />
+      <meta key="og:title" property="og:title" content={title} />
+      <meta key="og:description" property="og:description" content={description} />
+      <meta key="og:type" property="og:type" content="website" />
+      <meta key="og:url" property="og:url" content={`https://freightrate.com/${pagePath}`} />
+      <meta key="twitter:title" name="twitter:title" content={title}></meta>
+      <meta key="twitter:description" name="twitter:description" content={description}></meta>
+      {nofollow && <meta key="robots" name="robots" content="noindex" />}
+      {useCanonicalTag && (
+        <link key="canonical" rel="canonical" href={`https://freightrate.com/${pagePath}/`} />
+      )}
       {ogImage ? (
         <>
-          <meta property="og:image" content={ogImage} />
-          <meta name="twitter:image" content={ogImage}></meta>
+          <meta key="og:image" property="og:image" content={ogImage} />
+          <meta key="twitter:image" name="twitter:image" content={ogImage}></meta>
         </>
       ) : (
         <>
-          <meta property="og:image" content="/assets/images/ogimage.webp" />
-          <meta name="twitter:image" content="/assets/images/ogimage.webp"></meta>
+          <meta key="og:image" property="og:image" content="/assets/images/ogimage.webp" />
+          <meta
+            key="twitter:image"
+            name="twitter:image"
+            content="/assets/images/ogimage.webp"
+          ></meta>
         </>
       )}
       {children}

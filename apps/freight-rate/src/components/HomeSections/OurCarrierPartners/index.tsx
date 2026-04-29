@@ -29,7 +29,7 @@ export const OurCarrierPartners = () => {
                 placeholder="blur"
                 className="w-[104px] h-[52px]"
                 src={Fedex}
-                alt="Freight rate customer logo"
+                alt="FedEx - Freight Rate customer"
               />
               <Image
                 width={131}
@@ -37,7 +37,7 @@ export const OurCarrierPartners = () => {
                 placeholder="blur"
                 className="w-[131px] h-[50px]"
                 src={Vitran}
-                alt="Freight rate customer logo"
+                alt="Vitran - Freight Rate customer"
               />
               <Image
                 width={173}
@@ -45,7 +45,7 @@ export const OurCarrierPartners = () => {
                 placeholder="blur"
                 className="w-[173px] h-[66px]"
                 src={XPO}
-                alt="Freight rate customer logo"
+                alt="XPO - Freight Rate customer"
               />
               <Image
                 width={54}
@@ -53,7 +53,7 @@ export const OurCarrierPartners = () => {
                 placeholder="blur"
                 className="w-[54px] h-[76px]"
                 src={DayAndRoss}
-                alt="Freight rate customer logo"
+                alt="Day & Ross - Freight Rate customer"
               />
               <Image
                 width={113}
@@ -61,7 +61,7 @@ export const OurCarrierPartners = () => {
                 placeholder="blur"
                 className="w-[113px] h-[46px]]"
                 src={Saia}
-                alt="Freight rate customer logo"
+                alt="Saia - Freight Rate customer"
               />
               <Image
                 width={151}
@@ -69,7 +69,7 @@ export const OurCarrierPartners = () => {
                 placeholder="blur"
                 className="w-[151px] h-[60px]"
                 src={Purolator}
-                alt="Freight rate customer logo"
+                alt="Purolator - Freight Rate customer"
               />
 
               <Image
@@ -78,7 +78,7 @@ export const OurCarrierPartners = () => {
                 placeholder="blur"
                 className="w-[168px] h-[66px]"
                 src={TForce}
-                alt="Freight rate customer logo"
+                alt="TForce - Freight Rate customer"
               />
               <Image
                 width={160}
@@ -86,7 +86,7 @@ export const OurCarrierPartners = () => {
                 placeholder="blur"
                 className="w-40 h-[66px]"
                 src={GLS}
-                alt="Freight rate customer logo"
+                alt="GLS - Freight Rate customer"
               />
               <Image
                 width={142}
@@ -94,7 +94,7 @@ export const OurCarrierPartners = () => {
                 placeholder="blur"
                 className="w-[142px] h-[62px]"
                 src={ABF}
-                alt="Freight rate customer logo"
+                alt="ABF - Freight Rate customer"
               />
               <Image
                 width={114}
@@ -102,7 +102,7 @@ export const OurCarrierPartners = () => {
                 placeholder="blur"
                 className="w-[114px] h-[54px]"
                 src={CSA}
-                alt="Freight rate customer logo"
+                alt="CSA - Freight Rate customer"
               />
               <Image
                 width={132}
@@ -110,7 +110,7 @@ export const OurCarrierPartners = () => {
                 placeholder="blur"
                 className="w-[132px] h-[59px]"
                 src={Manitoulin}
-                alt="Freight rate customer logo"
+                alt="Manitoulin - Freight Rate customer"
               />
               <Image
                 width={59}
@@ -118,7 +118,7 @@ export const OurCarrierPartners = () => {
                 placeholder="blur"
                 className="w-[59px] h-[67px]"
                 src={Kindersly}
-                alt="Freight rate customer logo"
+                alt="Kindersly - Freight Rate customer"
               />
             </div>
           </div>

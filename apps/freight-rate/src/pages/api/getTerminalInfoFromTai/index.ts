@@ -1,4 +1,4 @@
-import { taiApiHelpers } from '@/lib/taiApiHelpers';
+import { taiApiHelpers, taiPublicApiErrorLogKeyword } from '@/lib/taiApiHelpers';
 import { logger } from '@/lib/services/logsApiProvider';
 import { NextApiRequest, NextApiResponse } from 'next';
 
@@ -26,7 +26,12 @@ export default async (request: NextApiRequest, response: NextApiResponse<any>) =
       .status(200)
       .json({ status: true, terminalInfoResponse: updateTerminalHTML(terminalInfoResponse) });
   } catch (error: any) {
-    logger.error(`<getTerminalInfoFromTai> ${JSON.stringify(request.body)} Error`, error);
+    logger.error(
+      `${taiPublicApiErrorLogKeyword} - <getTerminalInfoFromTai> ${JSON.stringify(
+        request.body,
+      )} Error`,
+      error,
+    );
     return response.status(500).json({ error: 'An error occurred', success: false });
   }
 };

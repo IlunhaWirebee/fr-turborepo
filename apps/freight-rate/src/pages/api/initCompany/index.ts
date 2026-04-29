@@ -14,7 +14,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
   const { getAuth0Token, getUsersByQuery, getAuth0UsersByEmail } = authHelpers();
   const { taiPrivateApiMiddleware } = taiApiHelpers();
 
-  const { companyName, email, phone, firstName, lastName, officeNumber } = req.body;
+  const { companyName, email, phone, firstName, lastName, officeNumber, business } = req.body;
 
   try {
     const contactCompanyInfo: HubspotContactCompanyDataType = {
@@ -23,10 +23,12 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
         phone,
         firstName,
         lastName,
+        business,
       },
       company: {
         name: companyName,
         phone: officeNumber,
+        business,
       },
     };
 
@@ -74,6 +76,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       companyName,
       contactId: hubspotContactResponse.contactId,
       phone,
+      business,
     };
 
     logger.info('createHubspotCompanyForContact', { initBody });

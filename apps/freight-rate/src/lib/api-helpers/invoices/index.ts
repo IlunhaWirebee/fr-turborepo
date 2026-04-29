@@ -10,6 +10,7 @@ import {
   getShipmentPaidAmountFromTransactions,
   runInvoicesAndPaymentsSync,
 } from '@/lib/api-helpers/shipments';
+import { type TaiSyncLogContext } from '@/lib/apiPaymentHelpers';
 import {
   getActiveExtraChargesByShipmentId,
   setInvoiceIdToActiveExtraCharges,
@@ -89,8 +90,21 @@ export const getInvoicesWithAllDocumentsByCompanyId = async (
  * @param invoiceBody TaiInvoice
  * @returns Promise<any>
  */
-export const initInvoiceCreationLogic = async (invoiceBody: TaiInvoice): Promise<any> => {
+export const initInvoiceCreationLogic = async (
+  invoiceBody: TaiInvoice,
+  syncContext: TaiSyncLogContext = {},
+): Promise<any> => {
+  const startedAt = Date.now();
+
   try {
+    logger.info('<initInvoiceCreationLogic> - started', {
+      shipmentId: invoiceBody.shipmentId,
+      invoiceId: invoiceBody.invoiceId,
+      isRevision: invoiceBody.isRevision,
+      syncRunId: syncContext.syncRunId || 'not_provided',
+      source: syncContext.source || 'unknown',
+    });
+
     const currentShipment = await getShipmentByShipmentId(invoiceBody.shipmentId);
 
     if (!currentShipment) {
@@ -104,7 +118,10 @@ export const initInvoiceCreationLogic = async (invoiceBody: TaiInvoice): Promise
 
     await saveInvoice(invoiceBody);
 
-    await runInvoicesAndPaymentsSync(invoiceBody.shipmentId, true);
+    await runInvoicesAndPaymentsSync(invoiceBody.shipmentId, true, {
+      syncRunId: syncContext.syncRunId,
+      source: `${syncContext.source || 'unknown'}:initInvoiceCreationLogic`,
+    });
 
     const [shipmentTransactionsNotAddedToInvoice, allShipmentTransactions] = await Promise.all([
       getAllShipmentTransactionsNotAddedToInvoiceByShipmentId({
@@ -186,7 +203,23 @@ export const initInvoiceCreationLogic = async (invoiceBody: TaiInvoice): Promise
     if (!invoiceBody.isRevision) {
       await setInvoiceAsFullyPaid(invoiceBody.invoiceId);
     }
+
+    logger.info('<initInvoiceCreationLogic> - finished', {
+      shipmentId: invoiceBody.shipmentId,
+      invoiceId: invoiceBody.invoiceId,
+      isRevision: invoiceBody.isRevision,
+      syncRunId: syncContext.syncRunId || 'not_provided',
+      source: syncContext.source || 'unknown',
+      durationMs: Date.now() - startedAt,
+    });
   } catch (error: any) {
-    logger.error('<initInvoiceCreationLogic> - error while invoice creation', error);
+    logger.error('<initInvoiceCreationLogic> - error while invoice creation', {
+      shipmentId: invoiceBody.shipmentId,
+      invoiceId: invoiceBody.invoiceId,
+      syncRunId: syncContext.syncRunId || 'not_provided',
+      source: syncContext.source || 'unknown',
+      durationMs: Date.now() - startedAt,
+      error,
+    });
   }
 };

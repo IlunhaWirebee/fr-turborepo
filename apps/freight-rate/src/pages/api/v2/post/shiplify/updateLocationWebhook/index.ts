@@ -51,7 +51,7 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       return res.status(400).send('Invalid signature');
     }
     const data: ShiplifyLocationResponse = JSON.parse(rawBody.toString('utf8'));
-    logger.info('Shiplify update webhook data', { data });
+    logger.info('Shiplify update webhook data', { data: JSON.stringify(data) });
 
     if (!data.id) {
       logger.error('Shiplify update webhook error', { error: 'Invalid data' });

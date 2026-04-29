@@ -9,6 +9,9 @@ import {
 } from '@/components/LineItems/Constants';
 import { StripePaymentMethodResponse, StripePaymentTypes } from '@/@types/Payments';
 
+const SIGNATURE_HEADER = 'intuit-signature';
+const ALGORITHM = 'sha256';
+
 export function encryptString(string: string, publicKey: string): string {
   // @ts-ignore
   const encrypted = crypto.publicEncrypt(publicKey, Buffer.from(string));
@@ -306,7 +309,7 @@ export const isExpiredQuote = (quote) => {
 
 export const getTaiUrl = () => {
   if (process.env.NEXT_PUBLIC_API_ENDPOINT_URL === 'https://freightrate.com') {
-    return 'https://soterialogistics.taicloud.net';
+    return 'https://soterialgllc.taicloud.net';
   }
   return 'https://www.taibeta.net';
 };
@@ -372,3 +375,23 @@ export const formatStringToFirstCapitalLetter = (string: string): string => {
 export const formatStringToBoolean = (string: string): boolean => {
   return string === 'true';
 };
+
+export function isRequestValid(headers: any, payload: string, verifier: string): boolean {
+  const signature = headers[SIGNATURE_HEADER];
+
+  if (!signature) {
+    return false;
+  }
+
+  try {
+    // @ts-ignore
+    const hmac = crypto.createHmac(ALGORITHM, Buffer.from(verifier, 'utf8'));
+    hmac.update(payload, 'utf8');
+
+    const calculatedSignature = hmac.digest('base64');
+
+    return calculatedSignature === signature;
+  } catch (error) {
+    return false;
+  }
+}

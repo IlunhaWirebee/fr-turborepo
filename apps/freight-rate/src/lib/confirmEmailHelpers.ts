@@ -67,7 +67,7 @@ export const confirmEmailHelpers = () => {
       enablePastDueNotification: false,
       includeShipmentOwnerOnInvoice: false,
       invoiceAccountingProfileIntegration: [],
-      invoicingAutomationMethod: 1,
+      invoicingAutomationMethod: 2,
       payerOrganizationId: taiCustomerId,
       paymentPreference: 0,
       paymentTerms: 0,
@@ -342,20 +342,26 @@ export const confirmEmailHelpers = () => {
   async function createCompanyAndStaffInTai(
     createTaiAccountsBody: CreateTaiAccountsBody,
   ): Promise<CreateAccountsInTaiResponse> {
-    const { createTaiCustomer, createTaiStaffAccount, updateTaiCompany } = taiApiHelpers();
+    const { createTaiCustomerWithInternalApi, createTaiStaffAccount, updateTaiCompany } =
+      taiApiHelpers();
 
     const { companyName, officeNumber, phone, email, password, contactName } =
       createTaiAccountsBody;
     try {
       const credentials = getCredentialsForTaiApi(createTaiAccountsBody.affiliate);
-      logger.info(
-        `Get affiliate credentials: ${JSON.stringify(credentials)} for user with email ${email}`,
-      );
-      const companyResponse = await createTaiCustomer({
+      logger.info(`Get affiliate credentials: for user with email ${email}`);
+      const companyResponse = await createTaiCustomerWithInternalApi({
         name: companyName,
         phone: officeNumber,
         mobile: phone,
       });
+
+      if ('error' in companyResponse) {
+        logger.error(
+          `Creating company failed for ${companyName} with email ${email}: ${companyResponse.error}`,
+        );
+        return { error: `Creating company failed for ${companyName} with email ${email}` };
+      }
 
       if (!companyResponse?.organizationId) {
         logger.error(`Creating staff failed for company ${companyName} - with email ${email}`);
@@ -365,7 +371,7 @@ export const confirmEmailHelpers = () => {
 
       const companyId = companyResponse.organizationId;
 
-      const [staffIdResponse] = await Promise.all([
+      const [staffIdResponse] = await Promise.allSettled([
         createTaiStaffAccount(
           {
             organizationId: companyId,
@@ -397,11 +403,25 @@ export const confirmEmailHelpers = () => {
         }),
       ]);
 
+      if (staffIdResponse.status !== 'fulfilled') {
+        logger.error(
+          `Creating staff failed for company ${companyName} - with email ${email}: ${staffIdResponse.reason}`,
+        );
+        return {
+          error: `Creating staff failed for ${companyName} : ${companyId} with email ${email}`,
+        };
+      }
+
       logger.info(`Created staff for company ${companyName} - ${companyId} with email ${email}`);
-      return { companyId, staffId: staffIdResponse.staffId };
+      return {
+        companyId,
+        staffId: Number(staffIdResponse.value.staffId),
+      };
     } catch (error: any) {
       logger.error('Error for create tai customer: ', error);
-      return { error };
+      return {
+        error: `Creating company and staff failed for ${companyName} - with email ${email}`,
+      };
     }
   }
 

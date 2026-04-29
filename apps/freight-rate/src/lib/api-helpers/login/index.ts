@@ -19,7 +19,7 @@ export const createZohoAccountsOnLogin = async ({ auth0UserId }: { auth0UserId: 
     logger.info(
       `<createZohoAccountsOnLogin> Zoho account and contact already exist for auth0UserId - ${auth0UserId}`,
       {
-        user,
+        user: JSON.stringify(user),
       },
     );
     return;
@@ -29,7 +29,7 @@ export const createZohoAccountsOnLogin = async ({ auth0UserId }: { auth0UserId: 
     logger.error(
       `<createZohoAccountsOnLogin> User does not have an email. auth0UserId - ${auth0UserId}`,
       {
-        user,
+        user: JSON.stringify(user),
       },
     );
     return;
@@ -41,7 +41,7 @@ export const createZohoAccountsOnLogin = async ({ auth0UserId }: { auth0UserId: 
     logger.info(
       `<createZohoAccountsOnLogin> Zoho contact already exists for email - ${user.email}`,
       {
-        zohoContact,
+        zohoContact: JSON.stringify(zohoContact),
       },
     );
     const zohoAccount = zohoContact.Account_Name?.id;
@@ -73,7 +73,7 @@ export const createZohoAccountsOnLogin = async ({ auth0UserId }: { auth0UserId: 
     logger.info(
       `<createZohoAccountsOnLogin> Updated user with Zoho account and contact ids for email - ${user.email}`,
       {
-        zohoContact,
+        zohoContact: JSON.stringify(zohoContact),
       },
     );
     return;
@@ -83,7 +83,7 @@ export const createZohoAccountsOnLogin = async ({ auth0UserId }: { auth0UserId: 
     logger.error(
       `<createZohoAccountsOnLogin> User does not have required fields. auth0UserId - ${auth0UserId}`,
       {
-        user,
+        user: JSON.stringify(user),
       },
     );
     return;
@@ -94,7 +94,7 @@ export const createZohoAccountsOnLogin = async ({ auth0UserId }: { auth0UserId: 
     logger.info(
       `<createZohoAccountsOnLogin> Zoho account already exists for email - ${user.email}`,
       {
-        zohoAccount,
+        zohoAccount: JSON.stringify(zohoAccount),
       },
     );
     const zohoContact = await createZohoContact({
@@ -120,7 +120,7 @@ export const createZohoAccountsOnLogin = async ({ auth0UserId }: { auth0UserId: 
     logger.info(
       `<createZohoAccountsOnLogin> Updated user with Zoho account id for email - ${user.email}`,
       {
-        zohoAccount,
+        zohoAccount: JSON.stringify(zohoAccount),
       },
     );
     return;
@@ -139,7 +139,7 @@ export const createZohoAccountsOnLogin = async ({ auth0UserId }: { auth0UserId: 
     logger.error(
       `<createZohoAccountsOnLogin> Failed to create Zoho account and contact for email - ${user.email}`,
       {
-        user,
+        user: JSON.stringify(user),
       },
     );
     return;
