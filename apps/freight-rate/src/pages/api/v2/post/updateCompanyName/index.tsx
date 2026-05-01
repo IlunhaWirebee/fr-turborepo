@@ -25,7 +25,15 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
 
     const customerId = userData.customerId;
 
-    const taiCompany = await taiPrivateApiMiddleware('get', `/api/customer/edit/${customerId}`, {});
+    const taiCompany = await taiPrivateApiMiddleware(
+      'get',
+      `/api/customer/edit/${customerId}`,
+      {},
+      {
+        retryCount: 2,
+        retryDelayMs: 1000,
+      },
+    );
     const { phone, mobile, fax, webAddress, invoiceAddress } = taiCompany.data;
 
     const updateTaiCompanyBody = {

@@ -72,6 +72,10 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       'get',
       `/api/customerstaff/edit/${staffId}`,
       {},
+      {
+        retryCount: 2,
+        retryDelayMs: 1000,
+      },
     );
 
     const passwordEncoded = await db.select().from(user).where(eq(user.auth0UserId, auth0UserId));

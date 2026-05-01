@@ -21,6 +21,10 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       'get',
       `/api/customer/edit/${customerId}`,
       {},
+      {
+        retryCount: 2,
+        retryDelayMs: 1000,
+      },
     );
 
     const { name, phone, mobile, fax, webAddress, invoiceAddress } = taiCompanyInfo.data;

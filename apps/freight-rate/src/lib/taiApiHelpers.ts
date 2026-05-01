@@ -11,6 +11,7 @@ import {
   ShippingRequest,
   TaiBill,
   TaiBillPayment,
+  TaiEditCustomerResponse,
   TaiLCPCarrier,
   TaiShipmentResponse,
   TerminalInfoRequest,
@@ -28,6 +29,44 @@ import { findAuthCookiesFromLogin } from './helpers';
 import { logger } from './services/logsApiProvider';
 
 export const taiPublicApiErrorLogKeyword = '<taiPublicApiError>';
+
+type TaiPrivateApiMethod = 'post' | 'put' | 'get' | 'delete';
+
+type TaiPrivateApiCredentials = {
+  username: string;
+  password: string;
+};
+
+type TaiPrivateApiMiddlewareOptions = {
+  retryCount?: number;
+  retryDelayMs?: number;
+  onErrorFallback?: (params: {
+    error: any;
+    method: TaiPrivateApiMethod;
+    route: string;
+    body: Record<string, unknown>;
+    credentials?: TaiPrivateApiCredentials | null;
+  }) => Promise<any> | any;
+};
+
+const isTaiPrivateApiMiddlewareOptions = (
+  value?: TaiPrivateApiCredentials | TaiPrivateApiMiddlewareOptions | null,
+): value is TaiPrivateApiMiddlewareOptions => {
+  return Boolean(
+    value && ('retryCount' in value || 'retryDelayMs' in value || 'onErrorFallback' in value),
+  );
+};
+
+const wait = (delayMs: number): Promise<void> =>
+  new Promise((resolve) => setTimeout(resolve, delayMs));
+
+const getErrorMessage = (error: any): string => {
+  return error?.message || JSON.stringify(error);
+};
+
+const normalizeError = (error: any): Error => {
+  return error instanceof Error ? error : new Error(JSON.stringify(error));
+};
 
 export const taiApiHelpers = () => {
   const updateCustomerStatus = async (
@@ -100,7 +139,7 @@ export const taiApiHelpers = () => {
   };
 
   const requestWithCookie = async (
-    method: 'post' | 'put' | 'get' | 'delete',
+    method: TaiPrivateApiMethod,
     route: string,
     body: Record<string, unknown>,
     cookie: string,
@@ -130,37 +169,96 @@ export const taiApiHelpers = () => {
   };
 
   const taiPrivateApiMiddleware = async (
-    method: 'post' | 'put' | 'get' | 'delete',
+    method: TaiPrivateApiMethod,
     route: string,
     body: Record<string, unknown>,
-    credentials?: {
-      username: string;
-      password: string;
-    } | null,
+    credentialsOrOptions?: TaiPrivateApiCredentials | TaiPrivateApiMiddlewareOptions | null,
+    options?: TaiPrivateApiMiddlewareOptions,
   ): Promise<any | Error> => {
-    try {
-      const cookieResponse = await getTaiAuthCookie(credentials);
-      if (cookieResponse instanceof Error) {
-        logger.error(cookieResponse.message);
-        return cookieResponse;
+    const credentials = isTaiPrivateApiMiddlewareOptions(credentialsOrOptions)
+      ? null
+      : credentialsOrOptions;
+    const requestOptions = isTaiPrivateApiMiddlewareOptions(credentialsOrOptions)
+      ? credentialsOrOptions
+      : options;
+    const retryCount = method === 'get' ? requestOptions?.retryCount || 0 : 0;
+    const retryDelayMs = requestOptions?.retryDelayMs || 0;
+
+    const runRequest = async (): Promise<AxiosResponse | Error> => {
+      try {
+        const cookieResponse = await getTaiAuthCookie(credentials);
+        if (cookieResponse instanceof Error) {
+          return cookieResponse;
+        }
+        if (cookieResponse?.cookie) {
+          return await requestWithCookie(method, route, body, cookieResponse.cookie);
+        } else {
+          return new Error('Cookie is undefined');
+        }
+      } catch (error: any) {
+        return normalizeError(error);
       }
-      if (cookieResponse?.cookie) {
-        return await requestWithCookie(method, route, body, cookieResponse.cookie);
-      } else {
-        logger.error('Cookie is undefined', {});
-        return new Error('Cookie is undefined');
+    };
+
+    let response: AxiosResponse | Error = new Error('TAI request was not executed');
+    for (let attempt = 0; attempt <= retryCount; attempt += 1) {
+      response = await runRequest();
+
+      if (!(response instanceof Error)) {
+        return response;
       }
-    } catch (error: any) {
-      logger.error(`<taiPrivateApiMiddleware> Error: ${JSON.stringify(error)}`);
-      return error;
+
+      if (attempt < retryCount) {
+        logger.warn(
+          `<taiPrivateApiMiddleware> ${method.toUpperCase()} ${route} attempt ${
+            attempt + 1
+          } failed, retrying: ${getErrorMessage(response)}`,
+        );
+
+        if (retryDelayMs > 0) {
+          await wait(retryDelayMs);
+        }
+      }
     }
+
+    if (method !== 'get' && requestOptions?.onErrorFallback) {
+      try {
+        return await requestOptions.onErrorFallback({
+          error: response,
+          method,
+          route,
+          body,
+          credentials,
+        });
+      } catch (fallbackError: any) {
+        logger.error(
+          `<taiPrivateApiMiddleware> Error: (fallback)${
+            fallbackError?.message || JSON.stringify(fallbackError)
+          }`,
+        );
+        return normalizeError(fallbackError);
+      }
+    }
+
+    if (retryCount > 0) {
+      logger.error(
+        `<taiPrivateApiMiddleware> Error ${method.toUpperCase()} ${route} failed after ${
+          retryCount + 1
+        } attempt(s): ${getErrorMessage(response)}`,
+      );
+    } else {
+      logger.error(
+        `<taiPrivateApiMiddleware> Error ${method.toUpperCase()} ${route}: ${getErrorMessage(
+          response,
+        )}`,
+      );
+    }
+
+    return response;
   };
 
   const getTaiAuthCookie = async (
-    credentials?: {
-      username: string;
-      password: string;
-    } | null,
+    credentials?: TaiPrivateApiCredentials | null,
   ): Promise<GetTaiCookiesResponseType> => {
     const userName = process.env.NEXT_PRIVATE_TAI_ADMIN_USERNAME;
     const password = process.env.NEXT_PRIVATE_TAI_ADMIN_PASSWORD;
@@ -174,13 +272,28 @@ export const taiApiHelpers = () => {
           UserName: userName,
           Password: password,
         };
-    const loginResponse = await axios.post(url, requestBody, {
+    const loginRequestConfig = {
       headers: {
         'Content-Type': 'application/x-www-form-urlencoded',
       },
       maxRedirects: 0,
-      validateStatus: (status) => status >= 200 && status < 303,
-    });
+      validateStatus: (status: number) => status >= 200 && status < 303,
+    };
+
+    let loginResponse: AxiosResponse;
+    try {
+      loginResponse = await axios.post(url, requestBody, loginRequestConfig);
+    } catch (error: any) {
+      logger.warn(
+        `<getTaiAuthCookie> Login attempt failed, retrying once: ${getErrorMessage(error)}`,
+      );
+      try {
+        loginResponse = await axios.post(url, requestBody, loginRequestConfig);
+      } catch (retryError: any) {
+        throw retryError;
+      }
+    }
+
     const cookie = findAuthCookiesFromLogin(loginResponse.headers['set-cookie'] as string[]);
     return { success: true, cookie: `.ASPXAUTH=${cookie};` };
   };
@@ -770,20 +883,29 @@ export const taiApiHelpers = () => {
   const updateTaiCompany = async (updateTaiCompanyBody: UpdateTaiCompanyBody) => {
     const { taiPrivateApiMiddleware } = taiApiHelpers();
 
-    try {
-      await taiPrivateApiMiddleware('put', `api/customer`, updateTaiCompanyBody);
-    } catch (error: any) {
-      logger.error('Update tai company first time error', error);
+    const response = await taiPrivateApiMiddleware('put', `api/customer`, updateTaiCompanyBody, {
+      onErrorFallback: async ({ error }) => {
+        logger.warn('<updateTaiCompany> update request failed, verifying company state', error);
 
-      let secondTaiFetch = await taiPrivateApiMiddleware(
-        'put',
-        `api/customer`,
-        updateTaiCompanyBody,
-      );
+        const taiCompany: {
+          data: TaiEditCustomerResponse;
+        } = await taiPrivateApiMiddleware(
+          'get',
+          `/api/customer/edit/${updateTaiCompanyBody.organizationId}`,
+          {},
+          { retryCount: 2, retryDelayMs: 1000 },
+        );
 
-      if (!secondTaiFetch.data) {
-        throw new Error('An error occurred while updating the company info in the TAI');
-      }
+        if (taiCompany instanceof Error) {
+          throw new Error('An error occurred while updating the company info in the TAI');
+        }
+
+        return taiCompany;
+      },
+    });
+
+    if (response instanceof Error) {
+      throw new Error('An error occurred while updating the company info in the TAI');
     }
   };
 

@@ -865,3 +865,58 @@ export interface TaiBillPayment {
   }>;
   billType: string;
 }
+
+export interface TaiMarginResponse {
+  marginId: number;
+  source: string;
+  marginType: string;
+  amount: number;
+  marginCalculationType: number;
+  amountFormatted: string;
+  otherMarginsExist: boolean;
+  accessoryMarginsExist: boolean;
+}
+
+export interface TaiEditCustomerAddress {
+  streetAddress: string;
+  city: string;
+  state: string;
+  zipCode: string;
+  country: number;
+}
+
+export interface TaiEditCustomerInvoiceAddress {
+  streetAddress: string;
+  streetAddressTwo: string;
+  city: string;
+  state: string;
+  zipCode: string;
+  country: number;
+}
+
+export interface TaiEditCustomerInvoiceContact {
+  contactInformationId: number;
+  contactName: string;
+  address: TaiEditCustomerInvoiceAddress;
+  email: string;
+}
+
+export interface TaiEditCustomerResponse {
+  organizationId: number;
+  accountingOrganizationId: number;
+  name: string;
+  parentId: number;
+  parentName: string;
+  parentIsCustomer: boolean;
+  enabled: number;
+  defaultFreightClass: string;
+  address: TaiEditCustomerAddress;
+  invoiceAddress: TaiEditCustomerInvoiceContact;
+  organizationDefaultShipmentStatuses: [];
+  dimensionsRequired: boolean;
+  nmfcRequired: boolean;
+  autoCalculateClass: boolean;
+  autoOpenAccessorials: boolean;
+  autoOpenInsurance: boolean;
+  parentIds: string;
+}

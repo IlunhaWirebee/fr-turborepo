@@ -20,6 +20,10 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       'get',
       `/api/invoiceAccountingProfile/${customerId}`,
       {},
+      {
+        retryCount: 2,
+        retryDelayMs: 1000,
+      },
     );
 
     return res.status(200).json({

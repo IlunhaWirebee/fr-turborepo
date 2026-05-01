@@ -22,6 +22,10 @@ export default async (req: NextApiRequest, res: NextApiResponse<any>) => {
       'get',
       `/api/customerstaff/edit/${staffId}`,
       {},
+      {
+        retryCount: 2,
+        retryDelayMs: 1000,
+      },
     );
 
     const {

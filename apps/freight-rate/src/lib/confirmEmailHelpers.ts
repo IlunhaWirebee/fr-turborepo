@@ -13,6 +13,7 @@ import {
 import { HubspotPropertyValueEnum } from '@/@types/hubspot';
 import { updateZohoAccount, updateZohoContact } from '@/lib/api-helpers/zoho/helpers';
 import { ZohoTAIEnum } from '@/@types/zoho';
+import { TaiMarginResponse } from '@/@types/TAI';
 
 interface CreateTaiAccountsBody {
   companyName: string;
@@ -441,6 +442,10 @@ export const confirmEmailHelpers = () => {
       'get',
       `/api/margins/parentMargin/${parentMarginId}`,
       credentials,
+      {
+        retryCount: 2,
+        retryDelayMs: 1000,
+      },
     );
 
     const validFrom = new Date();
@@ -448,28 +453,41 @@ export const confirmEmailHelpers = () => {
     validToDate.setFullYear(validToDate.getFullYear() + 10);
     console.log(validToDate);
 
-    await taiPrivateApiMiddleware(
-      'post',
-      `/api/margins/`,
-      {
-        appliesToOrganizationId: customerId,
-        tariffLinkId: null,
-        validFromDate: validFrom.toISOString(),
-        validToDate: validToDate.toISOString(),
-        active: true,
-        marginType: 0,
-        marginDetails: marginResponse.data.marginDetails,
-        marginId: null,
-        officeName: null,
-        tariffName: null,
-        tariffOwnerName: null,
-        customerName: null,
-        priority: null,
-        name: parentMarginName,
-        parentTemplateId: parentMarginId,
+    const createMarginBody = {
+      appliesToOrganizationId: customerId,
+      tariffLinkId: null,
+      validFromDate: validFrom.toISOString(),
+      validToDate: validToDate.toISOString(),
+      active: true,
+      marginType: 0,
+      marginDetails: marginResponse.data.marginDetails,
+      marginId: null,
+      officeName: null,
+      tariffName: null,
+      tariffOwnerName: null,
+      customerName: null,
+      priority: null,
+      name: parentMarginName,
+      parentTemplateId: parentMarginId,
+    };
+
+    await taiPrivateApiMiddleware('post', `/api/margins/`, createMarginBody, credentials, {
+      onErrorFallback: async ({ error }) => {
+        logger.error(
+          `Error creating margin for company id ${customerId} with email ${email}: ${error?.message}`,
+        );
+        const customerMargins: { data: TaiMarginResponse[] } = await taiPrivateApiMiddleware(
+          'get',
+          `/api/margins/organization/${customerId}`,
+          credentials,
+          { retryCount: 2, retryDelayMs: 1000 },
+        );
+        if (customerMargins.data.length) {
+          return;
+        }
+        await taiPrivateApiMiddleware('post', `/api/margins/`, createMarginBody, credentials);
       },
-      credentials,
-    );
+    });
   }
 
   function getCredentialsForTaiApi(affiliateId?: string) {
